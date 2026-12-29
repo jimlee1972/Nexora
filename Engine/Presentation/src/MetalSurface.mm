@@ -144,8 +144,12 @@ public:
           sparseRead_ = [device_ newSharedEvent];
       }
       sparseAtlases_.Configure(descriptor.gpuMemory.sparseAtlases, sparseRead_ != nil);
-      if (gpuMemory_.Automatic())
-        gpuMemory_.Join(nexora::rhi::SharedGpuBudget({}));
+      if (gpuMemory_.Automatic()) {
+        nexora::rhi::GpuAdapterKey adapter{};
+        if (@available(macOS 10.13, iOS 11.0, tvOS 11.0, *))
+          adapter = nexora::rhi::GpuAdapterKey::Metal(device_.registryID);
+        gpuMemory_.Join(nexora::rhi::SharedGpuBudget(adapter));
+      }
       RefreshBudget();
       if (!gpuMemory_.Images(width_, height_, frames_))
         return;

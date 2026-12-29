@@ -88,6 +88,9 @@ public:
     auto out = stats_;
     if (domain_) {
       const auto shared = domain_->Snapshot();
+      out.adapterBudgetActive = true;
+      out.adapterUsageRetained = shared.retained;
+      out.unassignedUsageBytes = shared.residual;
       out.adapterBudgetBytes = shared.limit;
       out.adapterFeedbackBytes = shared.feedback;
       out.adapterReservedBytes = shared.reserved;

@@ -2,6 +2,7 @@
 #include "Nexora/RHI/Api.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -9,13 +10,21 @@
 
 namespace nexora::rhi {
 // LUID identifies the same Windows adapter across DXGI and Vulkan. Else use
-// the Vulkan device UUID or the single system-default Metal device.
+// the Vulkan device UUID or Metal registry ID of the selected device.
 struct GpuAdapterKey {
   std::array<unsigned char, 17> bytes{};
   static GpuAdapterKey Luid(const void *value) {
     GpuAdapterKey key;
     key.bytes[0] = 1;
     std::memcpy(key.bytes.data() + 1, value, 8);
+    return key;
+  }
+  static GpuAdapterKey Metal(std::uint64_t registry) {
+    GpuAdapterKey key;
+    if (registry) {
+      key.bytes[0] = 3;
+      std::memcpy(key.bytes.data() + 1, &registry, sizeof(registry));
+    }
     return key;
   }
   static GpuAdapterKey Vulkan(const void *uuid, const void *luid, bool valid) {
@@ -44,6 +53,7 @@ class GpuBudgetDomain final {
 public:
   struct Usage {
     Size limit{UINT64_MAX}, reserved{}, local{}, residual{}, refusals{}, feedback{};
+    bool retained{};
     bool Pressure() const { return reserved > limit; }
     Size Available() const { return limit - (std::min)(limit, reserved); }
   };
@@ -51,18 +61,35 @@ public:
 private:
   mutable std::mutex mutex_;
   Usage usage_;
-  Size recent_{}, previousResidual_{}, volatility_{}, samples_{};
+  Size recent_{}, previousResidual_{}, volatility_{}, samples_{}, measuredBudget_{};
+  using Clock = std::chrono::steady_clock;
+  Clock::time_point measuredAt_{};
 
 public:
   Usage Snapshot() const {
     std::lock_guard lock(mutex_);
     return usage_;
   }
-  // The latest sample replaces older observations. Never deduct another
-  // member's local allocation twice, or credit host allocations as local.
-  Usage Refresh(Size budget, Size usage, bool measured = true) {
+  // Capacity-only clients may share this adapter with clients measuring
+  // live usage. Preserve the last measured allowance across short dropouts,
+  // without allowing stale pressure to persist after that observer leaves.
+  Usage Refresh(Size budget, Size usage, bool measured = true,
+                Clock::time_point now = Clock::now()) {
     std::lock_guard lock(mutex_);
-    usage_.residual = usage - (std::min)(usage, usage_.local);
+    if (measured && samples_ && now < measuredAt_)
+      return usage_;
+    usage_.retained = !measured && samples_ && now - measuredAt_ <= std::chrono::seconds(2);
+    if (measured) {
+      measuredBudget_ = budget;
+      measuredAt_ = now;
+      // Discount local leases once at observation time. Subsequent peer
+      // allocations must not change the residual inferred from that sample.
+      usage_.residual = usage - (std::min)(usage, usage_.local);
+    } else {
+      if (usage_.retained)
+        budget = (std::min)(budget, measuredBudget_);
+      usage_.residual = usage_.retained ? previousResidual_ : 0;
+    }
     const auto safe = budget - budget / 5;
     // Absorb lagging driver samples without charging current residual usage twice.
     // A capacity fallback cannot train the estimate or clear a measured spike.

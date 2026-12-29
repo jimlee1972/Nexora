@@ -100,9 +100,16 @@ public:
   bool Deferred() const noexcept { return deferred_; }
   unsigned Rebuilds() const noexcept { return rebuilds_; }
   const auto &History() const { return history_; }
-  std::string ProfileJson(const Diagnostics &diagnostics = {}) const {
+  std::string ProfileJson(const Diagnostics &diagnostics = {}, bool nested = false) const {
     const auto recent = history_.Recent();
-    auto out = std::string(",\"gpu_device_rebuild_attempts\":") + std::to_string(rebuilds_) +
+    const auto &memory = diagnostics.gpuMemory;
+    const auto headroom = memory.HeadroomBytes();
+    const std::string key = nested ? ",\"" : ",\"gpu_";
+    auto out = key + "headroom_bytes\":" + (headroom ? std::to_string(*headroom) : "null") + key +
+               "adapter_budget_active\":" + (memory.adapterBudgetActive ? "true" : "false") + key +
+               "adapter_usage_retained\":" + (memory.adapterUsageRetained ? "true" : "false") +
+               key + "unassigned_usage_bytes\":" + std::to_string(memory.unassignedUsageBytes) +
+               ",\"gpu_device_rebuild_attempts\":" + std::to_string(rebuilds_) +
                ",\"gpu_quality_level\":" + std::to_string(Level()) +
                ",\"gpu_retained_allocations\":" + std::to_string(recent.retained_allocations) +
                ",\"gpu_retained_bytes\":" + std::to_string(recent.retained_bytes) +
@@ -127,7 +134,8 @@ public:
     const auto hot = [](auto used, auto limit) { return limit && used >= limit - limit / 10; };
     const auto warm = [](auto used, auto limit) { return limit && used > limit - limit / 4; };
     const auto critical = [](auto used, auto limit) { return limit && used >= limit - limit / 32; };
-    if (usage.overBudgetBytes || critical(usage.reservedBytes, usage.budgetBytes) ||
+    if (usage.overBudgetBytes || usage.HeadroomBytes() == 0 ||
+        critical(usage.reservedBytes, usage.budgetBytes) ||
         critical(usage.adapterReservedBytes, usage.adapterBudgetBytes))
       Reduce(2);
     else if (usage.adapterRefusals != lastRefusals_ || usage.refusals != lastLocalRefusals_ ||

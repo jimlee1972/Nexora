@@ -632,6 +632,7 @@ public:
     const auto usage = device_.GpuMemoryUsage();
     const auto hot = [](auto used, auto limit) { return limit && used >= limit - limit / 10; };
     return (usage.over_budget_bytes || usage.heap_over_budget_bytes ||
+            usage.adapter_reserved_bytes > usage.adapter_budget_bytes ||
             hot(usage.reserved_bytes, usage.budget_bytes) ||
             hot(usage.adapter_reserved_bytes, usage.adapter_budget_bytes)) &&
            EvictOne();

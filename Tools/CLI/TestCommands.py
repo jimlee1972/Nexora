@@ -205,6 +205,46 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(dict(gpu, resource_bytes=200000))
 
+    def test_shared_budget_headroom(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        sample = {
+            "samples": [],
+            "adapter_budget_active": True,
+            "adapter_usage_retained": True,
+            "budget_bytes": 400,
+            "reserved_bytes": 100,
+            "over_budget_bytes": 0,
+            "adapter_budget_bytes": 0,
+            "adapter_reserved_bytes": 0,
+            "reported_budget_bytes": 500,
+            "unassigned_usage_bytes": 600,
+            "headroom_bytes": 0,
+        }
+        summarize(sample)
+        summarize(sample | {"adapter_budget_bytes": 500, "headroom_bytes": 300})
+        summarize(
+            sample
+            | {
+                "adapter_budget_active": False,
+                "adapter_usage_retained": False,
+                "budget_bytes": 0,
+                "reserved_bytes": 0,
+                "reported_budget_bytes": 0,
+                "unassigned_usage_bytes": 0,
+                "headroom_bytes": None,
+            }
+        )
+        for invalid in (
+            {"headroom_bytes": None},
+            {"headroom_bytes": False},
+            {"headroom_bytes": 300},
+            {"unassigned_usage_bytes": -1},
+            {"adapter_budget_active": False},
+            {"adapter_usage_retained": 1},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(sample | invalid)
+
     def test_sparse_atlas_accounting(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         atlas = {

@@ -29,7 +29,8 @@ public:
     const auto critical = [](auto used, auto cap) { return cap && used >= cap - cap / 32; };
     auto next = level_;
     auto remaining = cooldown_;
-    if (usage.overBudgetBytes || critical(usage.reservedBytes, usage.budgetBytes) ||
+    if (usage.overBudgetBytes || usage.HeadroomBytes() == 0 ||
+        critical(usage.reservedBytes, usage.budgetBytes) ||
         critical(usage.adapterReservedBytes, usage.adapterBudgetBytes)) {
       next = 2;
       remaining = 120;

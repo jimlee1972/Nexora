@@ -263,7 +263,13 @@ void SharedBudget() {
   using detail::SurfaceMemory;
   using namespace nexora::rhi;
   const std::array<unsigned char, 16> id{10, 20, 30};
+  auto metal = SharedGpuBudget(GpuAdapterKey::Metal(123));
+  Require(metal == SharedGpuBudget(GpuAdapterKey::Metal(123)) &&
+          metal != SharedGpuBudget(GpuAdapterKey::Metal(124)) &&
+          metal != SharedGpuBudget(GpuAdapterKey::Metal(0)) &&
+          SharedGpuBudget(GpuAdapterKey::Metal(0)) == SharedGpuBudget({}));
   auto domain = SharedGpuBudget(GpuAdapterKey::Luid(id.data()));
+  Require(metal != domain);
   Require(domain == SharedGpuBudget(GpuAdapterKey::Vulkan(id.data(), id.data(), true)));
   Require(domain != SharedGpuBudget(GpuAdapterKey::Vulkan(id.data(), id.data(), false)));
   nexora::rhi::detail::GpuPages pages;
@@ -287,6 +293,11 @@ void SharedBudget() {
   Require(domain->Snapshot().reserved == 1024 && pages.Usage().adapter_refusals == 1);
   secondary.Refresh(1280, 832, true);
   Require(secondary.Usage().unassignedUsageBytes == 64 && !primary.AdmitFrame());
+  primary.Refresh(8192, 0, false);
+  Require(primary.Usage().adapterUsageRetained && primary.Usage().adapterBudgetBytes == 960 &&
+          primary.Usage().unassignedUsageBytes == 64 && !primary.Usage().usageAvailable &&
+          primary.Usage().HeadroomBytes() == 0 && pages.Usage().adapter_usage_retained &&
+          pages.Usage().unassigned_usage_bytes == 64 && !primary.AdmitFrame());
   Require(primary.Recover([] { return SurfaceStatus::BudgetExceeded; }) ==
           SurfaceStatus::BudgetExceeded);
   Require(primary.Usage().recoveryPasses == 0 && !primary.AdmitFrame());
@@ -443,6 +454,25 @@ void Retry() {
               [] { return SurfaceStatus::DeviceLost; }) == SurfaceStatus::DeviceLost);
   Require(attempts == 1 && surface.retries == 2);
   {
+    nexora::player::PlayerGpuBudget empty;
+    Nexora::Presentation::SurfaceMemoryUsage snapshot{};
+    Require(!snapshot.HeadroomBytes() && !empty.Observe(snapshot));
+    snapshot.budgetBytes = 1024;
+    snapshot.reservedBytes = 12;
+    Require(snapshot.HeadroomBytes() == 1012);
+    snapshot.adapterBudgetActive = true;
+    Require(snapshot.HeadroomBytes() == 0 && empty.Observe(snapshot) == 2);
+    Nexora::Presentation::SurfaceDiagnostics marked{};
+    marked.gpuMemory = snapshot;
+    Require(empty.ProfileJson(marked).find("\"gpu_headroom_bytes\":0,") != std::string::npos &&
+            empty.ProfileJson(marked, true).find("\"adapter_budget_active\":true,") !=
+                std::string::npos);
+    snapshot.adapterBudgetBytes = 100;
+    snapshot.adapterReservedBytes = 9;
+    Require(snapshot.HeadroomBytes() == 91);
+    snapshot.reportedBudgetBytes = 200;
+    snapshot.budgetBytes = 0;
+    Require(snapshot.HeadroomBytes() == 0);
     nexora::player::PlayerGpuBudget critical;
     Nexora::Presentation::SurfaceMemoryUsage usage{};
     usage.budgetBytes = 1024;

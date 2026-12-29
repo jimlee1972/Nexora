@@ -230,7 +230,12 @@ Setting a baseline replaces the previous one, including when sampling fails.
 Device replacement invalidates it. See the [CLI example](../../Tools/CLI/README.md#compare-live-gpu-allocations).
 
 `headroom_bytes` is the smaller remaining surface or adapter allowance,
-clamped at zero and null when neither has a limit. This is accounting capacity.
+clamped at zero and null when neither has a limit. An active zero limit
+triggers critical quality. `adapter_budget_active` distinguishes it from
+disabled accounting. `unassigned_usage_bytes` reports usage outside the
+shared local charges. `adapter_usage_retained` indicates recent usage
+preserved across a capacity-only sample. Ordinary Player summaries prefix
+these four fields with `gpu_`. This is accounting capacity.
 Native allocation can still fail. The GPU object includes the Player budget
 history described below. `mesh_input_vertices` and `mesh_selected_vertices`
 describe the latest mesh selection before and after LOD. `geometry_residency`

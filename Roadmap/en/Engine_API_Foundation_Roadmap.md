@@ -25,7 +25,8 @@ headroom, recovery history, mesh LOD and cache residency. They separate
 short-lived allocations from new live leases and rank live growth by source.
 [Interval and page reports](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
 cover skin compute, copy timing and compaction of retained mesh and sampled texture pages. Setup usage deltas
-inform automatic private reserves. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
+inform automatic private reserves. Shared budgets preserve recent peer observations
+across short dropouts. Player reports distinguish exhausted and absent limits. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
 support incremental updates for up to 64 regions. D3D12, Metal and Vulkan
 can publish up to 32 missing tiles together after GPU completion. Moving
 windows recycle tiles outside the filtering footprint. Staging pressure

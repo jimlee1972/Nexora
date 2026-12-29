@@ -818,6 +818,11 @@ Use `{"baseline":"clear"}` to stop comparing. A new Player or device generation
 also clears the baseline. The comparison is null without a baseline. Check
 `gpu.headroom_bytes`, `gpu.gpu_quality_level`, `gpu.gpu_memory_history`,
 `gpu.geometry_residency` and `gpu.sprite_cache` alongside these changes.
+A zero `gpu.headroom_bytes` includes a fully exhausted adapter. A null value
+means no budget applies. `adapter_budget_active` and `adapter_usage_retained`
+distinguish an active global budget and use of a recent peer measurement.
+`unassigned_usage_bytes` can remain positive during a brief query outage,
+even when the local `reported_usage_bytes` is null.
 See [GPU inspection](../../Apps/ProjectPlayer/README.md#gpu-inspection) for units and scope.
 
 ## MCP setup

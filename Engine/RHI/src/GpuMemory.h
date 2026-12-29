@@ -453,6 +453,8 @@ public:
     if (domain_) {
       const auto shared = domain_->Snapshot();
       out.adapter_budget_bytes = shared.limit;
+      out.unassigned_usage_bytes = shared.residual;
+      out.adapter_usage_retained = shared.retained;
       out.feedback_reserve_bytes = shared.feedback;
       out.adapter_reserved_bytes = shared.reserved;
       out.adapter_refusals = shared.refusals;

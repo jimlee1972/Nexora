@@ -120,6 +120,12 @@ The smaller of the automatic allowance and a positive ceiling applies. Automatic
 and [RHI devices](../RHI/README.md#shared-adapter-admission) share reservations per adapter.
 `adapterBudgetBytes`, `adapterReservedBytes` and `adapterRefusals` cover all participants.
 `adapterFeedbackBytes` reports additional shared headroom for recent native usage spikes.
+`HeadroomBytes()` reports the smaller remaining allowance, including zero on
+a saturated adapter. An empty optional means there is no budget.
+`adapterBudgetActive` distinguishes an active zero limit. When an estimate
+arrives within two seconds of measured usage, `adapterUsageRetained` marks
+that the shared residual and measured ceiling still apply. No fresh local
+observation is implied. See [shared admission](../RHI/README.md#shared-adapter-admission).
 Manual-only surfaces retain independent limits.
 
 After an admission refusal or a newly observed overage, automatic acquire polls submitted

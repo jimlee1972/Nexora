@@ -79,6 +79,7 @@ struct GpuMemoryStatistics final {
   std::uint64_t empty_bytes{}, fragmented_bytes{}, largest_free_range{}, page_count{},
       allocation_count{};
   std::uint64_t reclaimed_bytes{}, budget_refusals{}, relocations{}, moved_bytes{};
+  bool adapter_usage_retained{};
 };
 
 class NEXORA_RHI_API GpuBudgetExceeded final : public std::length_error {

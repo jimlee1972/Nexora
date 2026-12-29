@@ -1871,7 +1871,9 @@ Observe moving handles before reuse and keep pumping through retirement. Inspect
 Automatic RHI devices and [automatic surfaces](../Presentation/README.md#surface-gpu-memory-budgets)
 use one in-process budget per adapter in the RHI library. DXGI and Vulkan share a Windows
 LUID where available. Vulkan otherwise uses the device UUID, with one conservative group
-for unidentified devices. Metal uses the system default device. Manual-only and unmanaged
+for unidentified Vulkan devices. Metal groups the selected default devices by registry
+ID where available. Older systems and missing IDs share the default Metal group.
+Manual-only and unmanaged
 clients remain outside shared admission. A positive local cap still limits its owner.
 
 The shared ceiling accounts for headroom, current residual usage and driver fluctuations.
@@ -1881,6 +1883,14 @@ remaining allowance grows by up to another 1/32 after four measured samples, bas
 the adapter's exponentially smoothed absolute changes in residual usage. Stable samples
 decay the extra margin. Private driver and pipeline storage remain estimates.
 Capacity-only observations do not train the peak. Inspect `feedback_reserve_bytes`.
+For two seconds after a measurement, a capacity-only observation uses the
+smaller of its allowance and that measured budget, and preserves the residual
+calculated at observation time. Repeated estimates cannot extend the interval.
+The next valid measurement replaces the estimate immediately. A fallback
+after expiry releases the residual while retaining bounded peak feedback.
+`adapter_usage_retained` identifies this use of a recent measurement.
+`unassigned_usage_bytes` reflects the shared residual. Per-device reported
+usage still comes solely from that device's query.
 Only reservations on the sampled heap offset reported usage. Every new page, dedicated
 charge and surface allocation reserves capacity under the same mutex before native creation.
 A failed allocation returns its reservation. Suballocations and aliases share their page

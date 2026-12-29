@@ -36,6 +36,11 @@ or a further refusal at reduced detail. Each recovery step needs a 120-packet co
 Ordinary texture eviction uses [deferred retirement](../../Engine/Presentation/README.md#deferred-texture-retirement).
 
 Native presentation enables the automatic [adapter budget](../../Engine/RHI/README.md#shared-adapter-admission).
+`gpu_adapter_budget_active` distinguishes a saturated adapter with zero
+headroom from disabled accounting. `gpu_headroom_bytes` reports the smaller
+remaining allowance or null when unbudgeted. `gpu_unassigned_usage_bytes`
+reports the shared residual. `gpu_adapter_usage_retained` indicates that a
+capacity estimate reused a recent measured sample.
 A refused acquire suspends presentation and releases up to eight low-priority
 streamed Atlases between frames. The streaming plan can reload them on demand. A refused
 draw completes the current image and retries the same packet once. The retry and the next

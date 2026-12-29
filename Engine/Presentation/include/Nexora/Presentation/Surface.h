@@ -60,6 +60,21 @@ struct SurfaceMemoryUsage final {
   std::uint64_t adapterBudgetBytes{}, adapterReservedBytes{}, adapterRefusals{};
   std::uint64_t recoveryPasses{}, recoveredBytes{}, adapterFeedbackBytes{};
   std::optional<std::uint64_t> driverGrowthBytes{}, pipelineGrowthBytes{};
+  bool adapterBudgetActive{}, adapterUsageRetained{};
+  // An active budget can be zero when measured external usage fills the
+  // allowance. A default-constructed, unbudgeted surface has no limit.
+  [[nodiscard]] std::optional<std::uint64_t> HeadroomBytes() const noexcept {
+    std::optional<std::uint64_t> free;
+    const auto include = [&](auto cap, auto reserved) {
+      const auto available = cap - (std::min)(cap, reserved);
+      free = (std::min)(free.value_or(available), available);
+    };
+    if (budgetBytes || reportedBudgetBytes || overBudgetBytes)
+      include(budgetBytes, reservedBytes);
+    if (adapterBudgetActive || adapterBudgetBytes || adapterReservedBytes)
+      include(adapterBudgetBytes, adapterReservedBytes);
+    return free;
+  }
 };
 
 struct SurfaceAllocation {

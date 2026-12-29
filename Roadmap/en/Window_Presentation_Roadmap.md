@@ -2,6 +2,8 @@
 
 Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports mixed widths and independent wrap tracking for graphics/compute and graphics/copy. Rolling copy coverage retains gaps and trims measured Metal dependencies. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
 
+Shared GPU budgets retain a recent usage sample for up to two seconds on capacity fallback. Metal uses registry IDs when available. Player quality and reporting honor exhausted zero limits. Native multi-device acceptance remains pending.
+
 The manual [streaming memory soak](../../Engine/Presentation/README.md#streaming-memory-soak) combines two windows, texture compaction, tile updates, queued device replacement, readback and surviving allocation measurements. Static checks only. Native runs remain pending.
 
 Opt-in [sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases) support filtered multi-region updates on D3D12, Vulkan and Metal. The pixel fixtures cover queued reads, reuse, growth, independent Copy accounting and dense fallback. Vulkan checks BC block and partial edge constraints before selecting a queue. The planner tests cover a smaller initial allocation and tile reuse after an expansion refusal. Only static checks have run. Native acceptance is pending.

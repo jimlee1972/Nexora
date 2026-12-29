@@ -262,17 +262,7 @@ public:
         << (m.usageAvailable ? std::to_string(m.reportedUsageBytes) : "null") << R"(,"refusals":)"
         << m.refusals << R"(,"recovered_bytes":)" << m.recoveredBytes << R"(,"recovery_passes":)"
         << m.recoveryPasses << R"(,"adapter_refusals":)" << m.adapterRefusals;
-    std::optional<std::uint64_t> headroom;
-    const auto constrain = [&](auto limit, auto reserved) {
-      if (limit) {
-        const auto free = limit - (std::min)(limit, reserved);
-        headroom = (std::min)(headroom.value_or(free), free);
-      }
-    };
-    constrain(m.budgetBytes, m.reservedBytes);
-    constrain(m.adapterBudgetBytes, m.adapterReservedBytes);
-    out << R"(,"headroom_bytes":)" << (headroom ? std::to_string(*headroom) : "null")
-        << budget.ProfileJson(observed) << R"(,"mesh_input_vertices":)" << inputVertices_
+    out << budget.ProfileJson(observed, true) << R"(,"mesh_input_vertices":)" << inputVertices_
         << R"(,"mesh_selected_vertices":)" << selectedVertices_ << R"(,"scene_texture_uploads":)"
         << observed.sceneTextureUploads << R"(,"geometry_residency":)";
     const auto &geometry = observed.sceneGeometryResidency;

@@ -937,6 +937,31 @@ void ResidencyPolicy() {
     lower = domain.Refresh(10000, 0);
   Require(!lower.feedback && lower.limit == 8000, "stale feedback");
 
+  {
+    using namespace std::chrono_literals;
+    const auto start = std::chrono::steady_clock::time_point{};
+    auto shared = std::make_shared<GpuBudgetDomain>();
+    const auto first = shared->Refresh(10000, 1200, true, start);
+    Require(!first.retained && first.residual == 1200 && first.limit == 6800,
+            "measured sample not recorded");
+    GpuBudgetDomain::Reservation local;
+    Require(local.Acquire(shared, 512, true), "local admission failed");
+    const auto fallback = shared->Refresh(20000, 0, false, start + 1s);
+    Require(fallback.retained && fallback.residual == first.residual &&
+                fallback.limit == first.limit && !fallback.feedback && fallback.Available() == 6288,
+            "capacity observation erased live residual or credited later allocation");
+    const auto smaller = shared->Refresh(5000, 0, false, start + 2s);
+    Require(smaller.retained && smaller.limit == 2800, "smaller fallback allowance ignored");
+    const auto expired = shared->Refresh(20000, 0, false, start + 2001ms);
+    Require(!expired.retained && !expired.residual && expired.limit == 15500,
+            "fallback renewed a stale allowance or erased peak feedback");
+    const auto fresh = shared->Refresh(20000, 512, true, start + 3s);
+    Require(!fresh.retained && !fresh.residual && fresh.limit == 15500,
+            "new observation did not use current local credit");
+    const auto late = shared->Refresh(5000, 5000, true, start + 2500ms);
+    Require(late.limit == fresh.limit && !late.residual,
+            "late observation replaced a newer sample");
+  }
   GpuBudgetDomain fluctuating;
   fluctuating.Refresh(10000, 2000);
   fluctuating.Refresh(10000, 0);

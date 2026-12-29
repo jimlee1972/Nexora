@@ -1175,6 +1175,45 @@ def summarize_gpu(gpu):
             and math.isclose(percent, 100 * (shared / auxiliary), abs_tol=1e-8),
             f"Invalid GPU {queue} overlap",
         )
+    if "adapter_budget_active" in gpu or "adapter_usage_retained" in gpu:
+        active = gpu.get("adapter_budget_active")
+        retained = gpu.get("adapter_usage_retained")
+        require(
+            type(active) is bool
+            and type(retained) is bool
+            and (active or not retained)
+            and all(
+                type(gpu.get(key)) is int and 0 <= gpu[key] < 1 << 64
+                for key in (
+                    "budget_bytes",
+                    "reserved_bytes",
+                    "over_budget_bytes",
+                    "adapter_budget_bytes",
+                    "adapter_reserved_bytes",
+                    "reported_budget_bytes",
+                    "unassigned_usage_bytes",
+                )
+            ),
+            "Invalid adapter budget counters",
+        )
+        remaining = []
+        if (
+            gpu["budget_bytes"]
+            or gpu["reported_budget_bytes"]
+            or gpu["over_budget_bytes"]
+        ):
+            remaining.append(max(0, gpu["budget_bytes"] - gpu["reserved_bytes"]))
+        if active or gpu["adapter_budget_bytes"] or gpu["adapter_reserved_bytes"]:
+            remaining.append(
+                max(0, gpu["adapter_budget_bytes"] - gpu["adapter_reserved_bytes"])
+            )
+        headroom = gpu.get("headroom_bytes")
+        require(
+            "headroom_bytes" in gpu
+            and (type(headroom) is int or headroom is None)
+            and headroom == min(remaining, default=None),
+            "Invalid GPU headroom",
+        )
     sparse = gpu.get("sparse_atlas")
     if sparse is not None:
         require(

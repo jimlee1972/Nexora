@@ -471,7 +471,10 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
     if (options.metal_linear_texture_pages && !linear_pages_)
       throw std::runtime_error("Metal linear texture pages unavailable");
     if (pages_.Automatic()) {
-      pages_.Join(SharedGpuBudget({}));
+      GpuAdapterKey adapter{};
+      if (@available(macOS 10.13, iOS 11.0, tvOS 11.0, *))
+        adapter = GpuAdapterKey::Metal(device_.registryID);
+      pages_.Join(SharedGpuBudget(adapter));
       RefreshGpuMemoryBudget();
     }
     driver_reserve_ = pages_.InitializeReserves(options);

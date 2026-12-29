@@ -243,9 +243,14 @@ def inspect_player(player, package, environment, game=False):
         max(0, gpu[prefix + "budget_bytes"] - gpu[prefix + "reserved_bytes"])
         for prefix in ("", "adapter_")
         if gpu[prefix + "budget_bytes"]
+        or (prefix and gpu["adapter_budget_active"])
+        or (not prefix and (gpu["reported_budget_bytes"] or gpu["over_budget_bytes"]))
     ]
     require(
         gpu["headroom_bytes"] == min(remaining, default=None)
+        and gpu["adapter_budget_active"]
+        and type(gpu["adapter_usage_retained"]) is bool
+        and gpu["unassigned_usage_bytes"] >= 0
         and gpu["allocations"]["since_baseline"] is None
         and gpu["gpu_quality_level"] in (0, 1, 2)
         and len(gpu["gpu_memory_history"]) <= 60
