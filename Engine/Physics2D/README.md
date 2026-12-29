@@ -54,3 +54,12 @@ retained in reload forks. C extension kind 4 (`gameplay_physics2d.h`) and Zig `p
 provide guarded gameplay access without exposing native pointers.
 
 Acceptance is tracked in [the delivery plan](../../Roadmap/en/Advanced_Sprite_Plan.md).
+
+## Player checkpoints
+
+`World::Checkpoint` stores bounded logical state including the fixed-step remainder,
+body and joint generations, pending loads, mass overrides, contacts and events.
+`RestoreCheckpoint` validates the owner identities and reconstructs a separate
+world before publishing it. Like a reload fork, this rebuilds Box2D internals.
+Private warm-start impulses and sleep timers are unavailable, so continued
+simulation can differ from an uninterrupted run. Native acceptance is pending.

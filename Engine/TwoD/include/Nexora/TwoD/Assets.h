@@ -86,6 +86,7 @@ public:
   [[nodiscard]] std::optional<AssetId> SourceId() const noexcept;
 
 private:
+  friend class GameplayBridge;
   Clip clip_;
   std::size_t frame_{};
   double elapsed_{}, speed_{1};

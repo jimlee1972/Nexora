@@ -63,10 +63,11 @@ replacement digest and migrates at tick zero before importing the snapshot.
 The Player checks the marker before passing bytes to the module.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic 2D sessions by repeating fixed-step commands. Direct game saves include
-native GameWorld bindings and an optional SP1 block for authored Sprite
-playback. The Player checks a rebuilt Sprite session before resuming. A module
-that has borrowed the 2D API must keep its original bridge alive, so those
-sessions remain on the journal path.
+native GameWorld bindings and an optional SP1 block. The Player keeps compact
+authored playback support and can restore dynamic Sprite and Physics2D state
+in the paused replacement process. It keeps the bridge address stable for
+modules holding API tables and verifies the extracted frame before resuming.
+A rejected import discards the process, including all partially restored state.
 At the paused boundary, `session_probe` checks generation and native binding counts
 plus extracted Sprite vertex, index and batch data at 1280 by 720. The launcher
 discards any divergent process. Repeated external side effects cannot be rolled back.

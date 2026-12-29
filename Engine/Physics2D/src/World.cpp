@@ -1,11 +1,14 @@
 #include "Nexora/Physics2D/World.h"
+#include "Nexora/Physics2D/Codec.h"
 #include <algorithm>
 #include <atomic>
 #include <box2d/box2d.h>
 #include <cmath>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 #include <tuple>
@@ -841,6 +844,202 @@ std::optional<std::vector<Hit>> World::Sweep(const Fixture &fixture, Vec2 from, 
   SortHits(*hits);
   return hits;
 }
+std::optional<std::string> World::Checkpoint() const {
+  state_->Check();
+  std::stringstream io;
+  io.imbue(std::locale::classic());
+  io << std::setprecision(17);
+  if (!TransferCheckpoint(io, nullptr) || io.view().size() > (4u << 20))
+    return {};
+  return io.str();
+}
+bool World::RestoreCheckpoint(std::string_view bytes) {
+  state_->Check();
+  if (bytes.empty() || bytes.size() > (4u << 20))
+    return false;
+  std::stringstream io{std::string(bytes)};
+  io.imbue(std::locale::classic());
+  World branch(state_->definition);
+  branch.state_->bodyOwner = state_->bodyOwner;
+  branch.state_->jointOwner = state_->jointOwner;
+  if (!branch.TransferCheckpoint(io, &branch) || io.peek() != std::char_traits<char>::eof())
+    return false;
+  state_.swap(branch.state_);
+  return true;
+}
+// Only a disposable branch ever reads. The encoder visits the same fields in the same order.
+bool World::TransferCheckpoint(std::iostream &io, World *target) const {
+  const bool read = target != nullptr;
+  auto &s = *state_;
+  auto fields = [&](auto &...v) {
+    if (read)
+      (io >> ... >> v);
+    else
+      ((io << ' ' << v), ...);
+    return bool(io) && (read || io.tellp() <= (4u << 20));
+  };
+  auto handle = [&](Handle &h) { return fields(h.owner, h.index, h.generation); };
+  auto vector = [&](Vec2 &v) { return fields(v.x, v.y) && Vector(v); };
+  unsigned version = 1;
+  auto bodyOwner = s.bodyOwner, jointOwner = s.jointOwner;
+  auto d = s.definition;
+  if (!fields(version, bodyOwner, jointOwner) || version != 1 || bodyOwner != s.bodyOwner ||
+      jointOwner != s.jointOwner || !vector(d.gravity) || !fields(d.step, d.substeps, d.maxSteps) ||
+      !ValidateWorld(d))
+    return false;
+  if (read) {
+    s.definition = d;
+    b2World_SetGravity(s.native, Native(d.gravity));
+  }
+  if (!fields(s.accumulator) || !std::isfinite(s.accumulator) || s.accumulator < 0 ||
+      s.accumulator >= d.step)
+    return false;
+  auto count = s.bodies.size();
+  if (!fields(count) || count > 4096)
+    return false;
+  if (read)
+    s.bodies.resize(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto &record = s.bodies[i];
+    if (!fields(record.generation, record.live) || !record.generation)
+      return false;
+    if (!record.live)
+      continue;
+    auto h = s.BodyHandle(i);
+    auto encoded = read ? std::vector<std::byte>{} : EncodeBody(record.definition);
+    auto length = encoded.size();
+    if (!fields(length) || !length || length > (1u << 20))
+      return false;
+    if (read) {
+      encoded.resize(length);
+      if (io.get() != ' ' || !io.read(reinterpret_cast<char *>(encoded.data()), length))
+        return false;
+      auto decoded = DecodeBody(encoded);
+      if (!decoded || ShapeCount(*decoded) > 65536 - s.shapes.size())
+        return false;
+      record.definition = std::move(*decoded);
+    } else
+      io << ' ' << std::string_view(reinterpret_cast<const char *>(encoded.data()), encoded.size());
+    auto live = read ? BodyState{} : *ReadBody(h);
+    bool mass = record.massOverride.has_value();
+    if (!vector(live.position) || !vector(live.velocity) ||
+        !fields(live.angle, live.angularVelocity, live.awake, live.enabled, mass) ||
+        !Number(live.angle) || !Number(live.angularVelocity))
+      return false;
+    if (read) {
+      auto def = record.definition;
+      def.position = live.position;
+      def.velocity = live.velocity;
+      def.angle = live.angle;
+      def.angularVelocity = live.angularVelocity;
+      def.awake = live.awake;
+      def.enabled = live.enabled;
+      if (!ValidateBody(def))
+        return false;
+      record.native = s.MakeBody(def, h);
+      ++s.bodyCount;
+    }
+    if (mass) {
+      auto data = record.massOverride.value_or(b2MassData{});
+      if (!fields(data.mass, data.rotationalInertia, data.center.x, data.center.y) ||
+          (read && !target->SetMass(h, data.mass, data.rotationalInertia, Value(data.center))))
+        return false;
+    }
+    if (read && !live.awake)
+      b2Body_SetAwake(record.native, false);
+    auto forces = record.forces.size(), torques = record.torques.size();
+    if (!fields(forces, torques) || forces > 65536 || torques > 65536 - forces)
+      return false;
+    if (read) {
+      if (s.pendingForces + forces + torques > 65536 ||
+          ((forces || torques) && record.definition.type != BodyType::Dynamic))
+        return false;
+      s.pendingForces += forces + torques;
+      record.forces.resize(forces);
+      record.torques.resize(torques);
+    }
+    for (auto &f : record.forces)
+      if (!vector(f.force) || !vector(f.point) || !fields(f.wake))
+        return false;
+    for (auto &t : record.torques)
+      if (!fields(t.value, t.wake) || !Number(t.value))
+        return false;
+  }
+  count = s.joints.size();
+  if (!fields(count) || count > 8192)
+    return false;
+  std::vector<State::Joint> slots;
+  if (read)
+    slots.resize(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    auto &record = read ? slots[i] : s.joints[i];
+    if (!fields(record.generation, record.live) || !record.generation)
+      return false;
+    if (!record.live)
+      continue;
+    auto &j = record.definition;
+    unsigned kind = unsigned(j.kind);
+    if (!fields(kind) || kind > 7 || !handle(j.a) || !handle(j.b) || !vector(j.anchorA) ||
+        !vector(j.anchorB) || !vector(j.axis) || !vector(j.target) ||
+        !fields(j.referenceAngle, j.length, j.minimum, j.maximum, j.hertz, j.dampingRatio,
+                j.motorSpeed, j.maxMotorForce, j.maxMotorTorque, j.maxForce, j.maxTorque,
+                j.correctionFactor, j.collideConnected, j.spring, j.limit, j.motor))
+      return false;
+    if (read) {
+      j.kind = JointKind(kind);
+      auto made = target->CreateJoint(j);
+      if (!made)
+        return false;
+      record.native = s.joints[made->index].native;
+    }
+  }
+  if (read)
+    s.joints.swap(slots);
+  auto event = [&](ContactEvent &e) {
+    unsigned kind = unsigned(e.kind);
+    if (!fields(kind) || kind > 4 || !handle(e.a) || !handle(e.b) ||
+        !fields(e.fixtureA, e.fixtureB) || !vector(e.point) || !vector(e.normal) ||
+        !fields(e.speed) || !Number(e.speed))
+      return false;
+    if (read)
+      e.kind = EventKind(kind);
+    return true;
+  };
+  count = s.touching.size();
+  if (!fields(count) || count > 65536)
+    return false;
+  if (read) {
+    for (std::size_t i = 0; i < count; ++i) {
+      ContactEvent e;
+      if (!event(e) || (e.kind != EventKind::ContactBegin && e.kind != EventKind::SensorBegin))
+        return false;
+      // The next step still owes an end event when a body was destroyed between steps.
+      const auto priorBody = [&](Handle h) {
+        return h && h.owner == s.bodyOwner && h.index < s.bodies.size() &&
+               h.generation <= s.bodies[h.index].generation;
+      };
+      if (!priorBody(e.a) || !priorBody(e.b))
+        return false;
+      State::Pair key{e.kind == EventKind::SensorBegin, e.a, e.fixtureA, e.b, e.fixtureB};
+      if (!s.touching.emplace(key, e).second)
+        return false;
+      s.reconstructedContacts.insert(key);
+    }
+  } else
+    for (auto &item : s.touching)
+      if (!event(item.second))
+        return false;
+  count = s.events.size();
+  if (!fields(count) || count > 65536)
+    return false;
+  if (read)
+    s.events.resize(count);
+  for (auto &e : s.events)
+    if (!event(e))
+      return false;
+  return bool(io);
+}
+
 std::unique_ptr<World> World::Fork() const {
   const auto &s = *state_;
   s.Check();

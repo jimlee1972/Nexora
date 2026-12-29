@@ -463,12 +463,17 @@ The replacement must support activation at startup and restore stable host
 identifiers from its saved state. A failed migration discards the candidate.
 
 Both direct formats preserve native GameWorld audio, query bodies and character
-controller bindings. For authored Sprite scenes, the Player rebuilds metadata
-from the matching package, restores Animator2D playback and events, and checks
-the resulting geometry. The 4 MiB playback limit counts toward the World budget.
+controller bindings. The Player can rebuild authored Sprite scenes from
+the package and restore Animator2D playback. When gameplay borrows the 2D API
+or the scene needs Physics2D, direct saves also support runtime Sprite edits,
+Tilemaps, camera, cached queries, pooled instances, clip clocks, animation graphs,
+events and Physics2D bindings. Restore checks extracted geometry before resuming.
+The 4 MiB Sprite block counts toward the World budget. Use the same launch
+configuration and pool and solver identities. Box2D rebuilds its private solver
+caches, so subsequent physics steps can diverge.
 
-When a module has borrowed the mutable 2D API or a scene contains Physics2D
-bodies, the same commands can save `NexoraJournal1` from a fresh, paused fixed-step run.
+If a direct capture is unsupported, the same commands can save
+`NexoraJournal1` from an eligible fresh, paused fixed-step run.
 Previously saved reload journals still follow this path.
 Restoring a journal **repeats every recorded command and module callback**,
 including the trusted replacement module reload at its recorded position.

@@ -67,7 +67,7 @@ class PlayerControl {
   bool prepared_{};
   bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
                       runtime::GameSceneSession *session, const std::vector<std::byte> &bytes) {
-    if (prepared_ || tick_ || running_ || gameplay.sprite_api_borrowed || !pending_.empty())
+    if (prepared_ || tick_ || running_ || !pending_.empty())
       return false;
     std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
     const bool replacement = in.peek() == 'R';
@@ -169,9 +169,8 @@ class PlayerControl {
     std::ostringstream header;
     if (full) {
       const bool sprites = bool(gameplay.get_twod);
-      const auto playback = sprites && !gameplay.sprite_api_borrowed && gameplay.save_sprites
-                                ? gameplay.save_sprites()
-                                : std::nullopt;
+      const auto playback =
+          sprites && gameplay.save_sprites ? gameplay.save_sprites() : std::nullopt;
       const auto fingerprint = playback ? gameplay.sprite_check() : std::nullopt;
       if (captured.status == Status::Unsupported ||
           module->GetReloadStats().successful_reloads > 1 || (sprites && !fingerprint)) {

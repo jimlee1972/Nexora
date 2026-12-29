@@ -39,6 +39,8 @@ private:
   friend class GameplayGeneration;
   friend class GameSpriteSession;
   friend class PhysicsSession;
+  [[nodiscard]] std::optional<Bytes> Checkpoint() const;
+  bool RestoreCheckpoint(std::span<const std::byte>);
   struct ReloadCopy final {};
   InstancePool(const InstancePool &source, ReloadCopy);
   struct Slot {

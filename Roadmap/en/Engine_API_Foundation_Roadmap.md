@@ -59,7 +59,9 @@ V3 migration bytes, multiple 3D scenes, entity mappings and queued requests.
 Eligible snapshots also restore a verified hot-reloaded V3 generation at startup.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic Sprite sessions through verified fixed steps. Direct snapshots cover
-authored Animator2D playback, GameWorld audio, query bodies and character motors.
+authored and runtime animation, Sprite pools, camera, Tilemaps, query indices,
+Physics2D bindings and logical solver state, GameWorld audio, query bodies
+and character motors. Box2D rebuilds its private caches.
 Native acceptance is pending.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
 multi-scene packages and trusted deterministic modules. It runs callbacks

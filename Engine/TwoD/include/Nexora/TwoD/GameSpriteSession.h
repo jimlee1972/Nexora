@@ -74,6 +74,9 @@ public:
   [[nodiscard]] bool Available() const noexcept;
   // Idle owner only. Resolve every entity/pool binding, including hidden and legacy Sprites,
   // without allocation, callbacks, publication or World/native-resource mutation.
+  [[nodiscard]] std::optional<Bytes> Checkpoint() const;
+  // Only for a paused replacement Player. Discard the candidate on failure.
+  bool RestoreCheckpoint(const runtime::GameSceneView &, std::span<const std::byte>);
   [[nodiscard]] bool ValidateBindings() const noexcept;
   // Nonanimated entity and pool bindings remain roots during dependency recapture.
   // Animated entities are rooted by their Clips. Requires the idle owner thread.

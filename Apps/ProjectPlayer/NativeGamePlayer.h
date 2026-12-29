@@ -62,8 +62,18 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       gameplay.sprite_api_borrowed = true;
       return sprite_session->Bridge().GetApi(api);
     };
-    gameplay.save_sprites = [&] { return sprite_session->Bridge().SaveAuthoredPlayback(); };
+    gameplay.save_sprites = [&] {
+      if (!gameplay.sprite_api_borrowed) {
+        if (auto authored = sprite_session->Bridge().SaveAuthoredPlayback())
+          return authored;
+      }
+      return sprite_session->Checkpoint();
+    };
     gameplay.restore_sprites = [&](std::span<const std::byte> bytes) {
+      if (!bytes.empty() && bytes.front() != std::byte{1})
+        return sprite_session->RestoreCheckpoint(session.View(), bytes);
+      if (gameplay.sprite_api_borrowed)
+        return false;
       auto candidate =
           std::make_unique<twod::GameSpriteSession>(gameplay.world.InternalWorld(), *sprite_assets);
       auto prepared = candidate->Prepare(session.View());

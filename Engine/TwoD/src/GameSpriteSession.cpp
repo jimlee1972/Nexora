@@ -7,6 +7,7 @@
 #include "Nexora/Runtime/GameTilemapComponent.h"
 #include "Nexora/TwoD/AnimatorComponent.h"
 #include "Nexora/TwoD/PhysicsSession.h"
+#include "Wire.h"
 #include <algorithm>
 #include <limits>
 #include <set>
@@ -89,6 +90,103 @@ GameSpriteSession::BindingError(const GameSpriteAssets &assets,
       return "Reimport would leave an unresolved pooled Sprite binding.";
   return nullptr;
 }
+std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
+  if (!ValidateBindings())
+    return {};
+  detail::Writer w;
+  w.U32(0x3253504e);
+  w.U64(state_->primary);
+  w.U32(state_->scenes.size());
+  for (const auto &[id, entry] : state_->scenes) {
+    auto metadata = entry.metadata.Snapshot();
+    if (!metadata)
+      return {};
+    w.U64(id);
+    w.Data(*metadata);
+    w.U64(entry.tileAnchor);
+    w.U64(entry.tiles ? entry.tiles->Revision() : 0);
+    auto tiles = entry.tiles ? entry.tiles->Encode() : Bytes{};
+    if (entry.tiles && tiles.empty())
+      return {};
+    w.Data(tiles);
+    if (w.bytes.size() > (4u << 20))
+      return {};
+  }
+  auto pool = pool_.Checkpoint();
+  auto bridge = bridge_->Checkpoint();
+  if (!pool || !bridge)
+    return {};
+  w.Data(*pool);
+  w.Data(*bridge);
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  auto physics = state_->physics->Checkpoint();
+  if (!physics)
+    return {};
+  w.Data(*physics);
+#else
+  w.Data({});
+#endif
+  if (w.bytes.size() > (4u << 20))
+    return {};
+  return std::move(w.bytes);
+} catch (...) {
+  return {};
+}
+
+bool GameSpriteSession::RestoreCheckpoint(const runtime::GameSceneView &view,
+                                          std::span<const std::byte> bytes) try {
+  if (!Available() || !bridge_->CanStage() || &view.world != world_ || bytes.size() > (4u << 20))
+    return false;
+  detail::Reader r(bytes);
+  if (r.U32() != 0x3253504e || r.U64() != view.primary || r.U32() != view.instances.size())
+    return false;
+  std::map<runtime::Id, State::Entry> scenes;
+  for (size_t i = 0; i < view.instances.size(); ++i) {
+    auto id = r.U64();
+    auto it = std::ranges::find(view.instances, id, &runtime::GameSceneInstance::scene);
+    if (it == view.instances.end() || scenes.contains(id))
+      return false;
+    runtime::World temporary(runtime::WorldKind::Play);
+    auto metadata = SpriteScene::Load(temporary, r.Data());
+    if (!metadata)
+      return false;
+    metadata->scene_ = id;
+    if (!metadata->RebindForReload(*world_))
+      return false;
+    auto anchor = r.U64(), revision = r.U64();
+    auto data = r.Data();
+    std::optional<Tilemap> tiles;
+    if (!data.empty()) {
+      tiles = Tilemap::Decode(data);
+      if (!tiles || !world_->FindEntity(anchor))
+        return false;
+      tiles->revision_ = revision;
+    } else if (anchor || revision)
+      return false;
+    scenes.emplace(id, State::Entry{std::move(*metadata), it->asset, it->source, it->entities,
+                                    std::move(tiles), anchor});
+  }
+  auto pool = r.Data(), bridge = r.Data(), physics = r.Data();
+  if (!r.Done() || !scenes.contains(view.primary) || !pool_.RestoreCheckpoint(pool))
+    return false;
+  // Preserve addresses borrowed by the loaded native module.
+  state_->scenes.swap(scenes);
+  state_->primary = view.primary;
+  ++revision_;
+  if (!bridge_->RestoreCheckpoint(bridge))
+    return false;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  if (!state_->physics->RestoreCheckpoint(physics))
+    return false;
+#else
+  if (!physics.empty())
+    return false;
+#endif
+  return ValidateBindings();
+} catch (...) {
+  return false;
+}
+
 bool GameSpriteSession::ValidateBindings() const noexcept {
   return Available() && bridge_->CanStage() && !BindingError(*assets_);
 }

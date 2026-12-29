@@ -2,9 +2,12 @@
 #include "Nexora/Physics2D/Api.h"
 #include <compare>
 #include <cstdint>
+#include <iosfwd>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace nexora::physics2d {
@@ -131,11 +134,14 @@ public:
   [[nodiscard]] std::optional<std::vector<Hit>> Sweep(const Fixture &, Vec2 from, Vec2 to,
                                                       float angle = 0, QueryFilter = {}) const;
   [[nodiscard]] std::unique_ptr<World> Fork() const;
+  [[nodiscard]] std::optional<std::string> Checkpoint() const;
+  bool RestoreCheckpoint(std::string_view data);
   [[nodiscard]] WorldDef Settings() const;
   [[nodiscard]] std::size_t BodyCount() const;
   [[nodiscard]] std::size_t JointCount() const;
 
 private:
+  bool TransferCheckpoint(std::iostream &, World *) const;
   struct State;
   explicit World(std::unique_ptr<State>);
   std::unique_ptr<State> state_;

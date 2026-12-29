@@ -16,6 +16,34 @@ void Step(World &world, unsigned count) {
   for (unsigned i = 0; i < count; ++i)
     Check(world.Advance(world.Settings().step) == 1U, "fixed step");
 }
+void Checkpoint() {
+  World world;
+  BodyDef body;
+  const auto a = world.CreateBody(body);
+  body.position = {2, 0};
+  const auto hole = world.CreateBody(body);
+  body.position = {4, 0};
+  const auto b = world.CreateBody(body);
+  Check(a && b && hole && world.DestroyBody(*hole), "checkpoint bodies");
+  JointDef joint;
+  joint.a = *a;
+  joint.b = *b;
+  joint.length = 4;
+  const auto j = world.CreateJoint(joint);
+  const auto half = world.Settings().step / 2;
+  Check(j && world.Advance(half) == 0 && world.ApplyForce(*a, {0, 100}, {0, 0}), "pending force");
+  const auto bytes = world.Checkpoint();
+  Check(bytes && world.DestroyBody(*b) && !world.RestoreCheckpoint(*bytes + "x") &&
+            !world.ReadBody(*b),
+        "invalid snapshot published");
+  Check(world.RestoreCheckpoint(*bytes) && world.ReadJoint(*j) && !world.ReadBody(*hole) &&
+            world.Advance(half) == 1 && world.ReadBody(*a)->velocity.y > 0,
+        "restore solver progress");
+  body.position = {2, 0};
+  const auto reused = world.CreateBody(body);
+  Check(reused && reused->index == hole->index && reused->generation != hole->generation,
+        "slot reuse");
+}
 void Contacts() {
   World world;
   BodyDef floor;
@@ -49,6 +77,14 @@ void Contacts() {
         "resting reload emitted a false contact edge");
   Step(world, 60);
   Step(*fork, 60);
+  auto detached = fork->Fork();
+  Check(detached && detached->DestroyBody(*body), "destroy touching body");
+  const auto pending = detached->Checkpoint();
+  Check(pending && detached->RestoreCheckpoint(*pending), "restore pending contact end");
+  Step(*detached, 1);
+  Check(std::ranges::any_of(detached->Events(),
+                            [](const auto &event) { return event.kind == EventKind::ContactEnd; }),
+        "lost pending contact end");
   Check(std::abs(world.ReadBody(*body)->position.y - fork->ReadBody(*body)->position.y) < .01,
         "reload branch changed resting body");
   Check(world.ApplyForce(*body, {0, 10}, {0, .5F}, true), "impulse");
@@ -401,6 +437,7 @@ void ConstraintDynamics() {
 } // namespace
 int main() {
   try {
+    Checkpoint();
     Contacts();
     SensorsAndQueries();
     ShapesAndCcd();

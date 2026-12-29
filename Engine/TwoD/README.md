@@ -506,3 +506,13 @@ actual Zig replacements remain parent work; see the linked owner contract for th
 `DrawLinear` accepts an optional prepared upload vector borrowed only for the call.
 An empty prepared vector reuses resident textures. Without an override the frame
 continues to supply its original RGBA data. See the [Player companion policy](../../Apps/TwoDPlayer/README.md#compressed-atlas-companions).
+
+## Main Player checkpoints
+
+`GameSpriteSession::Checkpoint` captures dynamic scene metadata, Tilemap revisions,
+camera, published spatial indices, clip and state machine playback, pending events,
+pool generations and free order, plus optional Physics2D state. The entire block
+is bounded to 4 MiB. Import into a disposable paused Player after restoring
+the corresponding World and scene mappings. The pool must have the same owner
+and capacity. The bridge stays in place so a borrowed gameplay API remains valid.
+Discard the candidate on any failure. Native round-trip acceptance is pending.

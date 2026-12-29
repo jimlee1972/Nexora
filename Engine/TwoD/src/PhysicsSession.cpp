@@ -1,4 +1,5 @@
 #include "Nexora/TwoD/PhysicsSession.h"
+#include "Wire.h"
 #if defined(NEXORA_HAS_PHYSICS_2D)
 #include <algorithm>
 #include <cmath>
@@ -726,6 +727,162 @@ physics2d::World *PhysicsSession::Solver() noexcept {
 }
 const physics2d::World *PhysicsSession::Solver() const noexcept {
   return const_cast<PhysicsSession *>(this)->Solver();
+}
+std::optional<Bytes> PhysicsSession::Checkpoint() const {
+  auto &s = *state_;
+  s.Check();
+  detail::Writer w;
+  w.Float(s.settings.gravity.x);
+  w.Float(s.settings.gravity.y);
+  w.Double(s.settings.step);
+  w.U32(s.settings.substeps);
+  w.U32(s.settings.maxSteps);
+  if (!s.solver) {
+    w.U32(0);
+    return std::move(w.bytes);
+  }
+  auto solver = s.solver->Checkpoint();
+  if (!solver)
+    return {};
+  w.Text(*solver);
+  auto handle = [&](physics2d::Handle h) {
+    w.U64(h.owner);
+    w.U32(h.index);
+    w.U32(h.generation);
+  };
+  auto binding = [&](const State::Binding &b) {
+    handle(b.body);
+    w.Data(physics2d::EncodeBody(b.local));
+    for (auto x : b.published)
+      w.Double(x);
+    for (auto x : b.linear)
+      w.Double(x);
+  };
+  w.U32(static_cast<unsigned>(s.entities.size()));
+  for (auto &[id, b] : s.entities) {
+    w.U64(id);
+    binding(b);
+  }
+  w.U32(static_cast<unsigned>(s.instances.size()));
+  for (auto &[key, b] : s.instances) {
+    auto h = Handle(key);
+    w.U64(h.owner);
+    w.U32(h.index);
+    w.U32(h.generation);
+    binding(b);
+  }
+  w.U32(static_cast<unsigned>(s.tiles.size()));
+  for (auto &[id, t] : s.tiles) {
+    w.U64(id);
+    w.U64(t.anchor);
+    w.U64(t.driver);
+    w.U64(t.revision);
+    w.Float(t.cellSize.x);
+    w.Float(t.cellSize.y);
+    w.Float(t.origin.x);
+    w.Float(t.origin.y);
+    w.U32(t.group);
+    w.U32(t.mask);
+    for (auto x : t.published)
+      w.Double(x);
+    w.U32(static_cast<unsigned>(t.bodies.size()));
+    for (auto h : t.bodies)
+      handle(h);
+  }
+  return std::move(w.bytes);
+}
+bool PhysicsSession::RestoreCheckpoint(std::span<const std::byte> bytes) {
+  auto &s = *state_;
+  s.Check();
+  detail::Reader r(bytes);
+  auto next = std::make_unique<State>(*s.world, s.pool);
+  auto &d = next->settings;
+  d.gravity = {r.Float(), r.Float()};
+  d.step = r.Double();
+  d.substeps = r.U32();
+  d.maxSteps = r.U32();
+  if (!physics2d::ValidateWorld(d))
+    return false;
+  auto solver = r.Text(4u << 20);
+  if (!r.Valid())
+    return false;
+  if (!solver.empty()) {
+    next->solver = s.solver ? s.solver->Fork() : std::make_unique<physics2d::World>(d);
+    if (!next->solver || !next->solver->RestoreCheckpoint(solver))
+      return false;
+    const auto def = next->solver->Settings();
+    if (def.gravity != d.gravity || def.step != d.step || def.substeps != d.substeps ||
+        def.maxSteps != d.maxSteps)
+      return false;
+    std::set<physics2d::Handle> bound;
+    auto handle = [&](physics2d::Handle &h) {
+      h = {r.U64(), r.U32(), r.U32()};
+      return next->solver->ReadBody(h) && bound.insert(h).second;
+    };
+    auto read = [&](auto &values) {
+      for (auto &x : values) {
+        x = r.Double();
+        if (!std::isfinite(x))
+          return false;
+      }
+      return r.Valid();
+    };
+    auto binding = [&](State::Binding &b) {
+      if (!handle(b.body))
+        return false;
+      auto body = physics2d::DecodeBody(r.Data());
+      if (!body)
+        return false;
+      b.local = std::move(*body);
+      return read(b.published) && read(b.linear);
+    };
+    auto count = r.U32();
+    if (count > 4096)
+      return false;
+    for (unsigned i = 0; i < count; ++i) {
+      auto id = r.U64();
+      if (!s.world->FindEntity(id) || next->entities.contains(id) || !binding(next->entities[id]))
+        return false;
+    }
+    count = r.U32();
+    if (count > 4096)
+      return false;
+    for (unsigned i = 0; i < count; ++i) {
+      InstanceHandle h{r.U64(), r.U32(), r.U32()};
+      if (!s.pool || !s.pool->Find(h) || next->instances.contains(Key(h)) ||
+          !binding(next->instances[Key(h)]))
+        return false;
+    }
+    count = r.U32();
+    if (count > 256)
+      return false;
+    for (unsigned i = 0; i < count; ++i) {
+      auto id = r.U64();
+      if (!s.world->FindScene(id) || next->tiles.contains(id))
+        return false;
+      auto &t = next->tiles[id];
+      t.anchor = r.U64();
+      t.driver = r.U64();
+      t.revision = r.U64();
+      t.cellSize = {r.Float(), r.Float()};
+      t.origin = {r.Float(), r.Float()};
+      t.group = r.U32();
+      t.mask = r.U32();
+      if (!read(t.published))
+        return false;
+      auto n = r.U32();
+      if (n > 4096)
+        return false;
+      t.bodies.resize(n);
+      for (auto &h : t.bodies)
+        if (!handle(h))
+          return false;
+    }
+  }
+  if (!r.Done())
+    return false;
+  state_.swap(next);
+  return true;
 }
 physics2d::WorldDef PhysicsSession::Settings() const {
   state_->Check();

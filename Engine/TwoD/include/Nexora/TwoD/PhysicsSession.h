@@ -39,6 +39,9 @@ public:
   void ForgetEntity(runtime::Id);
 
 private:
+  friend class GameSpriteSession;
+  [[nodiscard]] std::optional<Bytes> Checkpoint() const;
+  bool RestoreCheckpoint(std::span<const std::byte>);
   struct State;
   std::unique_ptr<State> state_;
 };

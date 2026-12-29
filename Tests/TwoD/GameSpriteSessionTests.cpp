@@ -636,6 +636,21 @@ void AnimatorDependencyReimport() {
             api.advance(api.context, &target, .125, &state) == 0 &&
             api.advance(api.context, &pooled, .125, &state) == 0,
         "Animator phase setup");
+  NexoraTwoDApiV1 borrowed{};
+  borrowed.struct_size = sizeof(borrowed);
+  NexoraTwoDCamera camera{{-2, 3}, 9, .5F}, actual{};
+  Check(sprites.Bridge().GetApi(&borrowed) == 0 &&
+            borrowed.set_camera(borrowed.context, &camera) == 0,
+        "set saved camera");
+  const NexoraTwoDCamera changedCamera{{0, 0}, 12, 0};
+  const auto dynamic = sprites.Checkpoint();
+  Check(dynamic && sprites.Pool().Destroy(*handles) &&
+            borrowed.set_camera(borrowed.context, &changedCamera) == 0 &&
+            sprites.RestoreCheckpoint(scenes.View(), *dynamic) && sprites.Pool().Find(handle) &&
+            borrowed.get_camera(borrowed.context, &actual) == 0 && actual.center.x == -2 &&
+            actual.vertical_size == 9 && api.advance(api.context, &pooled, 0, &state) == 0,
+        "dynamic snapshot lost borrowed API, camera or pool Animator");
+
   auto blobs = std::vector(project->SpriteAssets().begin(), project->SpriteAssets().end());
   constexpr runtime::AssetUuid newSource{110, 1};
   auto source = *sprites.Assets().Source(first_id);

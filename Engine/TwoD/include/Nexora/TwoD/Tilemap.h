@@ -47,6 +47,7 @@ private:
   std::map<ChunkKey, std::vector<TileKey>> chunks_;
   // Cells are loaded by default. Explicit unloaded chunks affect rendering and collision together.
   std::set<ChunkKey> unloaded_;
+  friend class GameSpriteSession;
   std::uint64_t revision_{};
 };
 } // namespace nexora::twod

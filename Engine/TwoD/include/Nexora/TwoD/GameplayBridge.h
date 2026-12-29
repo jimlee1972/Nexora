@@ -59,6 +59,8 @@ public:
 
 private:
   friend class GameplayGeneration;
+  [[nodiscard]] std::optional<Bytes> Checkpoint() const;
+  bool RestoreCheckpoint(std::span<const std::byte>);
   friend class GameSpriteSession;
   struct AssetUpdate;
   [[nodiscard]] std::shared_ptr<AssetUpdate>

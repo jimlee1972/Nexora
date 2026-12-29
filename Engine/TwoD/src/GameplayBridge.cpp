@@ -1083,10 +1083,192 @@ void GameplayBridge::ForgetEntity(runtime::Id entity) {
 }
 
 bool GameplayBridge::PrepareAnimations() { return CanStage() && state_->AdvanceMachines(0, true); }
+std::optional<Bytes> GameplayBridge::Checkpoint() const {
+  if (!CanStage() || !state_->game)
+    return {};
+  auto &s = *state_;
+  s.Synchronize(true);
+  detail::Writer w;
+  w.Float(s.camera.center.x);
+  w.Float(s.camera.center.y);
+  w.Float(s.camera.vertical_size);
+  w.Float(s.camera.rotation_radians);
+  // A published query index can intentionally lag scene edits until the next rebuild.
+  for (size_t i = 0; i < s.ready.size(); ++i) {
+    w.U32(s.ready[i]);
+    if (!s.ready[i])
+      continue;
+    const auto &shapes = s.indices[i].shapes_;
+    w.U32(shapes.size());
+    for (const auto &v : shapes) {
+      w.U64(v.id);
+      w.U32(static_cast<unsigned>(v.kind));
+      w.Float(v.center.x);
+      w.Float(v.center.y);
+      w.Float(v.halfExtent.x);
+      w.Float(v.halfExtent.y);
+      w.Float(v.radius);
+      w.U32(v.group);
+      w.U32(v.mask);
+    }
+  }
+  w.U32(s.animations.size());
+  for (const auto &[id, v] : s.animations) {
+    const auto &a = v.animator;
+    if (!a.ready_ || !s.Live(id))
+      return {};
+    w.U64(id);
+    w.Id(a.clip_.id);
+    w.U32(a.frame_);
+    w.Double(a.elapsed_);
+    w.Double(a.speed_);
+    w.U32(a.paused_);
+    w.U32(a.finished_);
+  }
+  w.U32(s.machines.size());
+  for (const auto &[key, b] : s.machines) {
+    if (!s.AnimatorSprite(key) || !b.events)
+      return {};
+    auto [kind, id, index, generation] = key;
+    w.U32(kind);
+    w.U64(id);
+    w.U32(index);
+    w.U32(generation);
+    w.U32(b.automatic);
+    w.U32(bool(b.authored));
+    if (!b.authored) {
+      auto graph = EncodeAnimationGraph(b.machine.Graph());
+      if (graph.empty())
+        return {};
+      w.Data(graph);
+    }
+    auto saved = b.machine.Save();
+    if (saved.empty())
+      return {};
+    w.Data(saved);
+    w.Data(*b.events);
+    if (w.bytes.size() > (4u << 20))
+      return {};
+  }
+  return std::move(w.bytes);
+}
+
+bool GameplayBridge::RestoreCheckpoint(std::span<const std::byte> bytes) {
+  if (!CanStage() || !state_->game)
+    return false;
+  auto &s = *state_;
+  detail::Reader r(bytes);
+  s.knownMasks.clear();
+  s.knownGroups.clear();
+  s.animations.clear();
+  s.machines.clear();
+  s.Synchronize(true);
+  NexoraTwoDCamera camera{{r.Float(), r.Float()}, r.Float(), r.Float()};
+  if (s.Api().set_camera(&s, &camera) != Ok)
+    return false;
+  for (size_t i = 0; i < s.ready.size(); ++i) {
+    auto ready = r.U32();
+    if (ready > 1)
+      return false;
+    s.ready[i] = ready;
+    if (!ready)
+      continue;
+    auto count = r.U32();
+    if (count > bytes.size() / 40)
+      return false;
+    std::vector<Shape> shapes(count);
+    for (auto &v : shapes) {
+      v.id = r.U64();
+      auto kind = r.U32();
+      if (kind > 1)
+        return false;
+      v.kind = static_cast<ShapeKind>(kind);
+      v.center = {r.Float(), r.Float()};
+      v.halfExtent = {r.Float(), r.Float()};
+      v.radius = r.Float();
+      v.group = r.U32();
+      v.mask = r.U32();
+    }
+    if (!r.Valid() || !s.indices[i].Build(shapes))
+      return false;
+  }
+  auto count = r.U32();
+  if (count > bytes.size() / 52)
+    return false;
+  for (unsigned i = 0; i < count; ++i) {
+    auto id = r.U64();
+    auto asset = r.Id();
+    auto frame = r.U32();
+    auto elapsed = r.Double(), speed = r.Double();
+    auto paused = r.U32(), finished = r.U32();
+    if (!r.Valid() || !s.Live(id) || !s.Scene(id)->Find(id) || !s.clips || paused > 1 ||
+        finished > 1)
+      return false;
+    State::Playback v;
+    v.owner = s.clips(asset);
+    if (!v.owner || v.owner->id != asset || frame >= v.owner->frames.size() ||
+        !std::isfinite(elapsed) || elapsed < 0 || elapsed > v.owner->frames[frame].seconds ||
+        !v.animator.Play(*v.owner, speed))
+      return false;
+    v.atlas = v.owner->atlas;
+    v.animator.frame_ = frame;
+    v.animator.elapsed_ = elapsed;
+    v.animator.paused_ = paused;
+    v.animator.finished_ = finished;
+    if (!s.animations.emplace(id, std::move(v)).second)
+      return false;
+  }
+  count = r.U32();
+  if (count > 4096)
+    return false;
+  size_t total{};
+  for (unsigned i = 0; i < count; ++i) {
+    State::AnimatorKey key{r.U32(), r.U64(), r.U32(), r.U32()};
+    auto automatic = r.U32(), authored = r.U32();
+    if (!r.Valid() || automatic > 1 || authored > 1 || std::get<0>(key) > 1 ||
+        !s.AnimatorSprite(key))
+      return false;
+    State::MachineBinding b;
+    b.automatic = automatic;
+    if (authored) {
+      if (std::get<0>(key))
+        return false;
+      auto id = std::get<1>(key);
+      const auto &graphs = s.Scene(id)->Animators();
+      auto it = graphs.find(id);
+      if (it == graphs.end() || !b.machine.Bind(*it->second))
+        return false;
+      b.authored = it->second;
+      b.graphBytes = EncodeAnimationGraph(*b.authored).size();
+    } else {
+      auto data = r.Data();
+      auto graph = DecodeAnimationGraph(data);
+      if (!graph || !b.machine.Bind(*graph))
+        return false;
+      b.graphBytes = data.size();
+    }
+    total += b.graphBytes;
+    if (total > (64u << 20) || !b.machine.Restore(r.Data()))
+      return false;
+    auto events = r.Data();
+    if (!r.Valid() || events.empty())
+      return false;
+    b.events = std::make_shared<const Bytes>(events.begin(), events.end());
+    if (!s.machines.emplace(key, std::move(b)).second)
+      return false;
+  }
+  return r.Done();
+}
+
 std::optional<Bytes> GameplayBridge::SaveAuthoredPlayback() const {
   if (!CanStage() || !state_->game || !state_->animations.empty() ||
       !state_->game->ValidateBindings())
     return {};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  // Tilemap collisions can keep a solver alive even without authored rigid bodies.
+  if (auto *physics = state_->game->Physics(); physics && physics->Solver())
+    return {};
+#endif
   std::size_t expected = 0;
   for (const auto *scene : state_->game->SpriteScenes()) {
 #if defined(NEXORA_HAS_PHYSICS_2D)

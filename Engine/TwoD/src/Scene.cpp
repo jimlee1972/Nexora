@@ -1,6 +1,7 @@
 #include "Nexora/TwoD/Scene.h"
 #include "MaskPlan.h"
 #include "MeshFxOrdering.h"
+#include "Nexora/TwoD/Lifecycle.h"
 #include "RenderState.h"
 #include "Sorting.h"
 #include "SpriteGeometry.h"
@@ -1045,6 +1046,88 @@ SpriteFrame::DrawLinear(Nexora::Presentation::RenderSurface &surface,
       {vertices, std::as_bytes(std::span(indices)), batches, prepared ? *prepared : owned, true},
       overlay, true, background, viewport, &lighting);
 }
+std::optional<Bytes> InstancePool::Checkpoint() const {
+  if (updating_)
+    return {};
+  detail::Writer w;
+  w.U64(owner_);
+  w.U32(static_cast<std::uint32_t>(slots_.size()));
+  for (const auto &slot : slots_) {
+    w.U32(slot.generation);
+    w.U32(slot.live);
+    if (!slot.live)
+      continue;
+    const auto &t = slot.value.transform;
+    const auto &s = slot.value.sprite;
+    if (!runtime::IsValidTransform(t) || !ValidateSprite(s))
+      return {};
+    for (double value : {t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw, t.sx, t.sy, t.sz})
+      w.Double(value);
+    WriteSprite(w, s);
+    w.U32(s.source.has_value());
+    if (s.source)
+      w.Id(*s.source);
+    w.U32(unsigned(s.render.mode));
+    w.Float(s.render.size.x);
+    w.Float(s.render.size.y);
+    w.U64(s.render.sortingGroup);
+    w.U32(unsigned(s.mask.interaction));
+    w.U64(s.mask.root);
+    if (w.bytes.size() > (4u << 20))
+      return {};
+  }
+  w.U32(static_cast<std::uint32_t>(free_.size()));
+  for (auto index : free_)
+    w.U32(index);
+  return std::move(w.bytes);
+}
+bool InstancePool::RestoreCheckpoint(std::span<const std::byte> bytes) {
+  detail::Reader r(bytes);
+  if (updating_ || r.U64() != owner_ || r.U32() != slots_.size())
+    return false;
+  std::vector<Slot> slots(slots_.size());
+  std::size_t live{};
+  for (auto &slot : slots) {
+    slot.generation = r.U32();
+    const auto active = r.U32();
+    if (!slot.generation || active > 1)
+      return false;
+    if (!active)
+      continue;
+    slot.live = true;
+    ++live;
+    auto &t = slot.value.transform;
+    t = {r.Double(), r.Double(), r.Double(), r.Double(), r.Double(),
+         r.Double(), r.Double(), r.Double(), r.Double(), r.Double()};
+    auto sprite = ReadSprite(r, true, true, true);
+    if (!runtime::IsValidTransform(t) || !sprite)
+      return false;
+    slot.value.sprite = *sprite;
+  }
+  const auto count = r.U32();
+  if (count > slots.size() - live)
+    return false;
+  std::vector<bool> marked(slots.size());
+  std::vector<std::uint32_t> free;
+  free.reserve(slots.size());
+  for (unsigned i = 0; i < count; ++i) {
+    const auto index = r.U32();
+    if (index >= slots.size() || slots[index].live || marked[index])
+      return false;
+    marked[index] = true;
+    free.push_back(index);
+  }
+  for (std::size_t i = 0; i < slots.size(); ++i)
+    if (!slots[i].live && !marked[i] && slots[i].generation != UINT32_MAX)
+      return false;
+  if (!r.Done())
+    return false;
+  count_ = live;
+  slots_.swap(slots);
+  free_.swap(free);
+  return true;
+}
+
 std::optional<Bytes> SpriteScene::Snapshot() const {
   auto world = world_->SaveScene(scene_, 16 * 1024 * 1024);
   if (!world)

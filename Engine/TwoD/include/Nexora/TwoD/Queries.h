@@ -47,6 +47,7 @@ private:
   [[nodiscard]] std::optional<CellRange> Cells(Bounds bounds) const;
   [[nodiscard]] std::vector<std::size_t> Candidates(Bounds bounds) const;
   float cellSize_;
+  friend class GameplayBridge;
   std::vector<Shape> shapes_;
   std::vector<CellEntry> cells_;
   // Reuse the previous snapshot's bounded storage without mutating the published index.
