@@ -71,7 +71,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
                                             .width = 960,
                                             .height = 640,
                                             .backend = options.backend,
-                                            .gpuMemory = {.automatic = true}});
+                                            .gpuMemory = {.automatic = true},
+                                            .budgetRecovery = SurfaceBudgetRecovery::Resize});
   if (!created) {
     std::cerr << "Native game unavailable: " << created.reason << '\n';
     return 1;
@@ -430,8 +431,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             << ",\"stored_entities\":" << stats.stored_entities
             << ",\"presented_frames\":" << observed.presentedFrames
             << ",\"delivered_frames\":" << frames
-            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls << gpuBudget.ProfileJson()
-            << ",\"sprite_draw_calls\":" << sprite_draws
+            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
+            << gpuBudget.ProfileJson(observed) << ",\"sprite_draw_calls\":" << sprite_draws
             << ",\"sprite_upload_bytes\":" << sprite_upload_bytes
             << ",\"sprite_evictions\":" << sprite_evictions
             << ",\"visible_sprites\":" << sprite_visible << ",\"geometry_residency_available\":"

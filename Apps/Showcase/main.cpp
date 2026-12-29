@@ -17,6 +17,7 @@
 #include "ShowcaseProbes.h"
 #include "ShowcaseRooms.h"
 #include <chrono>
+#include <thread>
 
 #include <array>
 #include <charconv>
@@ -677,6 +678,7 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
     surfaceDescriptor.enableGpuTiming = command.gpu_timing;
     surfaceDescriptor.gpuMemory.automatic = true;
     surfaceDescriptor.streamSceneTextures = true;
+    surfaceDescriptor.budgetRecovery = Nexora::Presentation::SurfaceBudgetRecovery::Resize;
     auto created = Nexora::Presentation::CreateRenderSurface(surfaceDescriptor);
     if (created) {
       nativeSurface = std::move(created.surface);
@@ -756,6 +758,10 @@ bool RunShowcase(const CommandLine &command, core::Engine &engine, ShowcaseRun &
         break;
       if (status == Nexora::Presentation::SurfaceStatus::DeviceLost && rebuild())
         continue;
+      if (status == Nexora::Presentation::SurfaceStatus::BudgetExceeded) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        continue;
+      }
       if (status == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
           status == Nexora::Presentation::SurfaceStatus::Occluded)
         continue;
@@ -1174,6 +1180,8 @@ std::string BuildReport(const CommandLine &command, const ShowcaseRun &run) {
          << "    \"backend\": \"" << run.windowed_backend << "\",\n"
          << "    \"backend_fallback\": " << run.backend_fallback << ",\n"
          << "    \"fallback_reason\": \"" << EscapeJson(run.fallback_reason) << "\",\n"
+         << "    \"gpu_creation_retries\": " << run.surface.creationBudgetRetries << ",\n"
+         << "    \"gpu_creation_resizes\": " << run.surface.creationBudgetResizes << ",\n"
          << "    \"device_rebuilds\": " << run.device_rebuilds << ",\n"
          << "    \"recovery_action\": \"" << run.presentation_recovery << "\",\n"
          << "    \"surface_acquires\": " << run.surface.acquiredFrames << ",\n"

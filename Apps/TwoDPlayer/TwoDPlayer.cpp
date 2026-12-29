@@ -717,6 +717,9 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       d.fitToWorkArea = true;
       d.srgbUiOutput = true;
       d.gpuMemory.automatic = true;
+      using Nexora::Presentation::SurfaceBudgetRecovery;
+      d.budgetRecovery = (captureTick || replay || recording) ? SurfaceBudgetRecovery::Retry
+                                                              : SurfaceBudgetRecovery::Resize;
       d.enableGpuTiming = gpuTiming;
       d.backend = backend;
       surface = Nexora::Presentation::CreateRenderSurface(d);
@@ -1462,7 +1465,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"viewport_height\":" + std::to_string(display.State().viewport_pixels.height) +
         ",\"stream_upload_bytes\":" + std::to_string(atlasUploadBytes) +
         ",\"stream_peak_bytes\":" + std::to_string(peakAtlasBytes) +
-        ",\"stream_warmup_frames\":" + std::to_string(streamFrames) + gpuBudget.ProfileJson() +
+        ",\"stream_warmup_frames\":" + std::to_string(streamFrames) + gpuBudget.ProfileJson(gpu) +
         ",\"gpu_budget_bytes\":" + std::to_string(gpu.gpuMemory.adapterBudgetBytes) +
         ",\"gpu_reserved_bytes\":" + std::to_string(gpu.gpuMemory.adapterReservedBytes) +
         ",\"gpu_recovery_passes\":" + std::to_string(gpu.gpuMemory.recoveryPasses) +

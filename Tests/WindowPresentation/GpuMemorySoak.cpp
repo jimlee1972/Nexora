@@ -5,6 +5,7 @@
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
+#include <thread>
 
 namespace {
 using namespace Nexora::Presentation;
@@ -15,6 +16,59 @@ void Require(bool value, const char *message) {
 void Ready(SurfaceStatus status) {
   if (status != SurfaceStatus::Ready)
     throw std::runtime_error(std::string(ToString(status)));
+}
+// Requires a desktop that can grant a 1280x720 client area. Two RGBA images plus
+// fixed reserves exceed the cap at full extent, even on a double-buffered backend.
+void CreationPressure() {
+  RenderSurfaceDescriptor descriptor;
+  descriptor.title = "Nexora bounded GPU admission";
+  descriptor.width = 1280;
+  descriptor.height = 720;
+  descriptor.gpuMemory.budgetBytes = 8ULL << 20;
+  descriptor.budgetRecovery = SurfaceBudgetRecovery::Resize;
+  auto result = CreateRenderSurface(descriptor);
+  Require(bool(result), "could not admit a smaller startup surface");
+  auto &surface = *result.surface;
+  const auto initial = surface.Diagnostics();
+  Require(initial.creationBudgetRetries >= 2 && initial.creationBudgetRetries <= 5 &&
+              initial.creationBudgetResizes &&
+              initial.gpuMemory.reservedBytes <= descriptor.gpuMemory.budgetBytes,
+          "startup did not exercise bounded resize recovery");
+  const auto domain = surface.UiResourceDomain();
+  Ready(surface.BeginFrame());
+  Ready(surface.EndFrame());
+  Require(surface.Resize(descriptor.width, descriptor.height) == Nexora::Window::WindowError::None,
+          "could not restore full extent");
+  bool refused = false;
+  for (unsigned attempt = 0; attempt < 120 && !refused; ++attempt) {
+    const auto status = surface.BeginFrame();
+    if (status == SurfaceStatus::BudgetExceeded) {
+      refused = true;
+      break;
+    }
+    if (status == SurfaceStatus::Ready)
+      Ready(surface.EndFrame());
+    else
+      Require(status == SurfaceStatus::OutOfDate, "unexpected resize status");
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  Require(refused, "desktop did not grant a budget-exceeding extent");
+  // Request replacement explicitly at the oversized extent, without losing a real driver.
+  Require(surface.RecreateDevice(true) == SurfaceStatus::OutOfDate,
+          "replacement acquired a stale viewport");
+  const auto restored = surface.Diagnostics();
+  Require(surface.UiResourceDomain() != domain &&
+              restored.creationBudgetRetries >= initial.creationBudgetRetries + 2 &&
+              restored.creationBudgetRetries <= initial.creationBudgetRetries + 5 &&
+              restored.creationBudgetResizes > initial.creationBudgetResizes &&
+              restored.gpuMemory.reservedBytes <= descriptor.gpuMemory.budgetBytes,
+          "replacement failed bounded admission");
+  Ready(surface.BeginFrame());
+  Ready(surface.DrawSprites({}));
+  Ready(surface.EndFrame());
+  Ready(surface.DrainAndDestroy());
+  std::cout << "creation_retries=" << restored.creationBudgetRetries
+            << " creation_resizes=" << restored.creationBudgetResizes << '\n';
 }
 void Run(unsigned seconds) {
   using Clock = std::chrono::steady_clock;
@@ -93,6 +147,15 @@ int main(int argc, char **argv) {
     return 2;
   unsigned seconds{};
   const std::string_view input(argv[1]);
+  if (input == "--creation") {
+    try {
+      CreationPressure();
+      return 0;
+    } catch (const std::exception &error) {
+      std::cerr << error.what() << '\n';
+      return 1;
+    }
+  }
   const auto parsed = std::from_chars(input.data(), input.data() + input.size(), seconds);
   if (parsed.ec != std::errc{} || parsed.ptr != input.data() + input.size() || !seconds ||
       seconds > 86400)

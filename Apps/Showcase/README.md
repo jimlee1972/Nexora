@@ -1,5 +1,11 @@
 # Nexora Zig Showcase
 
+Startup and device replacement use [bounded GPU budget recovery](../../Engine/Presentation/README.md#surface-creation-under-pressure).
+After a refusal, the host retries at the current size before requesting smaller
+windowed client extents. Fixed and borderless windows keep their size.
+The report includes `gpu_creation_retries` and
+`gpu_creation_resizes`. Native acceptance remains pending.
+
 The separate offscreen validation pass uses an [RHI device session](../../Engine/RHI/README.md#independent-device-recovery)
 to rebuild the asynchronous pipeline cache and output together. Replaying this pass leaves
 gameplay updates and module reloads outside the retry.

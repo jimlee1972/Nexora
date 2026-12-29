@@ -1,8 +1,10 @@
 #include "Nexora/Presentation/RenderSurface.h"
 
 #include "SceneTextureStream.h"
+#include "SurfaceCreation.h"
 #include <atomic>
 #include <limits>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -23,6 +25,12 @@ struct RenderSurface::State final {
   Window::WindowHandle window;
   std::unique_ptr<ISurface> surface;
   SurfaceDescriptor descriptor{};
+  detail::SurfaceCreation creation;
+  SurfaceStatus OpenBackend() {
+    return creation.Create(
+        descriptor, frame, borderless, *windows, CreateSurface,
+        [](auto delay) { std::this_thread::sleep_for(delay); }, surface);
+  }
   std::optional<detail::SceneTextureStream> stream;
   SurfaceStatus PrepareStream(bool force = false) {
     if (!stream)
@@ -116,26 +124,24 @@ SurfaceStatus RenderSurface::RecreateDevice(bool acquire) {
   state_->uiResourceDomain = domain;
   if (state_->stream)
     state_->stream.emplace();
-  auto &descriptor = state_->descriptor;
-  descriptor.width = state_->frame.width;
-  descriptor.height = state_->frame.height;
+  const auto previous = state_->frame;
   state_->destroyed = true;
+  SurfaceStatus status;
   try {
-    state_->surface = CreateSurface(descriptor, *state_->windows);
+    status = state_->OpenBackend();
   } catch (...) {
     (void)state_->windows->Destroy(state_->window);
     throw;
   }
-  if (!state_->surface) {
+  if (status != SurfaceStatus::Ready) {
     (void)state_->windows->Destroy(state_->window);
-    return SurfaceStatus::Unsupported;
+    if (status == SurfaceStatus::SurfaceLost)
+      state_->closeRequested = true;
+    // BudgetExceeded from Acquire means the device exists and may be used next frame.
+    return status == SurfaceStatus::BudgetExceeded ? SurfaceStatus::DeviceLost : status;
   }
   state_->destroyed = false;
-  if (state_->surface->Diagnostics().gpuMemory.creationRefused) {
-    (void)DrainAndDestroy();
-    return SurfaceStatus::DeviceLost;
-  }
-  return acquire ? state_->surface->Acquire() : SurfaceStatus::Ready;
+  return detail::SurfaceCreation::Resume(*state_->surface, acquire, previous, state_->frame);
 }
 
 SurfaceStatus RenderSurface::RestartBudgetFrame() { return RestartBudgetFrame({}); }
@@ -298,7 +304,12 @@ SurfaceMemoryProfile RenderSurface::ProfileGpuMemory(std::uint64_t since) const 
                                    : SurfaceMemoryProfile{};
 }
 SurfaceDiagnostics RenderSurface::Diagnostics() const noexcept {
-  return state_ && state_->surface ? state_->surface->Diagnostics() : SurfaceDiagnostics{};
+  if (!state_ || !state_->surface)
+    return {};
+  auto result = state_->surface->Diagnostics();
+  result.creationBudgetRetries = state_->creation.retries;
+  result.creationBudgetResizes = state_->creation.resizes;
+  return result;
 }
 
 std::uint64_t RenderSurface::UiResourceDomain() const noexcept {
@@ -342,6 +353,7 @@ Window::WindowError RenderSurface::ConfigureWindow(std::uint32_t width, std::uin
   const auto error = state_->windows->SetResizable(state_->window, resizable);
   if (error != WindowError::None)
     return error;
+  state_->creation.resizable = resizable;
   if (borderless != state_->borderless) {
     const auto changed = state_->windows->SetFullscreen(state_->window, borderless);
     if (changed != WindowError::None)
@@ -414,15 +426,22 @@ RenderSurfaceResult CreateRenderSurface(const RenderSurfaceDescriptor &descripto
                        descriptor.srgbUiOutput, descriptor.gpuMemory};
   if (descriptor.streamSceneTextures)
     state->stream.emplace();
-  state->surface = CreateSurface(state->descriptor, *state->windows);
-  if (state->surface && state->surface->Diagnostics().gpuMemory.creationRefused) {
-    state->surface.reset();
-    static_cast<void>(state->windows->Destroy(created.handle));
-    return {{}, SurfaceStatus::BudgetExceeded, "surface GPU budget exhausted during creation"};
+  state->creation.policy = descriptor.budgetRecovery;
+  state->creation.resizable = descriptor.resizable;
+  SurfaceStatus status;
+  try {
+    status = state->OpenBackend();
+  } catch (...) {
+    (void)state->windows->Destroy(created.handle);
+    throw;
   }
-  if (!state->surface) {
-    static_cast<void>(state->windows->Destroy(created.handle));
-    return {{}, SurfaceStatus::Unsupported, "requested swapchain creation is unavailable"};
+  if (status != SurfaceStatus::Ready) {
+    (void)state->windows->Destroy(created.handle);
+    return {{},
+            status,
+            status == SurfaceStatus::BudgetExceeded ? "surface GPU budget exhausted during creation"
+            : status == SurfaceStatus::Unsupported  ? "requested swapchain creation is unavailable"
+                                                    : "window unavailable during surface recovery"};
   }
   return {std::unique_ptr<RenderSurface>(new RenderSurface(std::move(state))),
           SurfaceStatus::Ready,

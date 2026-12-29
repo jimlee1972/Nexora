@@ -1,5 +1,11 @@
 # Nexora Project Player
 
+Startup and device replacement use [bounded GPU budget recovery](../../Engine/Presentation/README.md#surface-creation-under-pressure).
+After a refusal, the host retries at the current size before requesting smaller
+windowed client extents. Fixed and borderless windows keep their size.
+The report includes `gpu_creation_retries` and
+`gpu_creation_resizes`. Native acceptance remains pending.
+
 `--verify-game-package PATH` verifies the separate bounded multi-scene scene-catalog format,
 reporting the configured startup UUID, scene/asset counts and native_rendering=false /
 gameplay_loaded=false. It needs no authored `.scene` or source tree. This is CPU data verification;

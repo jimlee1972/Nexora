@@ -90,8 +90,10 @@ public:
   // True only after an interrupted Record with no image left for the caller to present.
   bool Deferred() const noexcept { return deferred_; }
   const auto &History() const { return history_; }
-  std::string ProfileJson() const {
+  std::string ProfileJson(const Diagnostics &diagnostics = {}) const {
     auto out = std::string(",\"gpu_device_rebuild_attempts\":") + std::to_string(rebuilds_) +
+               ",\"gpu_creation_retries\":" + std::to_string(diagnostics.creationBudgetRetries) +
+               ",\"gpu_creation_resizes\":" + std::to_string(diagnostics.creationBudgetResizes) +
                ",\"gpu_retirement_rebuilds\":" + std::to_string(retirementRebuilds_) +
                ",\"gpu_deferred_packets\":" + std::to_string(deferredPackets_) +
                ",\"gpu_feedback_bytes\":" + std::to_string(feedback_) +

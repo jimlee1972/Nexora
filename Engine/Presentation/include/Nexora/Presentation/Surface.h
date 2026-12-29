@@ -164,6 +164,8 @@ struct SurfaceDiagnostics final {
   std::uint64_t lastSubmission{};
   std::optional<std::uint64_t> localVideoBytes;
   SurfaceMemoryUsage gpuMemory{};
+  // RenderSurface lifetime totals, including successful device replacements.
+  std::uint64_t creationBudgetRetries{}, creationBudgetResizes{};
 };
 
 struct UiVertex final {

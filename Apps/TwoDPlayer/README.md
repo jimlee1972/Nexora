@@ -1,5 +1,11 @@
 # Standalone 2D gameplay Player
 
+Startup and device replacement use [bounded GPU budget recovery](../../Engine/Presentation/README.md#surface-creation-under-pressure).
+After a refusal, the host retries at the current size before requesting smaller
+windowed client extents. Fixed and borderless windows keep their size.
+TwoD recording, replay and capture keep the requested extent. The report includes `gpu_creation_retries` and
+`gpu_creation_resizes`. Native acceptance remains pending.
+
 On device loss during texture retirement, acquisition, drawing or presentation, the Player allows
 two [device replacement](../../Engine/Presentation/README.md#device-replacement) attempts
 per session. It keeps the window and gameplay state, clears device-local cache records

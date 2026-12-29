@@ -11,6 +11,8 @@ namespace Nexora::Presentation {
 
 enum class SurfaceAction : std::uint8_t { Render, Suspend, RecreateSurface, RecreateDevice, Abort };
 
+enum class SurfaceBudgetRecovery : std::uint8_t { Disabled, Retry, Resize };
+
 struct RenderSurfaceDescriptor final {
   std::string_view title = "Nexora";
   std::uint32_t width = 1280;
@@ -27,6 +29,8 @@ struct RenderSurfaceDescriptor final {
   SurfaceMemoryOptions gpuMemory{};
   // Single packet per frame. Supply all immutable RGBA sources on every DrawScene.
   bool streamSceneTextures{};
+  // Opt in to bounded retries on startup and replacement. Resize may shrink a resizable window.
+  SurfaceBudgetRecovery budgetRecovery{SurfaceBudgetRecovery::Disabled};
 };
 
 struct SurfaceInputSnapshot final {

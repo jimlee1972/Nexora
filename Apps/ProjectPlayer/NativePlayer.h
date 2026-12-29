@@ -40,7 +40,8 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
                                             .width = 960,
                                             .height = 640,
                                             .backend = options.backend,
-                                            .gpuMemory = {.automatic = true}});
+                                            .gpuMemory = {.automatic = true},
+                                            .budgetRecovery = SurfaceBudgetRecovery::Resize});
   if (!created) {
     std::cerr << "Native ProjectPlayer unavailable: " << created.reason << '\n';
     return 1;
@@ -184,7 +185,8 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
             << view->camera << "\",\"light\":\"" << view->light
             << "\",\"presented_frames\":" << observed.presentedFrames
             << ",\"delivered_frames\":" << frames
-            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls << gpuBudget.ProfileJson()
+            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
+            << gpuBudget.ProfileJson(observed)
             << ",\"software_rasterizer\":" << (observed.softwareRasterizer ? "true" : "false")
             << ",\"resize_generations\":" << observed.resizeGenerations
             << ",\"inactive_components\":" << project.InactiveComponentCount()

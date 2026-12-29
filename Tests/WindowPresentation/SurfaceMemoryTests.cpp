@@ -4,6 +4,7 @@
 #include "../../Engine/RHI/src/GpuMemory.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "SceneTextureStream.h"
+#include "SurfaceCreation.h"
 #include "SurfaceMemory.h"
 #include <stdexcept>
 
@@ -11,6 +12,86 @@ namespace {
 void Require(bool condition) {
   if (!condition)
     throw std::runtime_error("surface GPU budget contract failed");
+}
+void CreationRecovery() {
+  using namespace Nexora::Presentation;
+  using namespace Nexora::Window;
+  struct Windows {
+    WindowMetrics metrics{960, 640, 1, false};
+    unsigned changes{};
+    WindowError Resize(WindowHandle, std::uint32_t width, std::uint32_t height) {
+      ++changes;
+      metrics.width = width;
+      metrics.height = height;
+      return WindowError::None;
+    }
+    WindowError Metrics(WindowHandle, WindowMetrics &out) const {
+      out = metrics;
+      return WindowError::None;
+    }
+  } windows;
+  struct Backend {
+    SurfaceDiagnostics info{};
+    unsigned acquired{};
+    SurfaceDiagnostics Diagnostics() const { return info; }
+    SurfaceStatus Acquire() {
+      ++acquired;
+      return SurfaceStatus::Ready;
+    }
+  };
+  SurfaceDescriptor descriptor{};
+  const SurfaceFrameInfo initial{960, 640, 1};
+  auto frame = initial;
+  bool borderless = false;
+  std::shared_ptr<Backend> owner;
+  std::weak_ptr<Backend> last;
+  unsigned attempts{}, delay{};
+  auto open = [&](Nexora::Presentation::detail::SurfaceCreation &policy, unsigned refusals) {
+    attempts = delay = 0;
+    owner.reset();
+    return policy.Create(
+        descriptor, frame, borderless, windows,
+        [&](const auto &d, auto &) {
+          Require(last.expired() && !owner && d.width == windows.metrics.width &&
+                  d.height == windows.metrics.height);
+          auto backend = std::make_shared<Backend>();
+          backend->info.gpuMemory.creationRefused = ++attempts <= refusals;
+          last = backend;
+          return backend;
+        },
+        [&](std::chrono::milliseconds wait) {
+          Require(last.expired() && !owner);
+          delay += static_cast<unsigned>(wait.count());
+        },
+        owner);
+  };
+  using Creation = Nexora::Presentation::detail::SurfaceCreation;
+  Creation policy;
+  Require(open(policy, 1) == SurfaceStatus::BudgetExceeded && attempts == 1 && !delay && !owner);
+  policy.policy = SurfaceBudgetRecovery::Retry;
+  Require(open(policy, 1) == SurfaceStatus::Ready && delay == 16 && attempts == 2 &&
+          !windows.changes);
+  policy.policy = SurfaceBudgetRecovery::Resize;
+  Require(open(policy, 6) == SurfaceStatus::BudgetExceeded && !owner && attempts == 6 &&
+          delay == 496 && !windows.changes);
+  policy.resizable = true;
+  borderless = windows.metrics.borderless = true;
+  Require(open(policy, 4) == SurfaceStatus::Ready && !windows.changes);
+  borderless = windows.metrics.borderless = false;
+  Require(open(policy, 4) == SurfaceStatus::Ready && windows.changes == 2 && policy.resizes == 2 &&
+          frame.width == 480 && frame.height == 320 && policy.retries == 14);
+  Require(Creation::Resume(*owner, true, initial, frame) == SurfaceStatus::OutOfDate &&
+          !owner->acquired);
+  Require(Creation::Resume(*owner, false, initial, frame) == SurfaceStatus::Ready &&
+          !owner->acquired);
+  Require(Creation::Resume(*owner, true, frame, frame) == SurfaceStatus::Ready &&
+          owner->acquired == 1);
+  owner.reset();
+  Require(policy.Create(
+              descriptor, frame, borderless, windows,
+              [](const auto &, auto &) { return std::shared_ptr<Backend>{}; },
+              [](auto) { Require(false); }, owner) == SurfaceStatus::Unsupported &&
+          !owner);
 }
 void RetirementRecovery() {
   using namespace Nexora::Presentation;
@@ -85,6 +166,7 @@ void RetirementRecovery() {
           resets == 1);
 }
 void Rebuild() {
+  CreationRecovery();
   RetirementRecovery();
   using namespace Nexora::Presentation;
   struct Fake {

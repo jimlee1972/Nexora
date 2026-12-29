@@ -76,6 +76,35 @@ when diagnosing pressure. Public C++ descriptor and diagnostics changes require 
 Static checks only. Native acceptance remains pending for pressure, failed growth, resize
 recovery, mixed scene/UI uploads, retained resource release and driver counter calibration.
 
+## Surface creation under pressure
+
+`RenderSurfaceDescriptor::budgetRecovery` defaults to `Disabled`. The opt-in policy
+applies to initial creation and `RecreateDevice` on the same window. Only a backend
+reporting `creationRefused` starts recovery. Each refused candidate releases its
+reservations before the next attempt. Unsupported backends and driver errors do not
+trigger budget retries. Direct `CreateSurface` callers retain their existing policy.
+
+`Retry` keeps the window size. `Resize` also requests 75% and 50% of the original
+client width and height before retries two and four on resizable windowed surfaces.
+The smaller client size persists until another resize. Fixed and borderless windows
+skip these requests. Retry delays are 16, 32, 64, 128 and 256 ms on the owner thread.
+The 496 ms of scheduled delay excludes backend and OS work. Recovery reads actual
+window metrics without pumping input. Missing or zero extents consume retry slots.
+A change to dimensions or DPI during replacement with acquisition returns `OutOfDate`
+without acquiring. Prepare a fresh packet on the next frame.
+
+Exhaustion at startup returns `BudgetExceeded`. Exhaustion during replacement closes
+the unusable window and returns `DeviceLost`. A replacement returning `BudgetExceeded`
+from its subsequent acquire still owns a valid backend. The lifetime diagnostics
+`creationBudgetRetries` and `creationBudgetResizes` count retry slots and observed
+extent reductions across device replacements.
+
+The opt-in native check `NexoraGpuMemorySoak --creation` needs a desktop that grants
+a 1280×720 client area. It caps the surface at 8 MiB, checks startup fallback, requests
+the large size again and explicitly replaces the device after a refusal. It checks
+the new UI domain and renders with a fresh viewport. This exercises replacement on a
+healthy driver. Native validation and actual driver loss remain pending.
+
 ## Streamed PBR scene textures
 
 Opt in with `RenderSurfaceDescriptor::streamSceneTextures` on a dedicated, single
@@ -100,7 +129,7 @@ Native quality and pressure acceptance remain pending.
 
 On the owning thread after `DeviceLost`, `RenderSurface::RecreateDevice(acquire)`
 tears down the backend and creates a new one on the same window with the saved surface
-options and current extent. It rotates `UiResourceDomain()`, invalidates all native
+options and current extent, subject to the opted-in creation policy. It rotates `UiResourceDomain()`, invalidates all native
 generations, clears streaming metadata and optionally acquires without pumping events.
 CPU owners must republish every required asset. On device loss during between-frame
 `ReleaseSpriteTextures`, Players finish the cache operation and use `RecreateDevice(false)`.
