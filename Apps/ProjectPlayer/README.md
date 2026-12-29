@@ -55,7 +55,11 @@ host opens save files. A rejected restore discards the candidate process.
 [Direct session restore](../../Tools/CLI/README.md#direct-session-restore)
 uses a separate trusted launcher file. The owner thread stages World scenes,
 stable IDs, entity mappings, the active primary and queued transition before
-restoring controller state. The module work gate closes during state transfer.
+restoring controller state. A new World section includes `IN1` so cached input
+tables and the legacy snapshot agree before module import. The Player then
+checks the sequence and held controls against the simulation state. Previous
+saves seed held controls after module import and clear transient edges.
+The module work gate closes during state transfer.
 A failed candidate exits. This path requires a V3 module that accepts loading
 after startup when a module is present. A direct snapshot from the single
 authorized hot reload carries a generation marker. The launcher checks the

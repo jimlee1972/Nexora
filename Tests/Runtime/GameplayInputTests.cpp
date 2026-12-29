@@ -3,6 +3,7 @@
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 namespace {
@@ -27,6 +28,50 @@ void ReloadInput() {
     Require(table.read_action(table.context, user, action, &state) == 0, "reload action read");
     return state;
   };
+  {
+    GameplayInput candidate;
+    const auto cached = candidate.Api();
+    std::stringstream bytes;
+    Require(live->SaveCheckpoint(bytes) && candidate.RestoreCheckpoint(bytes) &&
+                candidate.Api().context == cached.context && read(cached, 0, 1).held &&
+                read(cached, 0, 1).pressed && read(cached, 7, 2).pressed &&
+                candidate.ControlValue(7, 1, 0, 69) == 1,
+            "input checkpoint changed controls, edges, or cached context");
+    std::stringstream roundtrip;
+    Require(candidate.SaveCheckpoint(roundtrip) && roundtrip.str() == bytes.str(),
+            "input checkpoint changed");
+    std::thread other([&] {
+      std::stringstream foreign(bytes.str());
+      Require(!candidate.RestoreCheckpoint(foreign) && !candidate.SaveCheckpoint(foreign),
+              "foreign input checkpoint admitted");
+    });
+    other.join();
+    std::istringstream truncated(bytes.str().substr(0, bytes.str().size() - 1));
+    std::istringstream excess("IN1 0 1 0 0 0 0 0 0 0 0 0 4097");
+    Require(!candidate.RestoreCheckpoint(truncated) && !candidate.RestoreCheckpoint(excess) &&
+                read(cached, 7, 2).held,
+            "invalid checkpoint replaced live controls");
+    Require(candidate.Submit(0, 1, 0, 69, 0) && cached.clear_bindings(cached.context, 0, 1) == 0 &&
+                read(cached, 0, 1).pressed && read(cached, 0, 1).released,
+            "restored action did not react to release");
+    std::stringstream both;
+    Require(candidate.SaveCheckpoint(both) && candidate.RestoreCheckpoint(both) &&
+                read(cached, 0, 1).pressed && read(cached, 0, 1).released &&
+                candidate.BeginFrame() && !read(cached, 0, 1).pressed &&
+                !read(cached, 0, 1).released && candidate.SubmitPointer(0, 115, 192),
+            "same-frame transitions or next frame lost");
+    NexoraGameplayPointerStateV1 pointer{};
+    pointer.struct_size = sizeof(pointer);
+    pointer.abi_version = 1;
+    Require(cached.read_pointer(cached.context, 0, &pointer) == 0 && pointer.delta_x == 5 &&
+                pointer.delta_y == 2 && !pointer.wheel_y && pointer.sequence == 2,
+            "restored pointer anchor or sequence lost");
+    std::stringstream blurred;
+    Require(candidate.SetFocused(false) && candidate.SaveCheckpoint(blurred) &&
+                candidate.RestoreCheckpoint(blurred) && !read(cached, 7, 2).held &&
+                read(cached, 7, 2).released,
+            "focus loss checkpoint lost release");
+  }
   for (unsigned generation = 1; generation <= 32; ++generation) {
     std::thread wrong([&] { Require(!live->ForkForReload(), "foreign input fork admitted"); });
     wrong.join();

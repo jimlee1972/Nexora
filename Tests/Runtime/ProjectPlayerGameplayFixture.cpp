@@ -8,6 +8,7 @@ namespace {
 struct State {
   NexoraGameplayHostV3 host;
   NexoraGameplayAudioApiV1 mixer{};
+  NexoraGameplayInputApiV1 actions{};
   std::uint64_t scene{}, entity{}, fixed{}, updates{};
 };
 constexpr std::uint64_t TransformType() {
@@ -55,7 +56,7 @@ int32_t Start(void *opaque) {
   NexoraGameplayServicesApiV1 services{};
   services.struct_size = sizeof(services);
   services.abi_version = 1;
-  NexoraGameplayInputApiV1 input{};
+  auto &input = state.actions;
   input.struct_size = sizeof(input);
   input.abi_version = 1;
   if (NexoraGetGameplayServicesV1(&host, &services) ||
@@ -97,6 +98,13 @@ int32_t Update(void *opaque, double delta) {
   if (delta < 0 || delta > 0.25 || state.host.capture_input(state.host.context, 0, &input) ||
       state.host.get_diagnostics(state.host.context, &diagnostics) || !diagnostics.scene_entities)
     return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+  // Only a running generation installs this binding. Restart alone cannot recreate it.
+  if (!state.updates) {
+    const NexoraGameplayInputBindingV1 binding{
+        sizeof(binding), 1, NEXORA_INPUT_DEVICE_KEYBOARD, 0, NEXORA_INPUT_KEY_D, 1, 0, 0};
+    if (state.actions.bind(state.actions.context, 0, 1, &binding))
+      return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+  }
   ++state.updates;
   return NEXORA_GAMEPLAY_OK;
 }
@@ -121,6 +129,20 @@ int32_t Restore(void *opaque, const void *data, uint32_t size) {
   if (!data || size != sizeof(counters))
     return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
   std::memcpy(counters, data, sizeof(counters));
+  // Hot reload invokes load_state before on_start. Direct import runs after on_start.
+  if (state.actions.read_action) {
+    NexoraGameplayActionStateV1 action{};
+    action.struct_size = sizeof(action);
+    action.abi_version = 1;
+    NexoraInputSnapshot snapshot{};
+    if (state.actions.read_action(state.actions.context, 0, 1, &action) ||
+        state.host.capture_input(state.host.context, 0, &snapshot) ||
+        action.sequence != snapshot.sequence)
+      return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+    std::fprintf(stderr, "player input import: sequence=%llu held=%u pressed=%u legacy=%.0f\n",
+                 static_cast<unsigned long long>(action.sequence), action.held, action.pressed,
+                 snapshot.move_x);
+  }
   state.fixed = counters[0];
   state.updates = counters[1];
   return NEXORA_GAMEPLAY_OK;

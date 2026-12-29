@@ -70,6 +70,8 @@ Large session saves stream through the private Player pipe with independent
 64 MiB World and Sprite budgets and a checksummed binary payload.
 Deleted authored subtrees retain their reserved IDs across scene transitions.
 Camera-less game scenes use the Player default camera after restore.
+Direct restores publish input bindings, edges, device and pointer state in
+place before V3 import and validate held controls against the recorded tick.
 Checkpoint callbacks cannot change host bindings, storage, scenes, mixer or
 2D state through cached APIs. An ignored denial also rejects the checkpoint.
 Box2D rebuilds its private caches.

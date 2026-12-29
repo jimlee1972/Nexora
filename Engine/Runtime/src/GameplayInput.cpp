@@ -2,6 +2,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iomanip>
+#include <istream>
+#include <limits>
+#include <ostream>
+#include <string>
 
 namespace nexora::runtime {
 namespace {
@@ -11,6 +16,12 @@ bool ValidAction(std::uint32_t user, std::uint32_t action) {
 }
 template <class T> bool Descriptor(const T *value) {
   return value && value->struct_size >= sizeof(T) && value->abi_version == 1;
+}
+constexpr std::size_t kCheckpointControlsPerUser = 4096;
+bool ValidBinding(const NexoraGameplayInputBindingV1 *b) {
+  return Descriptor(b) && ValidDevice(b->device) && b->control <= 511 && std::isfinite(b->scale) &&
+         std::abs(b->scale) <= 1 && std::isfinite(b->deadzone) && b->deadzone >= 0 &&
+         b->deadzone < 1 && !b->reserved;
 }
 template <class T> void Copy(T *output, const T &value) {
   const auto size = output->struct_size;
@@ -28,10 +39,114 @@ std::unique_ptr<GameplayInput> GameplayInput::ForkForReload() const {
   return std::unique_ptr<GameplayInput>(new GameplayInput(*this, ReloadCopy{}));
 }
 bool GameplayInput::Owner() const noexcept { return owner_ == std::this_thread::get_id(); }
-bool GameplayInput::BeginFrame() noexcept {
+float GameplayInput::ControlValue(std::uint32_t user, std::uint32_t device, std::uint32_t device_id,
+                                  std::uint32_t control) const noexcept {
+  if (!Owner() || user >= users_.size())
+    return 0;
+  const auto &values = users_[user].controls;
+  const auto at = values.find({device, device_id, control});
+  return at == values.end() ? 0 : at->second;
+}
+bool GameplayInput::SaveCheckpoint(std::ostream &out) const {
   if (!Owner())
     return false;
-  ++sequence_;
+  struct Precision {
+    std::ostream &out;
+    std::streamsize saved;
+    ~Precision() { out.precision(saved); }
+  } precision{out, out.precision(std::numeric_limits<double>::max_digits10)};
+  out << "IN1 " << sequence_ << ' ' << focused_;
+  for (const auto &user : users_) {
+    if (user.controls.size() > kCheckpointControlsPerUser)
+      return false;
+    out << ' ' << user.device << ' ' << user.device_id << ' ' << user.pointer_anchored << ' '
+        << user.x << ' ' << user.y << ' ' << user.delta_x << ' ' << user.delta_y << ' '
+        << user.wheel_x << ' ' << user.wheel_y << ' ' << user.controls.size();
+    for (const auto &[key, value] : user.controls) {
+      auto [device, id, control] = key;
+      out << ' ' << device << ' ' << id << ' ' << control << ' ' << value;
+    }
+    out << ' ' << user.actions.size();
+    for (const auto &[id, action] : user.actions) {
+      out << ' ' << id << ' ' << action.pressed << ' ' << action.released << ' '
+          << action.bindings.size();
+      for (const auto &b : action.bindings)
+        out << ' ' << b.device << ' ' << b.device_id << ' ' << b.control << ' ' << b.scale << ' '
+            << b.deadzone;
+    }
+  }
+  return bool(out);
+}
+bool GameplayInput::RestoreCheckpoint(std::istream &in) {
+  if (!Owner())
+    return false;
+  GameplayInput candidate;
+  std::string tag;
+  if (!(in >> tag >> candidate.sequence_ >> candidate.focused_) || tag != "IN1" ||
+      candidate.sequence_ == std::numeric_limits<std::uint64_t>::max())
+    return false;
+  for (auto &user : candidate.users_) {
+    std::size_t count{};
+    if (!(in >> user.device >> user.device_id >> user.pointer_anchored >> user.x >> user.y >>
+          user.delta_x >> user.delta_y >> user.wheel_x >> user.wheel_y >> count) ||
+        (!user.device ? user.device_id != 0 : !ValidDevice(user.device)) ||
+        count > kCheckpointControlsPerUser ||
+        (!candidate.focused_ && (user.device || user.pointer_anchored || count)) ||
+        !std::isfinite(user.x) || !std::isfinite(user.y))
+      return false;
+    for (double value : {user.delta_x, user.delta_y, user.wheel_x, user.wheel_y})
+      if (!std::isfinite(value) || (!user.pointer_anchored && value != 0))
+        return false;
+    if (std::abs(user.delta_x) > 65536 || std::abs(user.delta_y) > 65536 ||
+        std::abs(user.wheel_x) > 122880 || std::abs(user.wheel_y) > 122880)
+      return false;
+    for (std::size_t i = 0; i < count; ++i) {
+      std::uint32_t device{}, id{}, control{};
+      float value{};
+      if (!(in >> device >> id >> control >> value) || !ValidDevice(device) || control > 511 ||
+          !std::isfinite(value) || std::abs(value) > 1 || !value ||
+          !user.controls.emplace(Control{device, id, control}, value).second)
+        return false;
+    }
+    if (!(in >> count) || count > 256)
+      return false;
+    for (std::size_t i = 0; i < count; ++i) {
+      std::uint32_t id{};
+      Action action;
+      std::size_t bindings{};
+      if (!(in >> id >> action.pressed >> action.released >> bindings) || !ValidAction(0, id) ||
+          bindings > 16 || (!candidate.focused_ && action.pressed))
+        return false;
+      for (std::size_t k = 0; k < bindings; ++k) {
+        NexoraGameplayInputBindingV1 b{};
+        b.struct_size = sizeof(b);
+        b.abi_version = 1;
+        if (!(in >> b.device >> b.device_id >> b.control >> b.scale >> b.deadzone) ||
+            !ValidBinding(&b) || std::ranges::any_of(action.bindings, [&](const auto &other) {
+              return other.device == b.device && other.device_id == b.device_id &&
+                     other.control == b.control;
+            }))
+          return false;
+        action.bindings.push_back(b);
+      }
+      // Recompute the value in binding order without generating a new edge.
+      action.value = ActionValue(user, action);
+      if ((!action.pressed && action.released && action.value != 0) ||
+          (action.pressed && !action.released && action.value == 0) ||
+          !user.actions.emplace(id, std::move(action)).second)
+        return false;
+    }
+  }
+  users_.swap(candidate.users_);
+  sequence_ = candidate.sequence_;
+  focused_ = candidate.focused_;
+  return true;
+}
+bool GameplayInput::BeginFrame() noexcept { return Owner() && RebaseFrame(sequence_ + 1); }
+bool GameplayInput::RebaseFrame(std::uint64_t sequence) noexcept {
+  if (!Owner() || sequence == std::numeric_limits<std::uint64_t>::max())
+    return false;
+  sequence_ = sequence;
   for (auto &user : users_) {
     user.delta_x = user.delta_y = user.wheel_x = user.wheel_y = 0;
     for (auto &[id, action] : user.actions) {
@@ -41,16 +156,19 @@ bool GameplayInput::BeginFrame() noexcept {
   }
   return true;
 }
+float GameplayInput::ActionValue(const User &user, const Action &action) {
+  float total = 0;
+  for (const auto &binding : action.bindings) {
+    const auto found = user.controls.find({binding.device, binding.device_id, binding.control});
+    if (found != user.controls.end() && std::abs(found->second) > binding.deadzone)
+      total += found->second * binding.scale;
+  }
+  return std::clamp(total, -1.0F, 1.0F);
+}
 void GameplayInput::Evaluate(User &user) {
   for (auto &[id, action] : user.actions) {
     (void)id;
-    float total = 0;
-    for (const auto &binding : action.bindings) {
-      const auto found = user.controls.find({binding.device, binding.device_id, binding.control});
-      if (found != user.controls.end() && std::abs(found->second) > binding.deadzone)
-        total += found->second * binding.scale;
-    }
-    const float value = std::clamp(total, -1.0F, 1.0F);
+    const float value = ActionValue(user, action);
     const bool was = action.value != 0, now = value != 0;
     action.pressed |= !was && now;
     action.released |= was && !now;
@@ -141,10 +259,7 @@ int32_t GameplayInput::Bind(std::uint32_t user, std::uint32_t action,
                             const NexoraGameplayInputBindingV1 *binding) {
   if (!Owner())
     return -3;
-  if (!ValidAction(user, action) || !Descriptor(binding) || !ValidDevice(binding->device) ||
-      binding->control > 511 || !std::isfinite(binding->scale) || std::abs(binding->scale) > 1 ||
-      !std::isfinite(binding->deadzone) || binding->deadzone < 0 || binding->deadzone >= 1 ||
-      binding->reserved)
+  if (!ValidAction(user, action) || !ValidBinding(binding))
     return -1;
   auto &state = users_[user];
   auto &target = state.actions[action];

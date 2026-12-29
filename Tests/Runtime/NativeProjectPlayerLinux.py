@@ -82,16 +82,18 @@ def inspect_module_replay(args, package, environment, root):
                     ("player_replay_save", {"replayRevision": "0"}),
                     ("player_stop", {}))
     direct = session(("player_start", {"backend": "vulkan"}),
+                     ("player_input", {"device": 1, "control": 71, "value": 1}),
                      ("player_step", {"frames": 3}),
                      ("player_session_save", {"sessionRevision": "0"}),
                      ("player_stop", {}))
-    token = direct[2]["sessionRevision"]
+    token = direct[3]["sessionRevision"]
     resumed = session(("player_session_inspect", {}),
                       ("player_start", {"backend": "vulkan", "sessionRevision": token}),
                       ("player_step", {"frames": 1}), ("player_stop", {}), ("player_logs", {}))
     require(resumed[0]["sessionRevision"] == token and resumed[1]["tick"] == 3
-            and resumed[2]["tick"] == 4 and "updates=4 fixed=4" in resumed[4]["stderr"],
-            "direct module checkpoint did not resume saved counters")
+            and resumed[2]["tick"] == 4 and "updates=4 fixed=4" in resumed[4]["stderr"]
+            and "input import: sequence=3 held=1 pressed=0 legacy=1" in resumed[4]["stderr"],
+            "direct module checkpoint did not resume counters or cached input before load_state")
     replacement = root / "session-replacement.so"
     replacement.write_bytes(Path(args.gameplay_fixture).read_bytes())
     command[3:3] = ["--reload-module", str(replacement)]
@@ -102,7 +104,8 @@ def inspect_module_replay(args, package, environment, root):
     load = {"backend": "vulkan", "sessionRevision": migrated[3]["sessionRevision"]}
     restored_session = session(("player_start", load), ("player_step", {"frames": 1}),
                                ("player_stop", {}), ("player_logs", {}))
-    require(restored_session[0]["tick"] == 4 and "updates=5 fixed=5" in restored_session[3]["stderr"],
+    require(restored_session[0]["tick"] == 4 and "updates=5 fixed=5" in restored_session[3]["stderr"]
+            and "input import: sequence=4 held=1 pressed=0 legacy=1" in restored_session[3]["stderr"],
             "reloaded generation did not resume")
     replacement.write_bytes(b"changed")
     session(("player_start", load), failures=["conflict"])

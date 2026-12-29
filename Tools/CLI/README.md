@@ -453,6 +453,10 @@ covers both parts. Private Player pipe transfers process 64 KiB at a time.
 Only metadata and the revision reach the command or MCP client.
 Removed authored entities stay removed on restore. A new spawn keeps its
 own ID, including across pending additive scene changes and unloads.
+Direct saves preserve gameplay action bindings, held controls, same-frame
+edges, pointer deltas and input sequence before V3 import. Older files retain
+their held controls and tick. They cannot recover missing input edges or
+bindings that were created after startup.
 The restored module must reproduce the saved bytes on immediate recapture.
 Current snapshots preserve mixer bus gains. Older snapshots use setup gains.
 Modules must support state migration after startup, serialize stable identifiers

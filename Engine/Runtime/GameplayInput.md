@@ -7,6 +7,14 @@ held actions immediately. Copies captured by gameplay retain the same sequence a
 until the next frame. A press and release in one frame retain both edges. Opposing binding
 values sum and clamp to [-1, 1]; action held means the resulting value is nonzero.
 
+The owner thread can save and restore an `IN1` checkpoint. This preserves
+all eight users, ordered bindings, up to 4,096 nonzero controls per user,
+press/release edges, pointer anchors and accumulated motion, focus, active
+devices and sequence. Restore validates a candidate, recomputes values and
+commits in place so previously negotiated API tables remain usable. It does
+not poll devices or synthesize input. A legacy host can submit held controls
+then call `RebaseFrame` to align the sequence and clear transient edges.
+
 Each logical user (0..7) owns actions (1..256), each with at most 16 bindings. `bind` adds a control
 or replaces the scale/deadzone of that same control. `clear_bindings` releases an action and lets
 Zig replace all of its controls without C++ game code. A binding passes raw values only when their

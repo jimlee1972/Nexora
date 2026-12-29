@@ -65,7 +65,12 @@ class PlayerControl {
     pending_.push_back(event);
     return true;
   }
-  bool prepared_{};
+  bool prepared_{}, hasInputCheckpoint_{};
+  static NexoraInputSnapshot LegacyInput(std::uint64_t tick, auto key) {
+    return {tick, key(NEXORA_INPUT_KEY_D) - key(NEXORA_INPUT_KEY_A),
+            key(NEXORA_INPUT_KEY_W) - key(NEXORA_INPUT_KEY_S),
+            key(NEXORA_INPUT_KEY_SPACE) ? 1U : 0U, 0};
+  }
   bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
                       runtime::GameSceneSession *session, std::string bytes) {
     if (prepared_ || tick_ || running_ || !pending_.empty())
@@ -94,6 +99,23 @@ class PlayerControl {
     if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) ||
         (!session && !world.FindScene(scene)))
       return false;
+    // Older World blocks either end here or continue directly with SP1.
+    in >> std::ws;
+    hasInputCheckpoint_ = !in.eof() && in.peek() == 'I';
+    if (hasInputCheckpoint_) {
+      if (!gameplay.actions.RestoreCheckpoint(in))
+        return false;
+      NexoraGameplayDeviceStateV1 device{};
+      device.struct_size = sizeof(device);
+      device.abi_version = 1;
+      const auto api = gameplay.actions.Api();
+      if (api.read_device(api.context, 0, &device) || !device.focused ||
+          device.sequence > (1ULL << 53))
+        return false;
+      gameplay.input = LegacyInput(device.sequence, [&](unsigned key) {
+        return gameplay.actions.ControlValue(0, NEXORA_INPUT_DEVICE_KEYBOARD, 0, key);
+      });
+    }
     if (gameplay.get_twod) {
       std::string marker;
       std::uint64_t fingerprint{};
@@ -186,6 +208,7 @@ class PlayerControl {
       if (!native.empty())
         header.write(reinterpret_cast<const char *>(native.data()), native.size());
       valid = runtime::GameSceneSession::SaveCheckpoint(header, world, session) &&
+              gameplay.actions.SaveCheckpoint(header << ' ') &&
               header.view().size() <= foundation::kCheckpointSectionBytes;
       if (valid && sprites) {
         header << " SP1 " << *fingerprint << ' ' << playback->size() << ' ';
@@ -320,6 +343,24 @@ class PlayerControl {
             (v && (!d || !PlayerScript::Valid(d, c) || ((d != 3 || c < 32) && v != 1))))
           return false;
       }
+    if (prepared_ && hasInputCheckpoint_) {
+      if (gameplay.input.sequence != tick_)
+        return false;
+      for (unsigned d = 1; d < held_.size(); ++d)
+        for (unsigned c = 0; c < held_[d].size(); ++c)
+          if (gameplay.actions.ControlValue(0, d, 0, c) != held_[d][c])
+            return false;
+    } else {
+      // Older snapshots have the held controls, but lack the previous frame's edges.
+      for (unsigned d = 1; d < held_.size(); ++d)
+        for (unsigned c = 0; c < held_[d].size(); ++c)
+          if (held_[d][c] && !gameplay.actions.Submit(0, d, 0, c, held_[d][c]))
+            return false;
+      if (!gameplay.actions.RebaseFrame(tick_))
+        return false;
+      gameplay.input = LegacyInput(
+          tick_, [&](unsigned key) { return held_[NEXORA_INPUT_DEVICE_KEYBOARD][key]; });
+    }
     if (!(in >> count) || count > 256)
       return false;
     for (std::size_t i = 0; i < count; ++i)
@@ -558,9 +599,7 @@ public:
     }
     pending_.clear();
     const auto &keys = held_[NEXORA_INPUT_DEVICE_KEYBOARD];
-    gameplay.input = {tick_ + 1, keys[NEXORA_INPUT_KEY_D] - keys[NEXORA_INPUT_KEY_A],
-                      keys[NEXORA_INPUT_KEY_W] - keys[NEXORA_INPUT_KEY_S],
-                      keys[NEXORA_INPUT_KEY_SPACE] ? 1U : 0U, 0};
+    gameplay.input = LegacyInput(tick_ + 1, [&](unsigned key) { return keys[key]; });
     if (!tools.simulation.Step(gameplay.world.InternalWorld()))
       return false;
     if (!script_.target)
