@@ -1704,7 +1704,11 @@ request, with one to 64 rectangles. Poll until true before acquiring the texture
 Use this result to validate the requested union. `ResidentRegion` describes the
 initial rectangle only. On sparse D3D12, Metal and Vulkan layouts the first
 allocation reserves up to `ResidencyPlan::Asset::initialSparsePages` additional
-pages (default 8, valid range 1–256). Each poll can submit up to 32 missing
+pages (default 8, valid range 1–256). On a budget refusal the initial request
+can retry with just one spare page before evicting other assets. A fixed-heap
+window replacement retries with the full minimum demand. Size the budget for
+the requested reserve when handle stability matters.
+Each poll can submit up to 32 missing
 tiles after the last use completes. A bounded union includes the complete
 filtering footprint before choosing reusable pages. One ticket covers all
 mapping changes and staged copies in a batch. The handle and views remain

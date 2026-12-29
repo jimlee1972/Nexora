@@ -48,6 +48,47 @@ void CheckSparseAtlas() {
   draw.overlay.spriteInstances = {&quads[1], 1};
   draw.world.commands = draw.overlay.commands = std::span(&cmd, 1);
   draw.world.textureUploads = std::span(&upload, 1);
+  {
+    SparseAtlasCache constrained;
+    constrained.Configure(true, true);
+    std::map<std::uint64_t, unsigned> textures;
+    unsigned creates{}, expansions{};
+    auto prepare = [&](unsigned frame) {
+      return constrained.Prepare(
+          draw, frame, textures,
+          [&](SparseAtlas &atlas) {
+            ++creates;
+            Require(atlas.Begin(draw, 128, 128), "invalid sparse admission");
+            if (atlas.pages.capacity > 2)
+              return false;
+            atlas.pageBytes = 65536;
+            atlas.backingBytes = atlas.pageBytes * atlas.pages.capacity;
+            textures.emplace(45, 1);
+            return true;
+          },
+          [&](SparseAtlas &atlas) {
+            ++expansions;
+            Require(atlas.live.size() == 2 && atlas.pages.capacity == 2 &&
+                        atlas.patches.size() == 3,
+                    "failed growth published partial pages");
+            return atlas.plannedCapacity == 3;
+          },
+          [](const UiTextureUpload &) { return false; });
+    };
+    Require(prepare(1) && creates == 2 && constrained.Diagnostics().capacityTiles == 2 &&
+                constrained.Diagnostics().reserveReductions == 1,
+            "unused initial pages not dropped");
+    place(2);
+    quads[0].uv[2] = .46f;
+    Require(prepare(2) && prepare(3), "exact growth failed");
+    const auto stats = constrained.Diagnostics();
+    Require(expansions == 2 && stats.reserveReductions == 2 && stats.creations == 1 &&
+                stats.extensions == 1 && stats.updates == 1 && !stats.denseFallbacks &&
+                stats.recycledTiles == 2 && stats.uploadedTiles == 5 && stats.mappedTiles == 3 &&
+                stats.capacityTiles == 3 && stats.backingBytes == 3 * 65536,
+            "minimum growth plan retained out-of-range or evicted tiles");
+    place(0);
+  }
   SparseAtlasCache cache;
   cache.Configure(true, true);
   std::map<std::uint64_t, unsigned> native;

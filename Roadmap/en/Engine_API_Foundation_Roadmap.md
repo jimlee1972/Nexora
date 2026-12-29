@@ -39,6 +39,8 @@ physical backing from logical streaming bytes and report dense fallbacks.
 RHI and Player can route multi-tile uploads to independent Copy with graphics
 fallback. Vulkan accepts a separate sparse binding family and checks every
 region against the transfer grid. Player reports the batch and byte split.
+Both paths can drop spare pages before eviction or dense fallback. The
+Player reports successful smaller admissions. Native pressure tests are pending.
 RHI and Player profiling measure independent compute overlap. Player skinning
 can use a separate GPU queue with inline and CPU fallback. CLI and MCP expose
 comparable lane coverage and the share of compute overlapping graphics. Vulkan

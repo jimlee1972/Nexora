@@ -75,6 +75,10 @@ missing tiles together. It skips transfers for a covered window.
 A sparse image must save physical bytes against the selected source. It
 starts with room for twice its first tile demand or four pages, limited to
 256 pages and the finest mip's tile count minus one quarter rounded down.
+If creation or growth fails before committing a mapping, the cache retries
+once with exactly the filtered footprint when that reduces capacity. It
+reselects evictions from the still-published pages. The same rule applies
+to Metal replacements. No earlier read or needed tile is dropped.
 The surface falls back to the regular full upload for unsupported layouts,
 mask and emission lookups, excessive coverage or an unavailable sparse
 allocation. It uses the retained source when replacing a live image. If

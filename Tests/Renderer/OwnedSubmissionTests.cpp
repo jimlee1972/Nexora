@@ -659,6 +659,8 @@ void SparseGrowth() {
   struct Probe final : Device {
     unsigned creates{}, capacity{}, attempts{}, patches{}, batches{}, declined{};
     unsigned limit = SampledUpload::MaxPatches, stagingLimit = SampledUpload::MaxPatches;
+    unsigned reserveLimit{2}, refusals{};
+    bool fixedHeap{};
     bool ready = true, bc = true;
     std::uint64_t completed{};
     Backend GetBackend() const noexcept override { return Backend::Null; }
@@ -668,14 +670,20 @@ void SparseGrowth() {
     unsigned SampledPatchLimit() const noexcept override { return limit; }
     bool ColorReady() override { return ready; }
     TextureHandle CreateSampled(const SampledUpload &chain) override {
-      Require(chain.reserve && chain.reserve->capacity == 2, "initial sparse reserve");
-      capacity = 2;
+      Require(chain.reserve && chain.reserve->capacity > 0, "initial sparse reserve");
+      if (chain.reserve->capacity > reserveLimit) {
+        ++refusals;
+        throw GpuBudgetExceeded{};
+      }
+      capacity = chain.reserve->capacity;
       *chain.reserve = {8, 8, capacity};
       return {++creates, 1};
     }
     bool GrowSampledPages(TextureHandle, unsigned current, unsigned target) override {
       Require(current == capacity && target > current, "invalid extension range");
       ++attempts;
+      if (fixedHeap)
+        return false;
       if (target > 3)
         throw GpuBudgetExceeded{};
       capacity = target;
@@ -747,6 +755,25 @@ void SparseGrowth() {
   }
   Require(single.batches == 2 && single.patches == 2 && serial.UploadedTiles() == 2,
           "single-patch compatibility lost");
+  Probe constrained;
+  constrained.reserveLimit = 1;
+  GpuResidency narrow(constrained, plan);
+  for (unsigned i = 0; i < 6 && !narrow.PrefetchRegions(0, 0, first); ++i) {
+  }
+  Require(constrained.creates == 1 && constrained.refusals == 1 && constrained.attempts == 1 &&
+              constrained.capacity == 2 && narrow.PrefetchRegions(0, 0, first),
+          "optional initial reserve prevented sparse admission");
+  Probe fixed;
+  fixed.fixedHeap = true;
+  fixed.reserveLimit = 3;
+  GpuResidency replacementCache(fixed, plan);
+  replacementCache.Prioritize(0, 0, false);
+  const std::array wide{first[0], first[1], first[2], next[0]};
+  for (unsigned i = 0; i < 8 && !replacementCache.StreamRegions(0, 0, wide); ++i) {
+  }
+  Require(fixed.refusals == 1 && fixed.creates == 2 && fixed.capacity == 3 && fixed.patches == 3 &&
+              replacementCache.StreamRegions(0, 0, wide),
+          "fixed heap replacement discarded required pages under pressure");
   const auto original = cache.Texture(0);
   Require(!cache.PrefetchRegions(0, 0, next) && !device.attempts, "expanded while recording");
   cache.Seal(7);

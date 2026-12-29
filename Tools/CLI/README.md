@@ -782,6 +782,8 @@ independent Copy. CLI and MCP derive `graphics_queue_batches` and
 `graphics_queue_bytes` from the remaining transfers. A batch is one creation,
 update or replacement. Several can share a queue submission. An extension
 is already included in its update. These counters measure routing alone.
+When present, `reserve_reductions` counts successful creations, extensions
+and replacements that needed a retry without optional spare tiles.
 Extensions preserve the native image. A replacement preserves only the Sprite ID.
 A fallback counts selection of the dense path even if its admission later fails.
 

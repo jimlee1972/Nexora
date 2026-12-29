@@ -48,6 +48,8 @@ struct SparseAtlasDiagnostics final {
   // Encoded atlas batches and logical payload bytes on the independent
   // transfer queue. Several batches can share a native queue submission.
   std::uint64_t copyQueueBatches{}, copyQueueBytes{};
+  // Successful sparse admissions after dropping optional spare pages.
+  std::uint64_t reserveReductions{};
 };
 
 struct SurfaceMemoryUsage final {

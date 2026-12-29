@@ -412,7 +412,7 @@ private:
           }
         }
         if (recycle && !slot.pinned)
-          return Request(id, base, slot.area, pages);
+          return Request(id, base, slot.area, pages, needed);
       }
       const auto bounds = window.Bounds();
       if (bounds.width == width && bounds.height == height)
@@ -463,7 +463,8 @@ public:
   }
 
 private:
-  bool Request(std::size_t id, unsigned base, SampledRegion area, unsigned spare) {
+  bool Request(std::size_t id, unsigned base, SampledRegion area, unsigned spare,
+               unsigned minimumSpare = 1) {
     const bool grow = spare != 0;
     Publish();
     auto &slot = slots_.at(id);
@@ -517,6 +518,12 @@ private:
         }
         return false;
       } catch (const GpuBudgetExceeded &) {
+        // Drop optional initial reserve before evicting a resident. Replacing
+        // a fixed-size heap still needs room for the entire requested window.
+        if (spare > minimumSpare) {
+          spare = minimumSpare;
+          continue;
+        }
         if (!EvictOne(slot.priority, &slot)) {
           if (!slot.Loaded())
             throw;

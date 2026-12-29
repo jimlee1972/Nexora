@@ -202,7 +202,8 @@ The Player enables [sparse Sprite atlases](../../Engine/Presentation/README.md#s
 `sparse_atlas` reports current mapped and reserved tiles, retained CPU bytes,
 physical backing, incremental transfers, growth and dense fallback.
 `copy_queue_batches` and `copy_queue_bytes` count the subset encoded on
-independent Copy, excluding tile, staging and row padding. Logical
+independent Copy, excluding tile, staging and row padding.
+`reserve_reductions` counts smaller successful admissions after a retry. Logical
 package admission still charges the selected mip chain. Native memory admission
 charges backing and staging. Check both when diagnosing budget pressure.
 `driver_growth_bytes` and `pipeline_growth_bytes` are nullable setup observations.

@@ -15,7 +15,8 @@ struct SparseAtlas {
   UiTextureUpload source{};
   std::vector<std::byte> pixels;
   Upload::Pages pages{};
-  unsigned limit{}, plannedCapacity{};
+  unsigned limit{}, plannedCapacity{}, requiredCapacity{};
+  bool exactFirst{};
   bool replacement{}, independentCopy{};
   std::uint64_t GrowthBytes() const { return (plannedCapacity - pages.capacity) * pageBytes; }
   std::vector<Region> live;
@@ -123,19 +124,22 @@ struct SparseAtlas {
           !wanted.Count())
         return false;
     }
-    plannedCapacity = pages.capacity = (std::min)(limit, (std::max)(4U, 2 * wanted.Count()));
+    requiredCapacity = wanted.Count();
+    plannedCapacity = pages.capacity =
+        exactFirst ? requiredCapacity : (std::min)(limit, (std::max)(4U, 2 * requiredCapacity));
     pixels.assign(source.pixels.begin(), source.pixels.end());
     source.pixels = pixels;
     live.reserve(pages.capacity);
     patches = wanted.Missing(live, pages.capacity, 256, true);
     return true;
   }
-  bool Plan(const TwoDLinearDrawData &draw) {
+  bool Plan(const TwoDLinearDrawData &draw, bool exact = false) {
     Tiles wanted(source.width, source.height, pages);
     if (!Collect(draw, wanted))
       return false;
+    requiredCapacity = wanted.Count();
     plannedCapacity = pages.capacity;
-    if (wanted.Count() > pages.capacity) {
+    if (requiredCapacity > pages.capacity) {
       if (!pageBytes || backingBytes >= source.pixels.size())
         return false;
       const auto available = (source.pixels.size() - backingBytes - 1) / pageBytes;
@@ -144,7 +148,9 @@ struct SparseAtlas {
           static_cast<unsigned>((std::min)(available, std::uint64_t(limit - pages.capacity)));
       if (wanted.Count() > maximum)
         return false;
-      plannedCapacity = (std::min)(maximum, (std::max)(wanted.Count(), 2 * pages.capacity));
+      plannedCapacity = exact
+                            ? requiredCapacity
+                            : (std::min)(maximum, (std::max)(requiredCapacity, 2 * pages.capacity));
       live.reserve(plannedCapacity);
     }
     patches = wanted.Missing(live, plannedCapacity, 256, true);
@@ -298,9 +304,20 @@ public:
         if (atlas.patches.empty())
           continue;
         // Never submit overlapping sparse binds for a retried recording.
-        if (atlas.lastUpdate != frame && patch(atlas)) {
-          atlas.Commit(stats_, frame);
-          continue;
+        if (atlas.lastUpdate != frame) {
+          bool submitted = patch(atlas);
+          // A failed callback has submitted no mapping. Re-plan from the
+          // published tiles so the smaller heap can recycle different pages.
+          if (!submitted && atlas.requiredCapacity > atlas.pages.capacity &&
+              atlas.plannedCapacity > atlas.requiredCapacity && atlas.Plan(draw, true)) {
+            submitted = patch(atlas);
+            if (submitted)
+              ++stats_.reserveReductions;
+          }
+          if (submitted) {
+            atlas.Commit(stats_, frame);
+            continue;
+          }
         }
       }
       if (!dense(atlas.source))
@@ -326,9 +343,21 @@ public:
         atlas.source = item;
         try {
           if (!create(atlas)) {
-            atlases_.erase(it);
-            ++stats_.denseFallbacks;
-            continue;
+            // Only retry after a valid plan that included spare pages. An
+            // unsupported layout or excessive coverage goes directly dense.
+            const bool trim =
+                atlas.requiredCapacity && atlas.plannedCapacity > atlas.requiredCapacity;
+            if (trim) {
+              atlas = {};
+              atlas.source = item;
+              atlas.exactFirst = true;
+            }
+            if (!trim || !create(atlas)) {
+              atlases_.erase(it);
+              ++stats_.denseFallbacks;
+              continue;
+            }
+            ++stats_.reserveReductions;
           }
         } catch (...) {
           atlases_.erase(it);

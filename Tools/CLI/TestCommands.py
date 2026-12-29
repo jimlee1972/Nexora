@@ -228,6 +228,7 @@ class Commands(unittest.TestCase):
         summarize(gpu)
         self.assertEqual(atlas["source_minus_backing_bytes"], 3932160)
         self.assertNotIn("graphics_queue_batches", atlas)
+        summarize(dict(gpu, sparse_atlas=atlas | {"reserve_reductions": 2}))
         for batches, payload in ((0, 0), (1, 131072), (3, 393216)):
             routed = atlas | {
                 "copy_queue_batches": batches,
@@ -244,6 +245,8 @@ class Commands(unittest.TestCase):
             {"extensions": 3},
             {"replacements": 4},
             {"recycled_tiles": 3},
+            {"reserve_reductions": True},
+            {"reserve_reductions": 3},
             {"copy_queue_batches": 1},
             {"copy_queue_bytes": 10},
             {"copy_queue_batches": 0, "copy_queue_bytes": 5},

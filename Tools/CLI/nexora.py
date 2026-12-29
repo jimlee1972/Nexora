@@ -1241,6 +1241,14 @@ def summarize_gpu(gpu):
             "Sparse atlas accounting mismatch",
         )
         sparse["source_minus_backing_bytes"] = source - backing
+        if "reserve_reductions" in sparse:
+            require(
+                type(sparse["reserve_reductions"]) is int
+                and 0
+                <= sparse["reserve_reductions"]
+                <= sparse["creations"] + sparse["extensions"] + sparse["replacements"],
+                "Sparse atlas reserve accounting mismatch",
+            )
         if "copy_queue_batches" in sparse or "copy_queue_bytes" in sparse:
             batches = sparse["creations"] + sparse["updates"] + sparse["replacements"]
             payload = sparse["uploaded_bytes"]
