@@ -250,7 +250,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         if (!plan.ready)
           return SurfaceStatus::InvalidDescriptor;
 #endif
-        data.retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
+        data.retainMeshGeometry = !control.tools.simulation.HasSkin() && !reduced &&
+                                  surface.SupportsSceneGeometryResidency();
         if (hasScene) {
           auto selected = meshLod.Select(data, gpuBudget.Level());
           const auto result = options.control ? control.tools.visuals.Draw(surface, selected)
@@ -301,7 +302,9 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         control.Capture() ||
         session.Process([&](const runtime::GameSceneView &view,
                             std::string &error) -> std::unique_ptr<runtime::GameScenePresentation> {
-          const auto items = runtime::CaptureGameSceneRenderItems(view, &error);
+          auto items = runtime::CaptureGameSceneRenderItems(view, &error);
+          if (items && options.control && !control.tools.simulation.Deform(*items, view.world))
+            items.reset();
           if (!items)
             return {};
           auto palette = PrepareSceneView(*items, view.world, view.primary, &error, true);
@@ -376,7 +379,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     }
     if (!drawn) {
       std::string error;
-      const auto items = runtime::CaptureGameSceneRenderItems(session.View(), &error);
+      auto items = runtime::CaptureGameSceneRenderItems(session.View(), &error);
+      if (items && options.control &&
+          !control.tools.simulation.Deform(*items, gameplay.world.InternalWorld()))
+        items.reset();
       auto refreshed = items ? PrepareSceneView(*items, gameplay.world.InternalWorld(),
                                                 session.View().primary, &error, true)
                              : std::nullopt;

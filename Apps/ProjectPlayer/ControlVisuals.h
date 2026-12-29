@@ -68,6 +68,23 @@ class Canvas {
   static_assert(std::size(glyphs) == alphabet.size());
 
 public:
+  void Save(std::ostream &out) const {
+    out << ' ' << x_ << ' ' << y_ << ' ' << widgets_.size();
+    for (auto &[id, w] : widgets_)
+      out << ' ' << id << ' ' << w.clicks;
+  }
+  bool Restore(std::istream &in) {
+    std::size_t count{};
+    if (!(in >> x_ >> y_ >> count) || !Bounded(std::abs(x_), 1e6) || !Bounded(std::abs(y_), 1e6) ||
+        count != widgets_.size())
+      return false;
+    for (auto &[id, w] : widgets_) {
+      Id key{};
+      if (!(in >> key >> w.clicks) || id != key)
+        return false;
+    }
+    return true;
+  }
   bool Command(const std::string &op, std::istream &in, std::ostream &out,
                gfx::RenderSurface &surface, [[maybe_unused]] std::span<const std::byte> bytes) {
 #if defined(NEXORA_PLAYER_TEXT)

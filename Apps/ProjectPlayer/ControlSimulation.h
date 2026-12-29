@@ -1,5 +1,6 @@
 #pragma once
-#include "GameplayPlayer.h"
+#include "ControlDynamics.h"
+#include "ControlSkinning.h"
 #include "Nexora/Runtime/GameplaySimulation.h"
 #include "Nexora/Runtime/Presentation.h"
 #include <algorithm>
@@ -10,25 +11,8 @@
 #include <type_traits>
 
 namespace nexora::player::control {
-using Id = runtime::Id;
-inline bool End(std::istream &in) { return !in.fail() && (in >> std::ws).eof(); }
-template <class T, std::size_t N> bool Read(std::istream &in, std::array<T, N> &values) {
-  for (auto &v : values)
-    if (!(in >> v) || !std::isfinite(v) || std::abs(v) > 1e6)
-      return false;
-  return true;
-}
-inline bool Bounded(double v, double maximum) { return std::isfinite(v) && v >= 0 && v <= maximum; }
-
-class Simulation {
-  using Point = std::array<double, 3>;
-  struct Body {
-    double radius{};
-    Point extent{}, velocity{};
-    double gravity{};
-    bool dynamic{}, trigger{};
-  };
-  std::map<Id, Body> bodies_;
+class Simulation : private Dynamics {
+  Skinning skin_;
   // A box contributes flat half extents, a sphere contributes rounding. Each
   // pair reduces to a point against a box expanded by their combined radii.
   static double Separation(const Body &a, const Body &b, const Point &p, const Point &q,
@@ -218,7 +202,7 @@ class Simulation {
       unsigned count{};
       if (!(in >> count) || !count || count > 32)
         return false;
-      std::vector<Joint> joints;
+      std::vector<runtime::presentation::Joint> joints;
       std::vector<Id> bones;
       for (unsigned i = 0; i < count; ++i) {
         Id id{};
@@ -238,6 +222,7 @@ class Simulation {
       if (!End(in) || !skeleton.Build(std::move(joints)) ||
           !graph_.SetSkeleton(std::move(skeleton)))
         return false;
+      skin_ = {};
       bones_ = std::move(bones);
       bind_.clear();
       drivesRotation_.fill(false);
@@ -245,6 +230,7 @@ class Simulation {
       for (auto id : bones_)
         bind_.push_back(world.FindEntity(id)->transform);
       previous_ = 0;
+      previousTime_ = blend_ = 0;
       clips_.clear();
       edges_.clear();
       elapsed_ = 0;
@@ -317,14 +303,82 @@ class Simulation {
   }
 #endif
 public:
+  void Save(std::ostream &out) const {
+    out << ' ' << bodies_.size();
+    for (auto &[id, b] : bodies_) {
+      out << ' ' << id;
+      SaveValues(out, b.velocity);
+      SaveValues(out, b.momentum);
+    }
+    out << ' ' << bones_.size();
+#if NEXORA_PRESENTATION_ENABLED
+    for (auto &t : bind_)
+      WritePose(out, t);
+    out << ' ' << graph_.ActiveClip() << ' ' << elapsed_ << ' ' << previous_ << ' ' << previousTime_
+        << ' ' << blend_ << ' ' << paused_;
+#endif
+    skin_.Save(out);
+  }
+  bool Restore(std::istream &in) {
+    std::size_t count{};
+    if (!(in >> count) || count != bodies_.size())
+      return false;
+    for (auto &[id, b] : bodies_) {
+      Id key{};
+      if (!(in >> key) || key != id)
+        return false;
+      for (auto *v : {&b.velocity, &b.momentum})
+        for (double &x : *v)
+          if (!(in >> x) || !Bounded(std::abs(x), 1e40) || (!b.dynamic && x != 0))
+            return false;
+    }
+    if (!(in >> count) || count != bones_.size())
+      return false;
+#if NEXORA_PRESENTATION_ENABLED
+    for (auto &t : bind_)
+      if (!ReadPose(in, t))
+        return false;
+    Id active{};
+    if (!(in >> active >> elapsed_ >> previous_ >> previousTime_ >> blend_ >> paused_) ||
+        !Bounded(elapsed_, 1e9) || !Bounded(previousTime_, 1e9) || !Bounded(blend_, 60) ||
+        bool(active) != bool(graph_.ActiveClip()))
+      return false;
+    // Reconstruct the two sampler clocks without replaying any simulation ticks.
+    if (previous_) {
+      if (!active || elapsed_ >= blend_ || previousTime_ < elapsed_ || !graph_.Play(previous_, 0))
+        return false;
+      (void)graph_.Update(previousTime_ - elapsed_);
+    }
+    if (active) {
+      if (!graph_.Play(active, previous_ ? blend_ : 0))
+        return false;
+      (void)graph_.Update(elapsed_);
+    }
+#endif
+    return skin_.Restore(in);
+  }
+  bool HasSkin() const { return skin_.Active(); }
+  bool Deform(std::span<runtime::StaticRenderItem> items, const runtime::World &world) const {
+    return skin_.Apply(items, world, bones_);
+  }
+  bool SkinCommand(const std::string &op, std::istream &in, std::ostream &out,
+                   const runtime::World &world, std::span<const runtime::StaticRenderItem> items) {
+    Reconcile(world);
+    return skin_.Command(op, in, out, world, bones_, items);
+  }
   void Reconcile(const runtime::World &world) {
     std::erase_if(bodies_, [&](auto &pair) {
       auto e = world.FindEntity(pair.first);
       return !e || e->parent;
     });
+    PruneJoints();
+    skin_.Prune(world);
 #if NEXORA_PRESENTATION_ENABLED
     if (std::ranges::any_of(bones_, [&](Id id) { return !world.FindEntity(id); })) {
+      skin_ = {};
       bones_.clear();
+      bind_.clear();
+      previous_ = 0;
       graph_ = {};
       clips_.clear();
       edges_.clear();
@@ -340,9 +394,14 @@ public:
     if (op.starts_with("animation_"))
       return Animation(op, in, out, world);
 #endif
+    if (op == "physics3d_angular" || op == "physics3d_impulse" || op.starts_with("physics3d_joint"))
+      return DynamicsCommand(op, in, out, world);
     if (op == "physics3d_remove") {
       Id id{};
-      return (in >> id) && End(in) && bodies_.erase(id);
+      if (!(in >> id) || !End(in) || !bodies_.erase(id))
+        return false;
+      PruneJoints();
+      return true;
     }
     if (op == "physics3d_velocity" || op == "physics3d_status") {
       Id id{};
@@ -356,6 +415,13 @@ public:
         b.velocity = velocity;
       } else if (!End(in))
         return false;
+      b.Orient(world.FindEntity(id)->transform);
+      out << R"(,"mass":)" << b.mass << R"(,"damping":)" << b.damping << R"(,"momentum":)";
+      VectorJson(out, b.momentum);
+      out << R"(,"angularVelocity":)";
+      VectorJson(out, b.InverseInertia(b.momentum));
+      out << R"(,"torque":)";
+      VectorJson(out, b.torque);
       out << R"(,"shape":")" << (b.radius ? "sphere" : "box") << R"(","velocity":[)"
           << b.velocity[0] << ',' << b.velocity[1] << ',' << b.velocity[2] << R"(],"dynamic":)"
           << (b.dynamic ? "true" : "false") << R"(,"trigger":)" << (b.trigger ? "true" : "false");
@@ -379,6 +445,8 @@ public:
       box.dynamic = mode == "dynamic";
       if (!box.dynamic)
         box.velocity = {};
+      if (bodies_.erase(id))
+        PruneJoints();
       bodies_[id] = box;
       return true;
     }
@@ -471,22 +539,32 @@ public:
     runtime::WorldCommandBuffer writes;
     // Sweep one axis at a time against the latest positions in stable entity order.
     std::map<Id, Point> centers;
-    for (auto &[id, box] : bodies_)
+    for (auto &[id, b] : bodies_) {
       centers[id] = Center(world, id);
+      b.Orient(world.FindEntity(id)->transform);
+      if (b.dynamic) {
+        b.velocity[1] += b.gravity / 60.;
+        b.momentum = Mul(Add(b.momentum, Mul(b.torque, 1. / 60)), std::exp(-b.damping / 60));
+      }
+    }
+    Solve(centers);
+    std::set<std::pair<Id, Id>> connected;
+    for (auto &[key, j] : joints_)
+      connected.insert(std::minmax(j.a, j.b));
     for (auto &[id, b] : bodies_) {
       if (!b.dynamic)
         continue;
       auto &p = centers.at(id);
       if (!b.trigger)
         for (auto &[other, c] : bodies_)
-          if (id != other && !c.trigger)
+          if (id != other && !c.trigger && !connected.contains(std::minmax(id, other)))
             Separate(b, c, p, centers.at(other));
-      b.velocity[1] += b.gravity / 60.;
+
       for (unsigned a = 0; a < 3; ++a) {
         auto delta = b.velocity[a] / 60.;
         if (!b.trigger)
           for (auto &[other, c] : bodies_) {
-            if (id == other || c.trigger)
+            if (id == other || c.trigger || connected.contains(std::minmax(id, other)))
               continue;
             auto &q = centers.at(other);
             auto gap = Gap(b, c, p, q, a);
@@ -497,8 +575,8 @@ public:
           }
         p[a] += delta;
       }
-      writes.SetTransform(id,
-                          runtime::WithPosition(world.FindEntity(id)->transform, p[0], p[1], p[2]));
+      writes.SetTransform(id, b.Integrate(runtime::WithPosition(world.FindEntity(id)->transform,
+                                                                p[0], p[1], p[2])));
     }
 #if NEXORA_PRESENTATION_ENABLED
     if (!paused_ && graph_.ActiveClip()) {

@@ -46,10 +46,18 @@ status after stepping and use fresh instance and entity IDs.
 
 The launcher can explicitly restore a [saved setup](../../Tools/CLI/README.md#saving-a-player-setup)
 against the matching static project build before returning the tick-zero reply.
-The Player receives validated setup commands and never opens preset files.
-Rotation and positive scale channels share the Runtime translation clock and
-transition timing. The kinematic sweep handles axis-aligned boxes and spheres
-in ID order. It has no angular or joint solver.
+For a [simulation checkpoint](../../Tools/CLI/README.md#saving-simulation-progress),
+the launcher also sends bounded numeric state to a fresh static Player without
+a gameplay module. The Player restores the saved tick, scene poses, inputs,
+UI counters, physics and animation state before returning control. Only the
+host opens save files. A rejected restore discards the candidate process.
+
+Rotation and scale share the Runtime translation clock and transition timing.
+CPU skinning uses up to four joints per vertex and copies only bound geometry
+before static or game scene draw preparation. The package stays immutable.
+At 60 Hz the controller integrates world angular momentum and solves distance,
+ball and hinge constraints before sweeping boxes and spheres in ID order.
+Box collision volumes stay axis-aligned. Native acceptance remains pending.
 
 When RuntimeText is enabled the Player links its shaping adapter and accepts
 a single trusted font at session start. The owner thread builds a text packet

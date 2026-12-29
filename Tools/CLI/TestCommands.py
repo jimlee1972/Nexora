@@ -72,6 +72,32 @@ class Commands(unittest.TestCase):
             )
             self.cli("preset inspect Game Main", writable=False, error="invalid_preset")
 
+    def test_checkpoint_boundary(self):
+        self.cli("project create Game")
+        self.cli("scene create Game Main")
+        command = "checkpoint inspect Game Main"
+        self.assertFalse(self.cli(command, writable=False)["exists"])
+        path = self.root / "Game/.nexora/cli-Main.nxcheckpoint"
+        valid = {
+            "revision": "1",
+            "buildRevision": "1",
+            "scriptRevision": "0",
+            "tick": 12,
+            "state": "12 0",
+            "steps": [],
+        }
+        for patch in [
+            {"state": "12 0\nstop"},
+            {"tick": 11},
+            {"steps": [{"name": "player_input", "arguments": {}}]},
+            {"scriptRevision": 4},
+        ]:
+            path.write_bytes(
+                b"NEXORA_PLAYER_CHECKPOINT 1\n"
+                + json.dumps({**valid, **patch}).encode()
+            )
+            self.cli(command, writable=False, error="invalid_checkpoint")
+
     def test_prefab_and_reflection(self):
         self.cli("project create Game")
         start = self.cli("scene create Game Main")
@@ -454,6 +480,8 @@ class Commands(unittest.TestCase):
             listing = {tool["name"] for tool in rows[2]["result"]["tools"]}
             self.assertIn("component_inspect", listing)
             self.assertIn("preset_inspect", listing)
+            self.assertIn("checkpoint_inspect", listing)
+            self.assertNotIn("player_checkpoint_save", listing)
             self.assertNotIn("player_preset_save", listing)
             self.assertNotIn("ui_label", listing)
             self.assertNotIn("audio_play", listing)

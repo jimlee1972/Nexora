@@ -44,7 +44,7 @@ class PlayerControl {
   }
 
   static bool End(std::istream &input) { return (input >> std::ws).eof(); }
-  bool Queue(std::istringstream &input) {
+  bool Queue(std::istream &input, bool standalone = true) {
     Input event;
     if (pending_.size() >= 256 || !(input >> event.device))
       return false;
@@ -59,10 +59,86 @@ class PlayerControl {
                std::abs(event.value) > 1 ||
                ((event.device != 3 || event.control < 32) && event.value != 0 && event.value != 1))
       return false;
-    if (!End(input))
+    if (standalone && !End(input))
       return false;
     pending_.push_back(event);
     return true;
+  }
+  void Checkpoint(PlayerGameplay &gameplay) {
+    const auto *scene = gameplay.world.InternalWorld().FindScene(gameplay.scene);
+    if (!scene) {
+      std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
+      return;
+    }
+    std::ostringstream out;
+    out << std::setprecision(17) << tick_ << ' ' << scene->entities.size();
+    for (auto &entity : scene->entities) {
+      out << ' ' << entity.id;
+      control::WritePose(out, entity.transform);
+      if (out.tellp() > (2u << 20))
+        break;
+    }
+    for (auto &device : held_)
+      control::SaveValues(out, device);
+    out << ' ' << pending_.size();
+    for (auto &e : pending_) {
+      out << ' ' << e.device;
+      if (e.device == 4)
+        out << ' ' << e.value << ' ' << e.y << ' ' << e.wheelX << ' ' << e.wheelY;
+      else
+        out << ' ' << e.control << ' ' << e.value;
+    }
+    tools.visuals.canvas.Save(out);
+    tools.simulation.Save(out);
+    auto state = out.str();
+    if (state.size() > (2u << 20) ||
+        state.find_first_not_of("0123456789eE+-. ") != std::string::npos) {
+      std::cout << R"({"ok":false,"code":"limit"})" << std::endl;
+      return;
+    }
+    std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"state":")" << state << "\"}\n"
+              << std::flush;
+  }
+  // Only invoked on a fresh, paused process. A rejected candidate must exit.
+  bool Restore(PlayerGameplay &gameplay, std::span<const std::byte> bytes) {
+    if (bytes.empty() || bytes.size() > (2u << 20) || tick_ || !pending_.empty())
+      return false;
+    auto &world = gameplay.world.InternalWorld();
+    auto scene = world.FindScene(gameplay.scene);
+    std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+    std::size_t count{};
+    if (!scene || !(in >> tick_ >> count) || tick_ > (1ULL << 53) ||
+        scene->entities.size() != count)
+      return false;
+    std::vector<runtime::TransformWrite> writes;
+    writes.reserve(count);
+    for (auto &entity : scene->entities) {
+      runtime::Id id{};
+      runtime::Transform pose;
+      if (!(in >> id) || entity.id != id || !control::ReadPose(in, pose))
+        return false;
+      writes.push_back({id, pose});
+    }
+    for (unsigned d = 0; d < held_.size(); ++d)
+      for (unsigned c = 0; c < held_[d].size(); ++c) {
+        auto &v = held_[d][c];
+        if (!(in >> v) || !control::Bounded(std::abs(v), 1) ||
+            (v && (!d || !PlayerScript::Valid(d, c) || ((d != 3 || c < 32) && v != 1))))
+          return false;
+      }
+    if (!(in >> count) || count > 256)
+      return false;
+    for (std::size_t i = 0; i < count; ++i)
+      if (!Queue(in, false))
+        return false;
+    if (!tools.visuals.canvas.Restore(in) || !tools.simulation.Restore(in) || !control::End(in) ||
+        !world.SetTransforms(writes))
+      return false;
+    if (!tools.simulation.HasSkin())
+      return true;
+    std::vector<runtime::StaticRenderItem> items(tools.staticItems.begin(),
+                                                 tools.staticItems.end());
+    return tools.simulation.Deform(items, world);
   }
   void Reply(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module, Surface &surface,
              PlayerGpuBudget &budget, GpuInspection *profile = nullptr, runtime::Id id = 0) {
@@ -141,6 +217,24 @@ public:
           return false;
         if (running_)
           return true;
+        continue;
+      }
+      if (op == "checkpoint" || op == "restore") {
+        std::vector<std::byte> bytes;
+        if (op == "restore" && !control::PlayerTools::Payload(input, bytes))
+          return false;
+        if (running_ || !allowProgram || module.Generation() || !control::End(input)) {
+          std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
+          if (running_)
+            return true;
+        } else if (op == "checkpoint")
+          Checkpoint(gameplay);
+        else if (Restore(gameplay, bytes))
+          Reply(gameplay, module, surface, budget);
+        else {
+          std::cout << R"({"ok":false,"code":"invalid_checkpoint"})" << std::endl;
+          return false;
+        }
         continue;
       }
       if (op == "stop")

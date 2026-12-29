@@ -129,6 +129,29 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(state["pendingInputs"], 0)
         for actual, expected in zip(state["position"], [0.5, 0.5, -0.25], strict=True):
             self.assertAlmostEqual(actual, expected)
+        # No setup calls yet. Restore held input and one queued release together.
+        call("player_input", device=2, control=0, value=0)
+        first = call("player_checkpoint_save", checkpointRevision="0")
+        call("player_stop")
+        resumed = call(
+            "player_start",
+            **scene,
+            backend="vulkan",
+            checkpointRevision=first["checkpointRevision"],
+        )
+        self.assertEqual((resumed["tick"], resumed["pendingInputs"]), (5, 1))
+        call("player_step", frames=1)
+        for actual, expected in zip(
+            call("player_status", id=actor)["position"], [0.6, 0.5, -0.3], strict=True
+        ):
+            self.assertAlmostEqual(actual, expected)
+        call("player_stop")
+        call(
+            "player_start",
+            **scene,
+            backend="vulkan",
+            checkpointRevision=first["checkpointRevision"],
+        )
         new_rules = [{"device": 0, "control": 0, "velocity": [-6, 0, 0]}]
         call(
             "gameplay_update",
@@ -142,6 +165,11 @@ class ControlledPlayer(unittest.TestCase):
             **edit,
             rules=new_rules,
             scriptRevision=bound["scriptRevision"],
+        )
+        call(
+            "player_checkpoint_save",
+            checkpointRevision=first["checkpointRevision"],
+            error="conflict",
         )
         self.assertEqual(call("gameplay_reload")["tick"], 5)
         call("player_step", frames=5)
@@ -160,6 +188,81 @@ class ControlledPlayer(unittest.TestCase):
         preset = call("preset_inspect", **scene)
         self.assertEqual(len(preset["steps"]), saved["calls"])
         self.assertNotIn("audio_play", [op["name"] for op in preset["steps"]])
+        if call("player_scenes")["animation"]:
+            call("animation_pause", paused=False)
+            call("player_step", frames=2)
+        call(
+            "physics3d_sphere",
+            id=camera,
+            motion="dynamic",
+            radius=1,
+            velocity=[0, 0, 0],
+            gravity=0,
+            trigger=False,
+        )
+        call(
+            "physics3d_angular",
+            id=camera,
+            mass=2,
+            momentum=[0, 0, 1],
+            torque=[0, 0, 0.5],
+            damping=0.1,
+        )
+        call("player_step", frames=1)
+
+        def progress():
+            data = [
+                call("player_status", id=target)["position"]
+                for target in (actor, light)
+            ]
+            data.extend(
+                [
+                    call("physics3d_status", id=camera)["momentum"],
+                    call("player_status", id=camera)["rotation"],
+                ]
+            )
+            if call("player_scenes")["animation"]:
+                data.extend(
+                    [
+                        call("animation_status"),
+                        call("animation_skin_status", id=actor, vertex=0)["position"],
+                    ]
+                )
+            return data
+
+        before_save = progress()
+        old = first["checkpointRevision"]
+        preview = call("player_checkpoint_save", checkpointRevision=old, dryRun=True)
+        self.assertEqual(call("checkpoint_inspect", **scene)["checkpointRevision"], old)
+        checkpoint = call("player_checkpoint_save", checkpointRevision=old)
+        self.assertEqual(preview, checkpoint)
+        current = checkpoint["checkpointRevision"]
+        info = call("checkpoint_inspect", **scene)
+        self.assertNotIn("state", info)
+        self.assertEqual(info["tick"], checkpoint["tick"])
+        call("player_step", frames=2)
+        continued = progress()
+        call("player_stop")
+        call("player_start", **scene, checkpointRevision=old, error="conflict")
+        call(
+            "player_start",
+            **scene,
+            checkpointRevision=current,
+            presetRevision=token,
+            error="invalid_argument",
+        )
+        restored = call(
+            "player_start", **scene, backend="vulkan", checkpointRevision=current
+        )
+        self.assertEqual(restored["tick"], checkpoint["tick"])
+        for expected in (before_save, continued):
+            for left, right in zip(progress(), expected, strict=True):
+                if isinstance(left, dict):
+                    self.assertEqual(left, right)
+                else:
+                    for actual, wanted in zip(left, right, strict=True):
+                        self.assertAlmostEqual(actual, wanted, places=5)
+            call("player_step", frames=2)
         self.assertTrue(call("player_resume")["running"])
         self.assertFalse(call("player_pause")["running"])
         self.assertIn("game.log", call("player_logs"))
@@ -365,10 +468,81 @@ class ControlledPlayer(unittest.TestCase):
         call("player_step", frames=1)
         self.assertAlmostEqual(call("player_status", id=light)["position"][2], 4)
         self.assertEqual(call("physics3d_status", id=light)["velocity"], [0, 0, 0])
+        zero = [0, 0, 0]
+        call(
+            "physics3d_angular", id=light, mass=2, momentum=zero, torque=zero, damping=0
+        )
+        call("physics3d_impulse", id=light, impulse=[0, 1, 0], offset=[1, 0, 0])
+        spin = call("physics3d_status", id=light)
+        self.assertEqual(spin["momentum"], [0, 0, 1])
+        self.assertEqual(spin["angularVelocity"], [0, 0, 5])
+        self.assertEqual(spin["velocity"], [0, 0.5, 0])
+        call("player_step", frames=1)
+        self.assertAlmostEqual(
+            call("player_status", id=light)["rotation"][2], math.sin(5 / 120)
+        )
+        joint = {
+            "id": "80",
+            "a": camera,
+            "b": light,
+            "anchorA": [0, 0, -1],
+            "anchorB": zero,
+        }
+        call("physics3d_joint", **joint, kind="distance", distance=0.5)
+        gap = call("physics3d_joint_status", id="80")["error"]
+        call("player_step", frames=4)
+        self.assertLess(abs(call("physics3d_joint_status", id="80")["error"]), abs(gap))
+        call("physics3d_joint_remove", id="80")
+        call("physics3d_joint", **joint, kind="ball")
+        call("player_step", frames=4)
+        self.assertLess(call("physics3d_joint_status", id="80")["error"], 0.15)
+        call(
+            "physics3d_joint",
+            **joint,
+            kind="hinge",
+            axisA=zero,
+            axisB=[0, 0, 1],
+            error="invalid_argument",
+        )
+        call("physics3d_joint", **joint, kind="hinge", axisA=[0, 0, 1], axisB=[0, 1, 0])
+        call("player_step", frames=3)
+        self.assertGreater(call("physics3d_joint_status", id="80")["axisCosine"], 0.5)
         call("physics3d_remove", id=camera)
+        call("physics3d_joint_status", id="80", error="invalid_argument")
         call("physics3d_remove", id=light)
         if caps["animation"]:
+            # A quarter of the influence stays in world space. The rest
+            # follows the mesh as its movement script travels -0.1 along X.
+            call("animation_skeleton", bones=[light, actor])
+            call(
+                "animation_skin",
+                id=actor,
+                first=0,
+                count=2,
+                influences=[{"joint": 0, "weight": 1}, {"joint": 1, "weight": 3}],
+            )
+            before = call("animation_skin_status", id=actor, vertex=0)
+            call("player_step", frames=1)
+            after = call("animation_skin_status", id=actor, vertex=0)
+            self.assertAlmostEqual(
+                after["position"][0] - before["position"][0], 0.025, places=5
+            )
             call("animation_skeleton", bones=[light])
+            call("animation_skin_status", id=actor, vertex=0, error="invalid_argument")
+            skin = {
+                "id": actor,
+                "first": 0,
+                "count": 1,
+                "influences": [{"joint": 0, "weight": 3}],
+            }
+            call("animation_skin", **{**skin, "count": 4}, error="invalid_argument")
+            call("animation_skin", **skin)
+            original = call("animation_skin_status", id=actor, vertex=0)
+            self.assertEqual(original["influences"], [{"joint": 0, "weight": 1}])
+            unbound = call("animation_skin_status", id=actor, vertex=1)["position"]
+            call("animation_unskin", id=actor)
+            call("animation_skin_status", id=actor, vertex=0, error="invalid_argument")
+            call("animation_skin", **skin)
             call(
                 "animation_clip",
                 clip="1",
@@ -404,6 +578,13 @@ class ControlledPlayer(unittest.TestCase):
             call("animation_play", clip="1", blend=0)
             call("player_step", frames=3)
             self.assertEqual(call("animation_status")["clip"], "2")
+            changed = call("animation_skin_status", id=actor, vertex=0)
+            self.assertNotEqual(changed["position"], original["position"])
+            self.assertAlmostEqual(math.hypot(*changed["normal"]), 1, places=5)
+            self.assertEqual(
+                call("animation_skin_status", id=actor, vertex=1)["position"], unbound
+            )
+            self.assertIn("pngBase64", call("player_snapshot"))
             call("animation_pause", paused=True)
             pose = call("player_status", id=light)
             self.assertAlmostEqual(

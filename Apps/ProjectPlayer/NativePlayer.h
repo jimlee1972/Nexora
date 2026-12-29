@@ -63,6 +63,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   PlayerGpuBudget gpuBudget;
   GpuInspection inspection;
   PlayerControl control;
+  control.tools.staticItems = project.RenderItems();
   PlayerMeshLod meshLod;
   std::uint64_t frames{};
   bool failed{};
@@ -156,15 +157,36 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
     const auto extent = surface.FrameInfo();
     const auto &draw_world = active_world ? gameplay.world.InternalWorld() : project.WorldView();
-    auto draw = view->DrawData(draw_world, static_cast<float>(extent.width) /
-                                               static_cast<float>(extent.height));
+    std::optional<StaticView> skinned;
+    if (options.control && control.tools.simulation.HasSkin()) {
+      auto source = project.RenderItems();
+      std::vector<runtime::StaticRenderItem> items(source.begin(), source.end());
+      for (auto &item : items) {
+        auto t = draw_world.WorldMatrix(item.entity);
+        if (!t) {
+          failed = true;
+          break;
+        }
+        item.world_transform = *t;
+      }
+      if (!failed && control.tools.simulation.Deform(items, draw_world))
+        skinned = PrepareSceneView(items, draw_world, project.SceneId(), &error);
+      if (!skinned) {
+        std::cerr << "Skinning failed " << error << '\n';
+        failed = true;
+        break;
+      }
+    }
+    auto draw = (skinned ? *skinned : *view)
+                    .DrawData(draw_world,
+                              static_cast<float>(extent.width) / static_cast<float>(extent.height));
     if (!draw) {
       std::cerr << "Native ProjectPlayer camera projection failed after resize\n";
       failed = true;
       break;
     }
     const auto drawn = gpuBudget.Record(surface, [&](bool reduced) {
-      draw->retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
+      draw->retainMeshGeometry = !skinned && !reduced && surface.SupportsSceneGeometryResidency();
       auto selected = meshLod.Select(*draw, gpuBudget.Level());
       if (!options.control)
         return surface.DrawScene(selected);

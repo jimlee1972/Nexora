@@ -362,6 +362,21 @@ register(
     ),
 )
 
+VERTEX = {"type": "integer", "minimum": 0, "maximum": 65534}
+JOINT = obj(
+    {
+        "id": ID,
+        "kind": choice("distance", "ball", "hinge"),
+        "a": ID,
+        "b": ID,
+        "anchorA": vector(3),
+        "anchorB": vector(3),
+    },
+    distance=NUMBER,
+    axisA=vector(3),
+    axisB=vector(3),
+)
+
 # Field order is the private, typed wire contract with PlayerTools. No caller-supplied verbs.
 TOOLS = {
     "player_scenes": (
@@ -406,12 +421,37 @@ TOOLS = {
         "Find box and sphere colliders touching a sphere, including triggers.",
         obj({"center": vector(3), "radius": NUMBER}),
     ),
+    "physics3d_angular": (
+        "Set dynamic mass, world angular momentum, continuous torque and angular damping.",
+        obj(
+            {
+                "id": ID,
+                "mass": NUMBER,
+                "momentum": vector(3),
+                "torque": vector(3),
+                "damping": NUMBER,
+            }
+        ),
+    ),
+    "physics3d_impulse": (
+        "Apply a world-space impulse at a world-space offset from the body center.",
+        obj({"id": ID, "impulse": vector(3), "offset": vector(3)}),
+    ),
+    "physics3d_joint": (
+        "Connect two bodies at local anchors. Supply distance only for distance joints, axisA and axisB only for hinges.",
+        JOINT,
+    ),
+    "physics3d_joint_status": (
+        "Inspect world anchors, signed constraint error and hinge alignment.",
+        obj({"id": ID}),
+    ),
+    "physics3d_joint_remove": ("Remove a joint by joint ID.", obj({"id": ID})),
     "physics3d_velocity": (
         "Set the linear velocity of a dynamic body.",
         obj({"id": ID, "velocity": vector(3)}),
     ),
     "physics3d_status": (
-        "Read shape, motion, velocity and trigger flags.",
+        "Read shape, velocity, mass, angular momentum, angular velocity, torque, damping and trigger flags.",
         obj({"id": ID}),
     ),
     "physics3d_remove": ("Remove a controlled 3D body.", obj({"id": ID})),
@@ -426,6 +466,33 @@ TOOLS = {
     "animation_skeleton": (
         "Bind an ordered hierarchy of live entity IDs, parents first. Clears clips.",
         obj({"bones": sequence(ID, 32)}),
+    ),
+    "animation_skin": (
+        "Bind a zero-based mesh vertex range to one to four weighted skeleton joints. First call captures the bind pose.",
+        obj(
+            {
+                "id": ID,
+                "first": VERTEX,
+                "count": {"type": "integer", "minimum": 1, "maximum": 65535},
+                "influences": sequence(
+                    obj(
+                        {
+                            "joint": {"type": "integer", "minimum": 0, "maximum": 31},
+                            "weight": NUMBER,
+                        }
+                    ),
+                    4,
+                ),
+            }
+        ),
+    ),
+    "animation_skin_status": (
+        "Read a deformed mesh-local vertex, normal and normalized weights.",
+        obj({"id": ID, "vertex": VERTEX}),
+    ),
+    "animation_unskin": (
+        "Restore original geometry and clear mesh weights.",
+        obj({"id": ID}),
     ),
     "animation_clip": (
         "Add one track per joint. Translation keys and optional scales use [seconds,x,y,z]. Optional rotations use [seconds,x,y,z,w].",
@@ -561,6 +628,8 @@ def wire(value, schema):
                 continue
             if key not in value and key in ("rotations", "scales"):
                 yield 0
+            elif key not in value and schema is JOINT:
+                continue
             else:
                 yield from wire(value[key], field)
     elif isinstance(value, list):
@@ -583,6 +652,11 @@ PRESET_TOOLS = {
     "physics3d_sphere",
     "physics3d_velocity",
     "physics3d_remove",
+    "physics3d_angular",
+    "physics3d_joint",
+    "physics3d_joint_remove",
+    "animation_skin",
+    "animation_unskin",
     "animation_skeleton",
     "animation_clip",
     "animation_play",
@@ -610,16 +684,39 @@ register(
 )
 
 
-def validate_preset(data, project):
+register(
+    "checkpoint_inspect",
+    "Inspect saved simulation tick, revisions and setup without launching a Player.",
+    obj(SCENE),
+)
+
+
+def validate_preset(data, project, checkpoint=False):
+    additional = {"tick", "state", "scriptRevision"} if checkpoint else set()
     require(
-        isinstance(data, dict) and set(data) == {"revision", "buildRevision", "steps"},
+        isinstance(data, dict)
+        and set(data) == {"revision", "buildRevision", "steps"} | additional,
         "Invalid preset envelope",
     )
     validate(data["revision"], TOKEN)
     validate(data["buildRevision"], TOKEN)
+    if checkpoint:
+        validate(data["scriptRevision"], TOKEN)
+        state = data["state"]
+        tick = data["tick"]
+        require(
+            type(tick) is int
+            and 0 <= tick <= 2**53
+            and isinstance(state, str)
+            and len(state) <= 2 * 1024 * 1024
+            and state.startswith(f"{tick} ")
+            and re.fullmatch(r"[0-9eE+ .-]+", state),
+            "Invalid simulation state",
+        )
     steps = data["steps"]
     require(
-        isinstance(steps, list) and 0 < len(steps) <= 128, "Expected 1-128 setup calls"
+        isinstance(steps, list) and (checkpoint or steps) and len(steps) <= 128,
+        "Expected up to 128 setup calls and a nonempty preset",
     )
     media = 0
     for step in steps:
@@ -642,13 +739,17 @@ def validate_preset(data, project):
 
 
 CONTROL = {
+    "player_checkpoint_save": (
+        "Save a paused CLI build at its current tick. Use checkpointRevision 0 to create or inspect before replacing.",
+        obj({"checkpointRevision": TOKEN}, dryRun=DRY),
+    ),
     "player_preset_save": (
         "Save successful setup calls for this CLI-built Player. Use presetRevision 0 for a new preset or inspect before replacing.",
         obj({"presetRevision": TOKEN}, dryRun=DRY),
     ),
     "player_start": (
-        "Start a paused native Player. For CLI builds supply project, scene and optionally a saved presetRevision. Omit all three for a fixed package.",
-        obj({}, **SCENE, backend=BACKENDS, presetRevision=ID),
+        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package.",
+        obj({}, **SCENE, backend=BACKENDS, presetRevision=ID, checkpointRevision=ID),
     ),
     "player_status": (
         "Read simulation tick and optional entity local position.",
@@ -811,10 +912,21 @@ def validate(value, schema, key="arguments"):
     if kind == "object":
         fields = schema["properties"]
         require(set(value) <= fields.keys(), f"{key}: unexpected field")
+
         for field in schema["required"]:
             require(field in value, f"{key}: missing {field}")
         for field, item in value.items():
             validate(item, fields[field], f"{key}.{field}")
+        if schema is JOINT:
+            extras = {
+                "distance": {"distance"},
+                "hinge": {"axisA", "axisB"},
+                "ball": set(),
+            }
+            require(
+                set(value) - set(schema["required"]) == extras[value["kind"]],
+                "Invalid joint parameters",
+            )
     elif kind == "array":
         require(
             schema["minItems"] <= len(value) <= schema["maxItems"],
@@ -1167,7 +1279,8 @@ class ControlledPlayer:
         fields = ["script", script["id"], *program_fields(script["rules"])]
         reply = self.exchange(" ".join(map(str, fields)))
         if reply["ok"]:
-            reply["result"]["scriptRevision"] = script["scriptRevision"]
+            self.script_revision = script["scriptRevision"]
+            reply["result"]["scriptRevision"] = self.script_revision
         return reply
 
     def save_preset(self, commands, args):
@@ -1180,16 +1293,27 @@ class ControlledPlayer:
             "buildRevision": self.build_revision,
             "steps": self.setup,
         }
+        checkpoint = "checkpointRevision" in args
+        key = "checkpointRevision" if checkpoint else "presetRevision"
+        if checkpoint:
+            if self.config.module:
+                return failure(
+                    "unsupported", "Native module state cannot be checkpointed"
+                )
+            captured = self.exchange("checkpoint")
+            if not captured["ok"]:
+                return captured
+            recipe.update(captured["result"], scriptRevision=self.script_revision)
         try:
-            validate_preset(recipe, self.project["project"])
+            validate_preset(recipe, self.project["project"], checkpoint)
         except Invalid as exc:
             return failure("invalid_argument", str(exc))
         payload = encode(recipe)
-        if len(payload) > 256 * 1024:
-            return failure("limit", "Preset exceeds 256 KiB")
+        if len(payload) > (3 * 1024 * 1024 if checkpoint else 256 * 1024):
+            return failure("limit", "Save exceeds capacity")
         chunks = [payload[i : i + 4096] for i in range(0, len(payload), 4096)]
         mode = "preview" if args.get("dryRun") else "apply"
-        name = "player_preset_save"
+        name = "player_checkpoint_save" if checkpoint else "player_preset_save"
         lines = [
             str(commands.root),
             mode,
@@ -1198,13 +1322,16 @@ class ControlledPlayer:
             self.project["scene"],
             self.revision,
             self.build_revision,
-            args["presetRevision"],
+            args[key],
+            *([self.script_revision] if checkpoint else []),
             str(len(chunks)),
             *chunks,
         ]
         result = commands.invoke(name, mode, name, ("\n".join(lines) + "\n").encode())
         if result["ok"]:
             result["result"]["calls"] = len(self.setup)
+            if checkpoint:
+                result["result"]["tick"] = recipe["tick"]
         return result
 
     def call(self, commands, name, args):
@@ -1238,22 +1365,37 @@ class ControlledPlayer:
                         commands.root / args["project"] / checked["result"]["package"]
                     )
                 recipe = None
-                if "presetRevision" in args:
+                checkpoint = "checkpointRevision" in args
+                key = "checkpointRevision" if checkpoint else "presetRevision"
+                if checkpoint and "presetRevision" in args:
+                    return failure(
+                        "invalid_argument", "Choose a preset or a checkpoint"
+                    )
+                if checkpoint and self.config.module:
+                    return failure(
+                        "unsupported", "Native module state cannot be restored"
+                    )
+                if key in args:
                     if not self.project:
                         return failure(
-                            "unsupported", "Presets require a CLI project build"
+                            "unsupported", "Saved sessions require a CLI project build"
                         )
-                    source = commands.call("preset_inspect", self.project)
+                    source = commands.call(
+                        "checkpoint_inspect" if checkpoint else "preset_inspect",
+                        self.project,
+                        include_state=checkpoint,
+                    )
                     if not source["ok"]:
                         return source
                     recipe = source["result"]
                     if (
                         not recipe["exists"]
-                        or recipe["presetRevision"] != args["presetRevision"]
+                        or recipe[key] != args[key]
                         or recipe["buildRevision"] != self.build_revision
                         or recipe["sceneRevision"] != self.revision
                     ):
-                        return failure("conflict", "Preset or scene build changed")
+                        return failure("conflict", "Save or scene build changed")
+                self.script_revision = "0"
                 self.setup = []
                 self.setup_bytes = 0
                 self.launch(package, args.get("backend", "automatic"))
@@ -1270,6 +1412,9 @@ class ControlledPlayer:
                 if self.project and reply["ok"]:
                     reply = self.load_program(commands, True) or reply
                 if recipe and reply["ok"]:
+                    if checkpoint and self.script_revision != recipe["scriptRevision"]:
+                        self.finish()
+                        return failure("conflict", "Movement script changed")
                     for i, step in enumerate(recipe["steps"], 1):
                         applied = self.call(commands, step["name"], step["arguments"])
                         if not applied["ok"]:
@@ -1278,7 +1423,22 @@ class ControlledPlayer:
                                 applied["code"],
                                 f"Preset call {i} ({step['name']}) failed. Player stopped.",
                             )
-                    reply["result"]["presetRevision"] = recipe["presetRevision"]
+                    if checkpoint:
+                        state = recipe["state"]
+                        restored = self.exchange(
+                            f"restore {len(state)}\n" + state.encode("ascii").hex()
+                        )
+                        if (
+                            not restored["ok"]
+                            or restored["result"]["tick"] != recipe["tick"]
+                        ):
+                            self.finish()
+                            return failure(
+                                "invalid_checkpoint", "Player rejected saved state"
+                            )
+                        reply["result"].update(restored["result"])
+                        reply["result"]["scriptRevision"] = self.script_revision
+                    reply["result"][key] = recipe[key]
                 if not reply["ok"]:
                     self.finish()
                 return reply
@@ -1293,7 +1453,7 @@ class ControlledPlayer:
                         "player_failed", "Player drain failed. Inspect player_errors."
                     )
                 return {"ok": True, "result": {"stopped": True}}
-            if name == "player_preset_save":
+            if name in ("player_preset_save", "player_checkpoint_save"):
                 return self.save_preset(commands, args)
             if name in TOOLS:
                 if name == "player_scenes":
@@ -1622,7 +1782,11 @@ class Commands:
             if name in CONTROL and (
                 not self.control
                 or (name == "ui_label" and not self.player.font)
-                or (name == "player_preset_save" and self.player.package)
+                or (
+                    name in ("player_preset_save", "player_checkpoint_save")
+                    and self.player.package
+                )
+                or (name == "player_checkpoint_save" and self.player.module)
                 or (
                     name in ("player_scene_load", "player_scene_unload")
                     and not self.player.game
@@ -1649,7 +1813,7 @@ class Commands:
                     },
                 }
 
-    def call(self, name, args):
+    def call(self, name, args, *, include_state=False):
         if not isinstance(name, str) or name not in COMMANDS:
             return failure("unknown_command", "Unknown command")
         _, schema, verb, action = COMMANDS[name]
@@ -1699,9 +1863,11 @@ class Commands:
             payload = ("\n".join(map(str, lines)) + "\n").encode()
         except (ValueError, OverflowError) as exc:
             return failure("invalid_argument", str(exc))
-        return self.invoke(name, mode, verb, payload, args.get("project"))
+        return self.invoke(
+            name, mode, verb, payload, args.get("project"), include_state=include_state
+        )
 
-    def invoke(self, name, mode, verb, payload, project=None):
+    def invoke(self, name, mode, verb, payload, project=None, *, include_state=False):
         try:
             proc = subprocess.run(
                 [str(self.host)],
@@ -1722,14 +1888,22 @@ class Commands:
                 )
             ):
                 raise Invalid("Invalid native response")
-            if verb == "preset_inspect" and report["ok"] and report["result"]["exists"]:
+            if (
+                verb in ("preset_inspect", "checkpoint_inspect")
+                and report["ok"]
+                and report["result"]["exists"]
+            ):
                 frame = report["result"]
                 try:
                     recipe = parse(frame.pop("payload"))
-                    validate_preset(recipe, project)
+                    checkpoint = verb == "checkpoint_inspect"
+                    validate_preset(recipe, project, checkpoint)
                 except (ValueError, OverflowError, RecursionError):
                     return failure(
-                        "invalid_preset", "Invalid or unsupported setup data"
+                        "invalid_checkpoint"
+                        if verb == "checkpoint_inspect"
+                        else "invalid_preset",
+                        "Invalid or unsupported setup data",
                     )
                 frame.update(
                     {
@@ -1738,6 +1912,12 @@ class Commands:
                         "steps": recipe["steps"],
                     }
                 )
+                if checkpoint:
+                    frame.update(
+                        tick=recipe["tick"], scriptRevision=recipe["scriptRevision"]
+                    )
+                    if include_state:
+                        frame["state"] = recipe["state"]
             if verb == "capture_screenshot" and report["ok"]:
                 frame = report["result"]
                 frame["pngBase64"] = png(frame.pop("rgb"))

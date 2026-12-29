@@ -148,6 +148,9 @@ class PlayerTools {
     out << R"(,"request":")" << request << '"';
     return true;
   }
+
+public:
+  std::span<const runtime::StaticRenderItem> staticItems;
   // A media frame must be consumed even when a running player rejects the request.
   static bool Payload(std::istream &in, std::vector<std::byte> &bytes) {
     std::size_t count{};
@@ -169,7 +172,6 @@ class PlayerTools {
     return true;
   }
 
-public:
   Simulation simulation;
   Visuals visuals;
   bool Handle(std::istream &in, bool blob, bool running, PlayerGameplay &gameplay,
@@ -205,7 +207,13 @@ public:
     else if (op == "physics3d_raycast")
       code = "unsupported";
 #endif
-    else if (op.starts_with("physics3d_") || op.starts_with("animation_"))
+    else if (op == "animation_skin" || op == "animation_skin_status" || op == "animation_unskin") {
+      if (session && op == "animation_skin") {
+        auto items = runtime::CaptureGameSceneRenderItems(session->View());
+        ok = items && simulation.SkinCommand(op, in, out, gameplay.world.InternalWorld(), *items);
+      } else
+        ok = simulation.SkinCommand(op, in, out, gameplay.world.InternalWorld(), staticItems);
+    } else if (op.starts_with("physics3d_") || op.starts_with("animation_"))
       ok = simulation.Command(op, in, out, gameplay.world.InternalWorld());
     else
       ok = visuals.Command(op, in, out, gameplay.world, surface, std::move(bytes));

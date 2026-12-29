@@ -246,10 +246,22 @@ an ID to inspect its parent, position, renderer, camera and light. Use
 - **Physics** supports 128 root-entity colliders. Use `physics3d_body` for an
   axis-aligned box or `physics3d_sphere` for a sphere. Dimensions use world
   units. Dynamic bodies integrate signed Y gravity and velocity at 60 Hz.
-  They first separate from intersecting solids, then sweep each axis in stable
-  entity order. A blocked velocity component becomes zero. This solver has no
-  angular dynamics, impulse transfer or joints. `physics3d_velocity` sets
-  dynamic velocity and `physics3d_status` reads shape, velocity and flags.
+  Set linear velocity with `physics3d_velocity`. Use `physics3d_angular` for
+  mass (0.001–1,000,000), world angular momentum, continuous torque and
+  exponential damping (0–1,000 per second). Default mass is one. An off-center
+  `physics3d_impulse` changes both linear and angular motion. Its offset is a
+  world vector from the center. `physics3d_status` reports angular velocity
+  in radians per second from solid sphere or box inertia.
+  Up to 128 `physics3d_joint` constraints connect distinct non-trigger bodies,
+  at least one dynamic. Anchors use unscaled body-local offsets. Supply a
+  nonnegative target distance for `distance`, two nonzero local axes for
+  `hinge`, or only anchors for `ball`. The solver applies 12 sequential impulse
+  passes in joint ID order. `physics3d_joint_status` reports world anchors,
+  signed distance error and hinge axis cosine. Use `physics3d_joint_remove`
+  to detach. Removing or replacing a body detaches its joints.
+  Connected pairs skip collision response. Other solids separate and sweep
+  each axis in entity order, zeroing blocked velocity components. Boxes stay
+  axis-aligned even as entities rotate. Contacts do not transfer spin.
   Both volume queries include triggers. Raycasts compare the nearest solid
   box and sphere when `player_scenes.raycast3d` is true.
 - **Animation** uses the Runtime Skeleton and AnimationGraph when
@@ -265,8 +277,17 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   in a clip fall back to the bind pose. Unanimated channels keep live values.
   `player_status` reports position, rotation and scale. Play directly or set
   one timed transition per source clip. The graph holds up to 64 clips.
-  Controlled physics and bone bindings are exclusive. The animation target
-  is the entity hierarchy. Vertex skinning is outside the tool.
+  Controlled physics and bone bindings are exclusive.
+  Use `animation_skin` before playback. Its first call per mesh entity
+  captures inverse bind matrices from live world transforms. Each call assigns
+  one to four distinct positive joint weights to a contiguous zero-based vertex
+  range. Weights are normalized. Later assignments replace overlapping ranges.
+  Unassigned vertices retain their original data. The CPU blends positions,
+  inverse-transpose normals and tangents before LOD selection, drawing and
+  snapshots. Bound instances get separate geometry within the native draw
+  limits. `animation_skin_status` samples a mesh-local vertex and its weights.
+  Use `animation_unskin` to release a binding. Replacing the skeleton clears all
+  bindings. Mesh and joint transforms must remain invertible.
 - **Materials and rendering** use the current StaticView slot numbers. Slot 0
   is the neutral material. Overrides follow the slot across scene changes until
   reset. Bind up to eight imported TGA base-color textures with `material_texture`
@@ -302,13 +323,17 @@ an ID to inspect its parent, position, renderer, camera and light. Use
 
 A session using a CLI-built static project can save one preset per scene.
 Launch with `--write` to save. Replace the example IDs and revision below.
-Use separate entities for the sphere and the animated bone. The label example
-uses a font covering Traditional Chinese.
+Here entity 3 is the sphere, 4 is its own skeleton root, 6 is a static anchor
+and 7 is a mesh with at least three vertices. The label example uses a font
+covering Traditional Chinese.
 
 ```jsonl
 {"name":"player_start","arguments":{"project":"Game","scene":"Main"}}
 {"name":"physics3d_sphere","arguments":{"id":"3","motion":"dynamic","radius":0.4,"velocity":[0,0,0],"gravity":-9.81,"trigger":false}}
+{"name":"physics3d_body","arguments":{"id":"6","motion":"static","halfExtent":[0.2,0.2,0.2],"velocity":[0,0,0],"gravity":0,"trigger":false}}
+{"name":"physics3d_joint","arguments":{"id":"1","kind":"hinge","a":"6","b":"3","anchorA":[0,0,0],"anchorB":[0,1,0],"axisA":[0,0,1],"axisB":[0,0,1]}}
 {"name":"animation_skeleton","arguments":{"bones":["4"]}}
+{"name":"animation_skin","arguments":{"id":"7","first":0,"count":3,"influences":[{"joint":0,"weight":1}]}}
 {"name":"animation_clip","arguments":{"clip":"1","duration":1,"loop":true,"tracks":[{"joint":0,"keys":[[0,0,0,0]],"rotations":[[0,0,0,0,1],[1,0,1,0,0]],"scales":[[0,1,1,1],[1,2,2,2]]}]}}
 {"name":"animation_play","arguments":{"clip":"1","blend":0}}
 {"name":"ui_label","arguments":{"id":"5","rect":[20,20,180,60],"button":true,"fontSize":24,"script":"Hani","language":"zh-TW","rtl":false,"text":"開始遊戲"}}
@@ -332,6 +357,41 @@ rendering, mixer gains and sources. It excludes simulation time, input events,
 button counters, playing voices, module loading and file writes. Media must
 belong to this project and resolves by UUID to its current imported content.
 The launcher must supply the font again for Unicode labels.
+
+### Saving simulation progress
+
+For a paused single-scene CLI build without a native gameplay module, save one
+checkpoint per scene. Use `--write` to save or preview. Replace the example
+revision below with the exact token returned by save or inspect.
+
+```jsonl
+{"name":"player_start","arguments":{"project":"Game","scene":"Main"}}
+{"name":"physics3d_sphere","arguments":{"id":"3","motion":"dynamic","radius":0.5,"velocity":[0,0,0],"gravity":0,"trigger":false}}
+{"name":"physics3d_angular","arguments":{"id":"3","mass":2,"momentum":[0,0,1],"torque":[0,0,0],"damping":0.1}}
+{"name":"player_step","arguments":{"frames":60}}
+{"name":"player_checkpoint_save","arguments":{"checkpointRevision":"0"}}
+{"name":"player_stop"}
+{"name":"checkpoint_inspect","arguments":{"project":"Game","scene":"Main"}}
+{"name":"player_start","arguments":{"project":"Game","scene":"Main","checkpointRevision":"123"}}
+```
+
+The host checks scene, build, movement script and destination revisions.
+Use `"0"` for creation and the last checkpoint revision for replacement.
+A preview with `dryRun` leaves the previous file intact. The read-only command
+`checkpoint inspect Game Main` shows the saved tick, revisions and setup.
+The file at `.nexora/cli-Main.nxcheckpoint` is independent of presets and undo.
+
+Start with exactly one saved revision or neither. A checkpoint recreates
+the bounded setup described above (zero calls allowed), then restores local
+poses, velocities, angular momenta, animation clocks and bind poses, skin
+matrices, held and queued inputs, pointer and click counters. One-shot
+impulses are already reflected in body state. The new Player stays paused at
+the saved tick without simulating intervening frames. A stale revision or
+invalid restore aborts startup. State is limited to 2 MiB within a 3 MiB
+envelope. The same Player features and media requirements apply as for presets.
+Audio playback cursors, live voices, GPU resources, presentation counters and
+external module state are outside this format. Fixed packages and multi-scene
+sessions cannot save or restore checkpoints.
 
 ## Player screenshots and GPU profiling
 
@@ -429,8 +489,9 @@ or transport errors because publication may already have succeeded.
 | Gameplay | create, inspect, update, bind, reload, reload_module |
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
-| Physics3D | body, sphere, velocity, status, remove, raycast, overlap, overlap_sphere |
-| Animation | skeleton, clip, play, transition, pause, status |
+| Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
+| Physics3D | body, sphere, velocity, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
+| Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |
 | Material overrides | list, set, texture, reset |
 | Render | camera, light, settings, shadow |
 | UI | canvas, button, text, label, status, remove |
@@ -499,6 +560,7 @@ The registered `cli.commands_and_mcp` integration test exercises the real host a
 both transports. The Linux native static and game Player tests cover Vulkan
 readback, CLI profiling and MCP PNG content. The optional `cli.controlled_player`
 case includes Vulkan/Xvfb fixtures for scene transitions, live physics, clip
-transitions, mixer availability, material uploads, UI input and HDR snapshots.
+transitions, mixer availability, material uploads, UI input, HDR snapshots,
+angular impulses, joint constraints, vertex deformation and checkpoint continuity.
 Execution and platform acceptance
 are pending.

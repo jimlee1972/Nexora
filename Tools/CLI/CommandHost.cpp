@@ -1392,20 +1392,25 @@ std::string Execute() {
     state.Open(relative);
     Check(Read(source) == before, "conflict", "Scene changed during open");
   }
-  if (op == "preset_inspect" || op == "player_preset_save") {
-    constexpr std::string_view magic = "NEXORA_PLAYER_PRESET 1\n";
-    const auto preset = path / ".nexora" / ("cli-" + scene + ".nxpreset");
+  const bool checkpoint = op == "checkpoint_inspect" || op == "player_checkpoint_save";
+  if (checkpoint || op == "preset_inspect" || op == "player_preset_save") {
+    const auto limit = checkpoint ? (3u << 20) : (256u << 10);
+    const std::string key = checkpoint ? R"(,"checkpointRevision":)" : R"(,"presetRevision":)";
+    const std::string_view magic =
+        checkpoint ? "NEXORA_PLAYER_CHECKPOINT 1\n" : "NEXORA_PLAYER_PRESET 1\n";
+    const auto preset =
+        path / ".nexora" / ("cli-" + scene + (checkpoint ? ".nxcheckpoint" : ".nxpreset"));
     const bool exists = Plain(preset);
     std::string data;
     if (exists) {
-      data = Read(preset, (256u << 10) + 128);
-      Check(data.starts_with(magic), "conflict", "Preset destination is occupied");
+      data = Read(preset, limit + 128);
+      Check(data.starts_with(magic), "conflict", "Save destination is occupied");
     }
     auto token = exists ? Revision(data) : "0";
     auto result = R"({"revision":)" + Json(Revision(before));
-    if (op == "preset_inspect") {
+    if (op == "preset_inspect" || op == "checkpoint_inspect") {
       Check(mode == "read");
-      result += R"(,"presetRevision":)" + Json(token);
+      result += key + Json(token);
       if (!exists)
         return result + R"(,"exists":false})";
       return result + R"(,"exists":true,"payload":)" +
@@ -1415,22 +1420,28 @@ std::string Execute() {
 #if NEXORA_ASSET_PIPELINE_ENABLED
     auto revision = Field(), build = Field(), expected = Field();
     Check(!build.empty() && revision == Revision(before) && token == expected, "conflict",
-          "Scene or preset changed");
+          "Scene or save changed");
     Build(path, scene, before, {workspace.Project().id.high, workspace.Project().id.low}, state.doc,
           content, true, false, build);
+    auto script = path / ".nexora" / ("cli-" + scene + ".nxscript");
+    const auto scriptRevision = checkpoint ? Field() : std::string{};
+    auto sameScript = [&] {
+      return !checkpoint || scriptRevision == (Plain(script) ? Revision(Read(script, 8192)) : "0");
+    };
+    Check(sameScript(), "conflict", "Movement script changed");
     auto count = Number<unsigned>();
-    Check(count && count <= 64);
+    Check(count && count <= limit / 4096);
     std::string candidate(magic);
     for (unsigned i = 0; i < count; ++i)
       candidate += Field();
-    Check(candidate.size() > magic.size() && candidate.size() <= magic.size() + (256u << 10));
+    Check(candidate.size() > magic.size() && candidate.size() <= magic.size() + limit);
     if (write) {
-      Check(Read(source) == before &&
-                (exists ? Read(preset, (256u << 10) + 128) == data : !Plain(preset)),
-            "conflict", "Scene or preset changed before save");
+      Check(sameScript() && Read(source) == before &&
+                (exists ? Read(preset, limit + 128) == data : !Plain(preset)),
+            "conflict", "Scene or save changed before save");
       Publish(preset, candidate);
     }
-    return result + R"(,"presetRevision":)" + Json(Revision(candidate)) + "}";
+    return result + key + Json(Revision(candidate)) + "}";
 #else
     throw Failure{"unsupported", "Build with Asset Pipeline enabled"};
 #endif
