@@ -1921,17 +1921,13 @@ private:
     const auto copy = frame.copying && frame.copyQuery
                           ? read(frame.copyQuery, copyTimestampBits_, &copyStart)
                           : std::nullopt;
-    if (frame.timingSequence > timing.completedSubmission) {
-      detail::PublishGpuTiming(timing, timing.source, frame.timingSequence, graphics);
-      timing.computeSubmitted = frame.computing;
-      timing.computeMilliseconds = compute;
-      timing.skinDispatched = frame.skinDispatched;
-      timing.copySubmitted = frame.copying;
+    if (detail::CompleteGpuFrame(timing, frame.timingSequence, timing.source, graphics,
+                                 frame.skinDispatched, {frame.computing, compute},
+                                 {frame.copying, copy})) {
       if (frame.skinDispatched)
         timing.skinMilliseconds =
             frame.computing ? read(10, computeTimestampBits_) : read(2, timestampBits_);
       if (frame.copying) {
-        timing.copyMilliseconds = copy;
         // Graphics waits at ALL_COMMANDS for this submission's copy semaphore.
         timing.copyOverlapMilliseconds = 0.0;
       }
@@ -1953,7 +1949,6 @@ private:
         timing.copyOverlap = observe(copyClock_, copyWindow_, copyTimestampBits_, copyStart, copy);
     }
     frame.copyQuery = frame.copyQuery == 4 ? 6 : 4;
-    frame.timingSequence = 0;
   }
   void DestroySceneBindings(Frame &frame) {
     if (Scene(frame).toneDescriptor)
@@ -3314,7 +3309,9 @@ private:
   void DestroySwapchain(bool preserve_textures = false) {
     DestroyTwoDLinear();
     for (auto &frame : frames_) {
-      CollectGpuTiming(frame); // Caller already drained the device, including resize/teardown.
+      // A failed drain during device loss does not establish completion.
+      if (frame.timingSequence && vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
+        CollectGpuTiming(frame);
       if (frame.timestamps)
         vkDestroyQueryPool(device_, frame.timestamps, nullptr);
       DestroySceneFrame(frame);

@@ -1598,15 +1598,17 @@ private:
                            copyReadback_);
   }
   void CollectGpuTiming(UINT slot) noexcept {
-    if (!timingSequences_[slot])
+    if (!timingSequences_[slot] || !fence_ || !fenceValues_[slot])
+      return;
+    const auto completed = fence_->GetCompletedValue();
+    if (completed == UINT64_MAX || completed < fenceValues_[slot])
       return;
     struct Interval {
       std::optional<double> start, ms;
     };
     const auto read = [&](ID3D12Resource *buffer, UINT pair, UINT64 frequency,
                           ID3D12CommandQueue *clock = nullptr) -> Interval {
-      if (!buffer || !frequency || fence_->GetCompletedValue() == UINT64_MAX ||
-          !fenceValues_[slot] || fence_->GetCompletedValue() < fenceValues_[slot])
+      if (!buffer || !frequency)
         return {};
       const SIZE_T offset = 2 * pair * sizeof(std::uint64_t);
       const D3D12_RANGE range{offset, offset + 2 * sizeof(std::uint64_t)};
@@ -1637,26 +1639,20 @@ private:
                           ? read(copyReadback_.Get(), slot, copyFrequency_, copyQueue_.Get())
                           : Interval{};
     auto &timing = diagnostics_.gpuTiming;
-    if (timingSequences_[slot] > timing.completedSubmission) {
-      detail::PublishGpuTiming(timing, timing.source, timingSequences_[slot], graphics.ms);
-      timing.computeSubmitted = computeTimed_[slot];
-      timing.computeMilliseconds = compute.ms;
-      timing.skinDispatched = skinTimed_[slot];
-      timing.copySubmitted = copyTimed_[slot];
+    if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
+                                 skinTimed_[slot], {computeTimed_[slot], compute.ms},
+                                 {copyTimed_[slot], copy.ms})) {
       if (timing.skinDispatched)
         timing.skinMilliseconds =
             (computeTimed_[slot] ? read(computeReadback_.Get(), frames_ + slot, computeFrequency_)
                                  : read(gpuReadback_.Get(), frames_ + slot, timestampFrequency_))
                 .ms;
-      if (timing.copySubmitted) {
-        timing.copyMilliseconds = copy.ms;
+      if (timing.copySubmitted)
         timing.copyOverlapMilliseconds = 0.0;
-      }
     }
     timing.computeOverlap =
         computeWindow_.Observe(graphics.start, graphics.ms, compute.start, compute.ms);
     timing.copyOverlap = copyWindow_.Observe(graphics.start, graphics.ms, copy.start, copy.ms);
-    timingSequences_[slot] = 0;
   }
   struct TextureHeap {
     detail::SurfaceMemory::Lease charge;

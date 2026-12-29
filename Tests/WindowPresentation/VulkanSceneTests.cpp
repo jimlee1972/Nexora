@@ -230,6 +230,7 @@ int main(int argc, char **argv) {
             "draw without acquire accepted");
     unsigned width = 640, height = 480;
     bool previousSkin{};
+    unsigned skinnedFrames{};
     for (unsigned frame = 0; frame < 12; ++frame) {
       if (frame == 4 || frame == 8) {
         width = frame == 4 ? 480 : 640;
@@ -244,7 +245,10 @@ int main(int argc, char **argv) {
       Require(surface->Acquire() == SurfaceStatus::Ready, "scene acquire failed");
       if (frame == 4 || frame == 8) {
         const auto timing = surface->Diagnostics().gpuTiming;
-        Require(timing.completedSubmission == frame && timing.skinDispatched == previousSkin &&
+        Require(timing.completedSubmission == frame && timing.completedFrames.graphics == frame &&
+                    timing.completedFrames.skin == skinnedFrames &&
+                    timing.completedFrames.compute <= skinnedFrames &&
+                    timing.skinDispatched == previousSkin &&
                     (!timing.computeSubmitted || previousSkin) &&
                     (!timing.computeMilliseconds || timing.computeSubmitted),
                 "Vulkan resize lost or misattributed the last skin submission");
@@ -309,6 +313,7 @@ int main(int argc, char **argv) {
               "empty UI geometry accepted");
       Require(surface->Present() == SurfaceStatus::Ready, "scene present failed");
       previousSkin = !packet.skinPalette.empty();
+      skinnedFrames += previousSkin;
       const auto capture =
           argc == 2 && frame == 10 ? std::filesystem::path(argv[1]) : std::filesystem::path{};
       CheckPixels(display, native, width, height, translated, capture);
@@ -716,6 +721,7 @@ int main(int argc, char **argv) {
     Require(surface->DrainAndDestroy() == SurfaceStatus::Ready, "scene teardown failed");
     Require(
         surface->Diagnostics().gpuTiming.completedSubmission == 28 &&
+            surface->Diagnostics().gpuTiming.completedFrames.graphics == 28 &&
             (!surface->Diagnostics().gpuTiming.milliseconds ||
              std::isfinite(*surface->Diagnostics().gpuTiming.milliseconds)),
         "drain did not collect latest completed submission or abandoned recording changed timing");

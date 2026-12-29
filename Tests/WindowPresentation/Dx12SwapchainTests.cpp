@@ -117,8 +117,12 @@ void Run(PresentMode mode, std::uint8_t slots) {
       auto pixels = surface.PresentRgba8();
       Require(pixels.size() == 320 * 240 * 4, "DX12 skin readback failed");
       const auto timing = surface.Diagnostics().gpuTiming;
-      Require(timing.completedSubmission == frame + 1 && timing.skinDispatched == skin &&
-                  timing.computeSubmitted == skin && (skin || !timing.computeMilliseconds),
+      Require(timing.completedSubmission == frame + 1 &&
+                  timing.completedFrames.graphics == frame + 1 &&
+                  timing.completedFrames.compute == (std::min)(frame, 5u) &&
+                  timing.completedFrames.skin == timing.completedFrames.compute &&
+                  timing.skinDispatched == skin && timing.computeSubmitted == skin &&
+                  (skin || !timing.computeMilliseconds),
               "DX12 skin queue submission flags did not follow the captured frame");
       if (timing.computeOverlap)
         Require(timing.computeOverlap->overlapMilliseconds == 0,

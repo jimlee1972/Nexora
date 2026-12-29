@@ -1072,6 +1072,12 @@ int main(int argc, char **argv) {
         !require(surface->DrainAndDestroy(), SurfaceStatus::Ready) ||
         !require(surface->DrainAndDestroy(), SurfaceStatus::Ready))
       return fail(__LINE__);
+    const auto drained = surface->Diagnostics();
+    if (!drained.lastSubmission ||
+        drained.gpuTiming.completedFrames.graphics != drained.lastSubmission ||
+        drained.gpuTiming.completedFrames.skin != 3 ||
+        drained.gpuTiming.completedFrames.compute > drained.gpuTiming.completedFrames.skin)
+      return fail(__LINE__);
     // An abandoned recording must be dropped safely, without submitting it at destruction.
     if (surface->Diagnostics().sceneGeometryUploadCache.retainedCpuBytes != 0)
       return fail(__LINE__);

@@ -201,7 +201,15 @@ class ControlledPlayer(unittest.TestCase):
         self.assertTrue(base64.b64decode(image["pngBase64"]).startswith(b"\x89PNG"))
         live = call("player_profile")["gpu"]
         self.assertEqual(live["backend"], "vulkan")
+        self.assertEqual(image["gpu"]["last_submission"], live["last_submission"])
         for gpu in (image["gpu"], live):
+            counts = gpu["completed_frames"]
+            self.assertEqual(
+                counts["graphics"], len(gpu["samples"]) + counts["outside_samples"]
+            )
+            self.assertGreater(counts["graphics"], 0)
+            self.assertLessEqual(counts["graphics"], gpu["last_submission"])
+            self.assertGreaterEqual(counts["graphics_timed"], gpu["measured_samples"])
             current = gpu["allocations"]
             change = current["since_baseline"]
             self.assertEqual(change["checkpoint"], delta["checkpoint"])
@@ -1166,7 +1174,15 @@ class ControlledPlayer(unittest.TestCase):
             self.assertEqual(
                 call("animation_skin_status", id=actor, vertex=1)["position"], unbound
             )
-            self.assertIn("pngBase64", call("player_snapshot"))
+            skinned = call("player_snapshot")
+            self.assertIn("pngBase64", skinned)
+            report = skinned["gpu"]
+            counts = report["completed_frames"]
+            self.assertLessEqual(counts["compute"], counts["skin"])
+            if report["samples"][-1]["skin_dispatched"]:
+                self.assertGreater(counts["skin"], 0)
+            if report["samples"][-1]["compute_submitted"]:
+                self.assertGreater(counts["compute"], 0)
             call("animation_pause", paused=True)
             pose = call("player_status", id=light)
             self.assertAlmostEqual(

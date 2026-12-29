@@ -205,6 +205,34 @@ void Run() {
   Require(ordered && ordered->graphicsMilliseconds == 16 && ordered->copyMilliseconds == 3 &&
               ordered->overlapMilliseconds == 1,
           "same-frame consumption was counted as independent transfer");
+  // The oldest slot can be collected during drain after a newer readback.
+  // Count even unmeasured submissions, exactly once per completed slot.
+  SurfaceGpuTiming counted;
+  std::uint64_t newestSlot = 3, olderSlot = 1, middleSlot = 2;
+  Require(detail::CompleteGpuFrame(counted, newestSlot, GpuTimingSource::VulkanTimestamps, 1.5,
+                                   true, {true, 0.0}, {true, {}}) &&
+              !detail::CompleteGpuFrame(counted, newestSlot, GpuTimingSource::VulkanTimestamps, 1.5,
+                                        true, {true, 0.0}, {true, {}}) &&
+              !detail::CompleteGpuFrame(counted, olderSlot, GpuTimingSource::Unavailable, {}, false,
+                                        {}, {true, 0.2}) &&
+              !detail::CompleteGpuFrame(counted, middleSlot, GpuTimingSource::VulkanTimestamps, nan,
+                                        true, {true, {}}, {}),
+          "completion order or slot consumption");
+  const auto counts = counted.completedFrames;
+  Require(!newestSlot && !olderSlot && !middleSlot && counted.completedSubmission == 3 &&
+              counted.milliseconds == 1.5 && counted.computeMilliseconds == 0.0 &&
+              counted.copySubmitted && !counted.copyMilliseconds && counts.graphics == 3 &&
+              counts.graphicsTimed == 1 && counts.compute == 2 && counts.computeTimed == 1 &&
+              counts.copy == 2 && counts.copyTimed == 1 && counts.skin == 2,
+          "lost or double counted GPU frame completions");
+  std::uint64_t inlineSlot = 4;
+  Require(detail::CompleteGpuFrame(counted, inlineSlot, GpuTimingSource::VulkanTimestamps, 0, true,
+                                   {}, {}) &&
+              !counted.computeSubmitted && !counted.copySubmitted &&
+              counted.completedFrames.graphics == 4 && counted.completedFrames.graphicsTimed == 2 &&
+              counted.completedFrames.skin == 3 && counted.completedFrames.compute == 2 &&
+              counted.completedFrames.copy == 2,
+          "inline skin replaced cumulative queue counters");
   SurfaceGpuTiming timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 1.25);
   timing.copySubmitted = true;

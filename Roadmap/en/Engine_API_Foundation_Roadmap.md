@@ -51,7 +51,9 @@ Player exposes cross-frame graphics and transfer overlap separately from
 same-frame intervals. Independent copy timing also works without skinning.
 Both windows include lane coverage and parallel share over the full GPU
 span. The standalone hardware queue fixture checks submission order,
-readback and timing consistency. Native acceptance is pending.
+readback and timing consistency. Player, CLI and MCP report completed and
+timed frames per queue, including frames collected between polls.
+Native acceptance is pending.
 Residency maintenance
 includes idle textures and buffers. Automatic maintenance can merge partly
 occupied pages with contiguous gaps on the same heap and memory class.

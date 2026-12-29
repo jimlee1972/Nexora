@@ -159,6 +159,13 @@ struct SurfaceCopyOverlap final {
   double graphicsCoveragePercent{}, copyCoveragePercent{}, parallelPercent{};
 };
 
+// Completed frame slots on this device, including slots reclaimed between
+// diagnostics reads. Each lane counts a frame once even with multiple batches.
+struct SurfaceGpuFrameCounts final {
+  std::uint64_t graphics{}, compute{}, copy{}, skin{};
+  std::uint64_t graphicsTimed{}, computeTimed{}, copyTimed{};
+};
+
 // Latest completed native command-buffer interval, not CPU wall time or display latency.
 // Read on the existing render thread. A missing value explicitly denotes unavailable timing.
 struct SurfaceGpuTiming final {
@@ -172,6 +179,7 @@ struct SurfaceGpuTiming final {
   std::optional<double> computeMilliseconds{};
   std::optional<SurfaceComputeOverlap> computeOverlap{};
   std::optional<SurfaceCopyOverlap> copyOverlap{};
+  SurfaceGpuFrameCounts completedFrames{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

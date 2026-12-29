@@ -123,6 +123,42 @@ inline void PublishGpuTiming(SurfaceGpuTiming &timing, GpuTimingSource source,
   if (source == GpuTimingSource::Unavailable ||
       (milliseconds && (!std::isfinite(*milliseconds) || *milliseconds < 0)))
     milliseconds.reset();
+  const auto counts = timing.completedFrames;
   timing = {source, sequence, milliseconds};
+  timing.completedFrames = counts;
+}
+struct AuxiliaryTiming {
+  bool submitted{};
+  std::optional<double> milliseconds;
+};
+// Consume one completed frame slot, including completions observed out of
+// submission order. Only the newest observation replaces the sample.
+inline bool CompleteGpuFrame(SurfaceGpuTiming &timing, std::uint64_t &slot, GpuTimingSource source,
+                             std::optional<double> graphics, bool skin, AuxiliaryTiming compute,
+                             AuxiliaryTiming copy) noexcept {
+  if (!slot)
+    return false;
+  const auto sequence = slot;
+  slot = 0;
+  const auto valid = [](std::optional<double> ms) { return ms && std::isfinite(*ms) && *ms >= 0; };
+  auto &counts = timing.completedFrames;
+  ++counts.graphics;
+  counts.graphicsTimed += source != GpuTimingSource::Unavailable && valid(graphics);
+  counts.skin += skin;
+  counts.compute += compute.submitted;
+  counts.copy += copy.submitted;
+  counts.computeTimed += compute.submitted && valid(compute.milliseconds);
+  counts.copyTimed += copy.submitted && valid(copy.milliseconds);
+  if (sequence <= timing.completedSubmission)
+    return false;
+  PublishGpuTiming(timing, source, sequence, graphics);
+  timing.skinDispatched = skin;
+  timing.computeSubmitted = compute.submitted;
+  timing.copySubmitted = copy.submitted;
+  if (compute.submitted && valid(compute.milliseconds))
+    timing.computeMilliseconds = compute.milliseconds;
+  if (copy.submitted && valid(copy.milliseconds))
+    timing.copyMilliseconds = copy.milliseconds;
+  return true;
 }
 } // namespace Nexora::Presentation::detail

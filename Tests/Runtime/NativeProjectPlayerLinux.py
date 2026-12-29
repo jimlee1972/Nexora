@@ -261,6 +261,10 @@ def inspect_player(player, package, environment, game=False):
         and gpu["sparse_atlas"]["enabled"] is True
         and gpu["sparse_atlas"]["backing_bytes"] <= gpu["resource_bytes"]
         and gpu["sparse_atlas"]["source_minus_backing_bytes"] >= 0
+        and gpu["completed_frames"]["graphics"] == gpu["last_submission"]
+        and gpu["completed_frames"]["outside_samples"] == gpu["last_submission"] - len(gpu["samples"])
+        and gpu["completed_frames"]["compute"] >= gpu["independent_compute_submissions"]
+        and gpu["completed_frames"]["copy"] >= gpu["independent_copy_submissions"]
         and gpu["independent_compute_submissions"] == sum(s["compute_submitted"] for s in gpu["samples"])
         and gpu["independent_copy_submissions"] == sum(s["copy_submitted"] for s in gpu["samples"])
         and gpu["sparse_atlas"]["graphics_queue_bytes"] + gpu["sparse_atlas"]["copy_queue_bytes"]

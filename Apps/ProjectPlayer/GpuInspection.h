@@ -228,6 +228,11 @@ public:
     const auto &name = observed.device.name;
     const std::string device(name.begin(), std::find(name.begin(), name.end(), '\0'));
     WriteString(out, device);
+    const auto &completed = drained.completedFrames;
+    out << R"(,"completed_frames":{"graphics":)" << completed.graphics << R"(,"graphics_timed":)"
+        << completed.graphicsTimed << R"(,"compute":)" << completed.compute
+        << R"(,"compute_timed":)" << completed.computeTimed << R"(,"copy":)" << completed.copy
+        << R"(,"copy_timed":)" << completed.copyTimed << R"(,"skin":)" << completed.skin << '}';
     const auto writeCoverage = [&](const auto &window) {
       out << R"(,"window_ms":)" << window.windowMilliseconds << R"(,"uncovered_ms":)"
           << window.uncoveredMilliseconds << R"(,"graphics_coverage_percent":)"

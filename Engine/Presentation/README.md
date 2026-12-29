@@ -1348,7 +1348,17 @@ existing defaults. `SurfaceDiagnostics::gpuTiming` copies a source enum, monoton
 completed submission ID and optional milliseconds on the existing render thread. It owns no native
 handle and remains readable after drain. Values measure native command-buffer intervals, not CPU
 wall time, display latency, per-pass cost or GPU utilization. `softwareRasterizer` identifies a
-software device; software timestamps do not establish physical GPU performance.
+software device. Software timestamps do not establish physical GPU performance.
+
+With timing enabled, `SurfaceGpuTiming::completedFrames` counts reclaimed
+graphics frames and frames that carried skin work, independent compute or
+independent copy on this device. A frame can contribute to several counters.
+Each lane counts the frame once, even with several Metal copy batches.
+A timed frame has a valid duration for that lane, including a measured zero.
+Collecting an older slot increments totals without replacing the latest sample.
+A repeat collection of the same slot has no effect. Counters survive swapchain
+resize and drain. A new device starts at zero. Rebuild C++ consumers for the
+appended diagnostics. Native completion and clock validation remain pending.
 
 Vulkan allocates an optional query pool with eight timestamps (twelve with independent compute) per fence-owned frame slot. It records TOP /
 BOTTOM_OF_PIPE around the native buffer, checks the selected queue's valid counter bits and native

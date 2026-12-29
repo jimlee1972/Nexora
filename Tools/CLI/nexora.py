@@ -1458,6 +1458,46 @@ def summarize_gpu(gpu):
                 and shared <= min(transfer, duration) + 1e-9,
                 "Invalid same-frame GPU copy overlap",
             )
+    if "completed_frames" in gpu:
+        counts = gpu["completed_frames"]
+        observed = {
+            "graphics": len(gpu["samples"]),
+            "compute": gpu["independent_compute_submissions"],
+            "copy": gpu["independent_copy_submissions"],
+        }
+        timed = {
+            "graphics": len(times),
+            "compute": len(intervals["compute_ms"]),
+            "copy": len(intervals["copy_ms"]),
+        }
+        require(
+            isinstance(counts, dict)
+            and all(
+                type(counts.get(key)) is int and 0 <= counts[key] < 1 << 64
+                for key in (*observed, *(lane + "_timed" for lane in timed), "skin")
+            )
+            and type(gpu.get("last_submission")) is int
+            and counts["graphics"] <= gpu["last_submission"] < 1 << 64,
+            "Invalid GPU completion counters",
+        )
+        # An out-of-order completion may never appear in the Player sample
+        # list. Every extra timed frame still needs a matching submission.
+        outside = counts["graphics"] - observed["graphics"]
+        for lane, sampled in observed.items():
+            missing = counts[lane] - sampled
+            measured = counts[lane + "_timed"] - timed[lane]
+            require(
+                0 <= measured <= missing <= outside,
+                f"Inconsistent GPU {lane} completion counters",
+            )
+        require(
+            all(type(row.get("skin_dispatched")) is bool for row in gpu["samples"])
+            and 0
+            <= counts["skin"] - sum(row["skin_dispatched"] for row in gpu["samples"])
+            <= outside,
+            "Inconsistent GPU skin completion counter",
+        )
+        counts["outside_samples"] = outside
     times.sort()
     gpu["intervals"] = {
         key: {

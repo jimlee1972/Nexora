@@ -747,6 +747,17 @@ counts observed samples with `compute_submitted`. The first skin dispatch is
 already part of the compute batch or, for inline dispatch, the graphics interval.
 `copy_submitted` and `copy_overlap_ms` refer to same-frame uploads.
 
+`gpu.completed_frames` counts all collected frames on the current device,
+including completions between Player polls. `graphics` is the total. `skin`
+counts frames with a skin dispatch on either queue. `compute` and `copy`
+count frames that used each independent queue. Several batches on the
+same queue within a frame contribute one. `graphics_timed`, `compute_timed`
+and `copy_timed` count frames with a measured duration on that lane.
+For example, `compute` of 12 and `compute_timed` of 9 means that three
+frames used independent compute without a duration. `outside_samples`
+counts completed frames missing from the retained sample list. Older
+Players omit this object. Means and percentiles still use retained samples.
+
 `gpu.compute_overlap` merges the most recent 32 comparable completed graphics
 and compute intervals on the device generation, including those between polls.
 It reports each lane's sample count and covered milliseconds. Divide

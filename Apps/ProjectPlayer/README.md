@@ -183,7 +183,12 @@ The `gpu` object identifies the selected backend, device and timing source.
 The render thread samples the latest completed command-buffer interval before
 presentation and after drain. Submission numbers are deduplicated within the
 latest device generation. Completions can be skipped when several finish
-between observations. A missing measurement is null. These intervals cover
+between observations. `completed_frames` counts every reclaimed graphics slot
+in the current device generation, including those absent from the most recent
+600 observations. It also counts frames with skin dispatches, independent
+compute or independent copy and frames with valid durations on each queue.
+An in-flight frame enters these totals only at collection. A missing
+measurement is null. These intervals cover
 graphics submissions, including recovery work where observed. CPU work and
 display latency are excluded. `skin_ms` covers the first skin dispatch.
 `compute_submitted` distinguishes a separate batch from inline work.

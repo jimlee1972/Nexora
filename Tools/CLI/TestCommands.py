@@ -383,6 +383,59 @@ class Commands(unittest.TestCase):
             with self.assertRaises(ValueError):
                 summarize(dict(gpu, samples=[samples[1] | invalid]))
 
+    def test_completed_gpu_frames(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        samples = [
+            {"submission": 2, "milliseconds": 2, "skin_dispatched": False},
+            {
+                "submission": 4,
+                "milliseconds": None,
+                "skin_dispatched": True,
+                "compute_submitted": True,
+                "compute_ms": 0.5,
+                "copy_submitted": True,
+                "copy_ms": None,
+            },
+        ]
+        counts = {
+            "graphics": 3,
+            "graphics_timed": 2,
+            "compute": 2,
+            "compute_timed": 1,
+            "copy": 2,
+            "copy_timed": 1,
+            "skin": 2,
+        }
+        gpu = {"samples": samples, "last_submission": 5}
+        summarize(gpu)  # Legacy Player reports omit lifetime counts.
+        self.assertNotIn("completed_frames", gpu)
+        gpu["completed_frames"] = counts.copy()
+        summarize(gpu)
+        self.assertEqual(gpu["completed_frames"]["outside_samples"], 1)
+        self.assertEqual(gpu["independent_compute_submissions"], 1)
+        self.assertEqual(gpu["independent_copy_submissions"], 1)
+        for invalid in (
+            {"graphics": 1},
+            {"graphics": 6},
+            {"graphics_timed": 3},
+            {"compute_timed": 0},
+            {"compute": 0},
+            {"copy": 1},
+            {"copy_timed": 2},
+            {"skin": 0},
+            {"skin": 3},
+            {"compute": True},
+            {"graphics_timed": None},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, completed_frames=counts | invalid))
+        with self.assertRaises(ValueError):
+            summarize(dict(gpu, completed_frames=None))
+        with self.assertRaises(ValueError):
+            summarize(
+                dict(gpu, samples=[samples[0] | {"skin_dispatched": 0}, samples[1]])
+            )
+
     def test_independent_compute_intervals(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         samples = [

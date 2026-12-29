@@ -1185,7 +1185,7 @@ private:
     }];
   }
   void CollectGpuTiming(std::size_t slot) noexcept {
-    if (!timingSequences_[slot])
+    if (!timingSequences_[slot] || inflight_[slot].status != MTLCommandBufferStatusCompleted)
       return;
     std::optional<double> measured, graphicsStart, computeStart, computeMs;
     auto source = GpuTimingSource::Unavailable;
@@ -1232,11 +1232,9 @@ private:
         }
       }
     }
-    if (timingSequences_[slot] > timing.completedSubmission) {
-      detail::PublishGpuTiming(timing, source, timingSequences_[slot], measured);
-      timing.computeSubmitted = compute != nil;
-      timing.computeMilliseconds = computeMs;
-      timing.skinDispatched = skinTimed_[slot];
+    const auto copyMs = copyMetrics ? std::optional<double>{copyMetrics->total} : std::nullopt;
+    if (detail::CompleteGpuFrame(timing, timingSequences_[slot], source, measured, skinTimed_[slot],
+                                 {compute != nil, computeMs}, {copies.count != 0, copyMs})) {
       if (@available(macOS 11.0, *)) {
         auto &clock = skinQueries_[slot];
         if (timing.skinDispatched && clock.effectsQueries &&
@@ -1253,12 +1251,8 @@ private:
           }
         }
       }
-      timing.copySubmitted = copies.count != 0;
-      if (copyMetrics) {
-        timing.copyMilliseconds = copyMetrics->total;
-        if (measured)
-          timing.copyOverlapMilliseconds = copyMetrics->sameFrame;
-      }
+      if (copyMetrics && measured)
+        timing.copyOverlapMilliseconds = copyMetrics->sameFrame;
     }
     // Shared events may suspend graphics inside its command-buffer interval.
     // Omit uncertain prefixes in both rolling comparisons.
@@ -1279,7 +1273,6 @@ private:
     timing.copyOverlap = copyWindow_.Observe(graphicsStart, measured, {}, {});
     computeTimes_[slot] = nil;
     copies = {};
-    timingSequences_[slot] = 0;
   }
   bool CompleteSubmittedMeshes() {
     for (std::size_t slot = 0; slot < kFrames; ++slot) {
