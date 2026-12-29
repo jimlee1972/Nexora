@@ -331,6 +331,15 @@ The final report includes cumulative admitted `stream_upload_bytes`, peak logica
 `stream_peak_bytes`, presented `stream_warmup_frames` and `stream_evictions`. Measure physical
 VRAM and frame latency separately. Native acceptance of this feature is pending.
 
+[Sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases)
+are enabled on native surfaces. Warmup supplies hidden geometry only to plan
+the initial tile footprint. Subsequent frames can patch disjoint regions of
+a resident ID without another file read. `stream_upload_bytes` remains a
+logical admission counter. `sparse_uploaded_bytes` counts payload recorded
+for sparse transfers, including later tile updates. The report separates
+resident source and backing bytes, recycled tiles, in-place extensions,
+replacement heaps and dense fallbacks. Hardware verification is pending.
+
 ## Compressed Atlas companions
 
 Store optional Atlas companions in `Textures/` under the game project root. Use the Atlas

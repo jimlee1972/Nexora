@@ -395,6 +395,8 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
     auto &f = twoDLinearFrames_[frame_];
     if (!CreateTwoDLinearTargets(f))
       return SurfaceStatus::DeviceLost;
+    if (!PrepareSparseAtlases(data))
+      return SurfaceStatus::DeviceLost;
     for (const auto *packet : {&data.world, &data.overlay})
       for (const auto &upload : packet->textureUploads)
         if (!UploadUiTexture(upload))

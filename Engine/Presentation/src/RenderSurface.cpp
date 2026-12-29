@@ -222,7 +222,11 @@ SurfaceStatus RenderSurface::DrawSprites(const UiDrawData &sprites, const UiDraw
     return SurfaceStatus::SurfaceLost;
   auto prepared = PrepareSpriteDraws(sprites, overlay, state_->frame.width, state_->frame.height,
                                      instanceQuads, background);
-  return prepared ? RenderUi(prepared->View()) : SurfaceStatus::InvalidDescriptor;
+  if (!prepared)
+    return SurfaceStatus::InvalidDescriptor;
+  auto view = prepared->View();
+  view.atlasPrefetch = sprites.atlasPrefetch;
+  return RenderUi(view);
 }
 
 bool RenderSurface::SupportsTwoDLinear() const noexcept {

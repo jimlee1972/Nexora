@@ -1,5 +1,7 @@
 # Nexora 2D Engine Roadmap
 
+The [Player Atlas cache](../../Apps/TwoDPlayer/README.md#indexed-streaming) can prefetch hidden Sprite regions during warmup, recycle sparse tiles as the camera moves and fall back to full uploads. Logical and physical counts are reported separately. Native pixels and pressure tests are pending.
+
 ### Indexed streaming pending native acceptance
 
 Optional [Player streaming](../../Apps/TwoDPlayer/README.md#indexed-streaming) adds automatic

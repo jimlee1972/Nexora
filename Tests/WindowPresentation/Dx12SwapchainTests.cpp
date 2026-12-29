@@ -67,7 +67,7 @@ void Run(PresentMode mode, std::uint8_t slots) {
                        SurfaceBackend::Dx12,
                        true,
                        false,
-                       {256ULL << 20}},
+                       {.budgetBytes = 256ULL << 20, .sparseAtlases = true}},
                       *windows);
   const auto memory = surface.Diagnostics().gpuMemory;
   Require(memory.swapchainBytes && memory.reservedBytes <= memory.budgetBytes &&
@@ -131,6 +131,8 @@ void Run(PresentMode mode, std::uint8_t slots) {
     }
     Require(test::TexturePagePixels(surface, 320, 240, true),
             "DX12 texture page migration or pixels failed");
+    Require(test::SparseAtlasPixels(surface, 320, 240, true),
+            "DX12 sparse atlas pixels or fallback failed");
   }
   for (unsigned i = 0; i < 48; ++i) {
     acquired();

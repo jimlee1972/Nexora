@@ -1,0 +1,262 @@
+// Included in VulkanSurface. Sparse binding may use a different family.
+// Only the graphics family accesses the exclusive image's contents.
+detail::SparseAtlasCache sparseAtlases_;
+VkQueue sparseQueue_{};
+bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {
+  auto &frame = frames_[frame_];
+  return sparseAtlases_.Prepare(
+      draw, diagnostics_.acquiredFrames, uiTextures_,
+      [&](auto &atlas) { return CreateSparseAtlas(frame, atlas, draw); },
+      [&](auto &atlas) {
+        return CopySparseAtlas(frame, atlas, uiTextures_.at(atlas.source.textureId), {});
+      },
+      [&](auto source) { return UploadUiTexture(frame, source, false, 1, false, true); });
+}
+
+bool CreateSparseAtlas(Frame &frame, detail::SparseAtlas &atlas, const TwoDLinearDrawData &draw) {
+  const auto &item = atlas.source;
+  if (item.blockBytes && !bcTextures_)
+    return false;
+  VkImageCreateInfo desc{};
+  desc.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+  desc.imageType = VK_IMAGE_TYPE_2D;
+  desc.flags = VK_IMAGE_CREATE_SPARSE_BINDING_BIT | VK_IMAGE_CREATE_SPARSE_RESIDENCY_BIT;
+  desc.format = item.blockBytes == 8    ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK
+                : item.blockBytes == 16 ? VK_FORMAT_BC3_UNORM_BLOCK
+                                        : VK_FORMAT_R8G8B8A8_UNORM;
+  desc.extent = {item.width, item.height, 1};
+  desc.mipLevels = item.ValidLevels();
+  desc.arrayLayers = 1;
+  desc.samples = VK_SAMPLE_COUNT_1_BIT;
+  desc.tiling = VK_IMAGE_TILING_OPTIMAL;
+  desc.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+  std::uint32_t count{};
+  vkGetPhysicalDeviceSparseImageFormatProperties(physical_, desc.format, desc.imageType,
+                                                 desc.samples, desc.usage, desc.tiling, &count,
+                                                 nullptr);
+  VkImageFormatProperties limits{};
+  if (!count ||
+      vkGetPhysicalDeviceImageFormatProperties(physical_, desc.format, desc.imageType, desc.tiling,
+                                               desc.usage, desc.flags, &limits) != VK_SUCCESS ||
+      item.width > limits.maxExtent.width || item.height > limits.maxExtent.height ||
+      desc.mipLevels > limits.maxMipLevels)
+    return false;
+  auto [slot, inserted] = uiTextures_.try_emplace(item.textureId);
+  if (!inserted)
+    return false;
+  auto &next = slot->second;
+  const auto fail = [&]() {
+    DestroyTexture(next);
+    uiTextures_.erase(slot);
+    return false;
+  };
+  try {
+    VkImage image{};
+    if (vkCreateImage(device_, &desc, nullptr, &image) != VK_SUCCESS)
+      return fail();
+    next.image = image;
+    next.format = desc.format;
+    next.mipLevels = desc.mipLevels;
+    next.width = item.width;
+    next.height = item.height;
+    next.nearest = item.nearest;
+    next.immutable = true;
+    SparseBindings bindings;
+    if (!AllocateSparseAtlas(atlas, draw, next, bindings) ||
+        !CreateSampledViews(next, detail::TextureKey::For(item.textureId, false, false)) ||
+        !CopySparseAtlas(frame, atlas, next, std::move(bindings)))
+      return fail();
+  } catch (...) {
+    fail();
+    throw;
+  }
+  ++diagnostics_.nativeUiTextureUploads;
+  return true;
+}
+
+bool AllocateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &draw,
+                         UiTexture &next, SparseBindings &bindings) {
+  VkMemoryRequirements memory{};
+  vkGetImageMemoryRequirements(device_, next.image, &memory);
+  const auto type = FindMemoryType(memory.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+  if (type == UINT32_MAX || !memory.alignment || memory.alignment >= atlas.source.pixels.size())
+    return false;
+  std::uint32_t count{};
+  vkGetImageSparseMemoryRequirements(device_, next.image, &count, nullptr);
+  if (!count)
+    return false;
+  std::vector<VkSparseImageMemoryRequirements> ranges(count);
+  vkGetImageSparseMemoryRequirements(device_, next.image, &count, ranges.data());
+  bool color{};
+  VkDeviceSize offset{};
+  for (const auto &range : ranges) {
+    const auto &format = range.formatProperties;
+    const bool metadata = format.aspectMask == VK_IMAGE_ASPECT_METADATA_BIT;
+    if (!metadata) {
+      auto tile = format.imageGranularity;
+      if (color || format.aspectMask != VK_IMAGE_ASPECT_COLOR_BIT || !range.imageMipTailFirstLod ||
+          tile.depth != 1 || !atlas.Begin(draw, tile.width, tile.height))
+        return false;
+      color = true;
+      for (unsigned level = 1; level < next.mipLevels && level < range.imageMipTailFirstLod;
+           ++level) {
+        const auto w = std::max(1U, next.width >> level), h = std::max(1U, next.height >> level);
+        bindings.tiles.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, level, 0},
+                                  {0, 0, 0},
+                                  {w, h, 1},
+                                  VK_NULL_HANDLE,
+                                  offset,
+                                  0});
+        offset += memory.alignment * ((w + tile.width - 1) / tile.width) *
+                  ((h + tile.height - 1) / tile.height);
+      }
+    }
+    if (metadata || range.imageMipTailFirstLod < next.mipLevels) {
+      if (!range.imageMipTailSize || range.imageMipTailSize >= atlas.source.pixels.size())
+        return false;
+      bindings.opaque.push_back(
+          {range.imageMipTailOffset, range.imageMipTailSize, VK_NULL_HANDLE, offset,
+           metadata ? VkSparseMemoryBindFlags(VK_SPARSE_MEMORY_BIND_METADATA_BIT) : 0U});
+      offset +=
+          (range.imageMipTailSize + memory.alignment - 1) / memory.alignment * memory.alignment;
+    }
+    if (offset >= atlas.source.pixels.size())
+      return false;
+  }
+  atlas.pageBytes = memory.alignment;
+  atlas.pageOffset = offset / memory.alignment;
+  atlas.backingBytes = offset + atlas.pages.capacity * memory.alignment;
+  if (!color || atlas.backingBytes >= atlas.source.pixels.size() ||
+      atlas.backingBytes > memory.size)
+    return false;
+  VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, atlas.backingBytes,
+                                type};
+  VkDeviceMemory backing{};
+  if (AllocateMemory(device_, &allocate, nullptr, &backing) != VK_SUCCESS)
+    return false;
+  next.memory = backing;
+  for (auto &bind : bindings.tiles)
+    bind.memory = backing;
+  for (auto &bind : bindings.opaque)
+    bind.memory = backing;
+  return true;
+}
+
+bool CopySparseAtlas(Frame &frame, const detail::SparseAtlas &atlas, UiTexture &texture,
+                     SparseBindings bindings) {
+  if (!frame.sparseReady || frame.sparseBindings.size() >= 64)
+    return false;
+  bindings.image = texture.image;
+  const auto append = [&](auto box, VkDeviceMemory memory, VkDeviceSize offset) {
+    bindings.tiles.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0},
+                              {static_cast<int>(box.x), static_cast<int>(box.y), 0},
+                              {box.width, box.height, 1},
+                              memory,
+                              offset,
+                              0});
+  };
+  for (const auto &patch : atlas.patches)
+    if (!patch.release.Full())
+      append(patch.release, VK_NULL_HANDLE, 0);
+  bindings.tiles.reserve(bindings.tiles.size() + atlas.patches.size());
+  if (atlas.GrowthBytes())
+    texture.extensions.reserve(texture.extensions.size() + 1);
+  std::vector<VkBufferImageCopy> copies;
+  const auto bytes = atlas.Copies(1, 1, [&](const auto &copy) {
+    copies.push_back({copy.offset,
+                      0,
+                      0,
+                      {VK_IMAGE_ASPECT_COLOR_BIT, copy.level, 0, 1},
+                      {static_cast<int>(copy.box.x), static_cast<int>(copy.box.y), 0},
+                      {copy.box.width, copy.box.height, 1}});
+  });
+  frame.sparseBindings.reserve(frame.sparseBindings.size() + 1);
+  frame.retiredBuffers.reserve(frame.retiredBuffers.size() + 1);
+  frame.retiredBufferMemory.reserve(frame.retiredBufferMemory.size() + 1);
+  VkBuffer staging{};
+  VkDeviceMemory memory{};
+  if (!StageTextureBuffer(bytes, staging, memory, [&](void *mapped) { atlas.Write(mapped, 1, 1); }))
+    return false;
+  if (atlas.GrowthBytes()) {
+    VkMemoryRequirements requirements{};
+    vkGetImageMemoryRequirements(device_, texture.image, &requirements);
+    const auto type =
+        FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
+                                  atlas.GrowthBytes(), type};
+    VkDeviceMemory extension{};
+    if (type == UINT32_MAX ||
+        AllocateMemory(device_, &allocate, nullptr, &extension) != VK_SUCCESS) {
+      vkDestroyBuffer(device_, staging, nullptr);
+      FreeMemory(device_, memory, nullptr);
+      return false;
+    }
+    texture.extensions.push_back({extension, atlas.pageOffset + atlas.pages.capacity});
+  }
+  for (const auto &patch : atlas.patches) {
+    auto backing = texture.memory;
+    const auto page = atlas.pageOffset + patch.page - 1;
+    auto local = page;
+    for (const auto &block : texture.extensions) {
+      if (block.first > page)
+        break;
+      backing = block.memory;
+      local = page - block.first;
+    }
+    append(patch.region, backing, local * atlas.pageBytes);
+  }
+  frame.sparseBindings.push_back(std::move(bindings));
+  frame.retiredBuffers.push_back(staging);
+  frame.retiredBufferMemory.push_back(memory);
+  VkImageMemoryBarrier barrier{};
+  barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+  barrier.srcAccessMask = atlas.live.empty() ? 0 : VK_ACCESS_SHADER_READ_BIT;
+  barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  barrier.oldLayout =
+      atlas.live.empty() ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+  barrier.image = texture.image;
+  barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0,
+                              atlas.live.empty() ? texture.mipLevels : 1U, 0, 1};
+  vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                       VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+  vkCmdCopyBufferToImage(frame.commands, staging, texture.image,
+                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                         static_cast<std::uint32_t>(copies.size()), copies.data());
+  barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+  barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+  barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+  vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                       VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1,
+                       &barrier);
+  return true;
+}
+
+// Sparse queue submissions have no implicit dependency on earlier graphics
+// reads, even for a single queue. Bracket the complete batch with GPU signals.
+bool BindSparseAtlases(const Frame &frame) {
+  std::array<VkSparseImageMemoryBindInfo, 64> images{};
+  std::array<VkSparseImageOpaqueMemoryBindInfo, 64> opaque{};
+  VkBindSparseInfo bind{};
+  bind.sType = VK_STRUCTURE_TYPE_BIND_SPARSE_INFO;
+  for (const auto &entry : frame.sparseBindings) {
+    images[bind.imageBindCount++] = {entry.image, static_cast<std::uint32_t>(entry.tiles.size()),
+                                     entry.tiles.data()};
+    if (!entry.opaque.empty())
+      opaque[bind.imageOpaqueBindCount++] = {
+          entry.image, static_cast<std::uint32_t>(entry.opaque.size()), entry.opaque.data()};
+  }
+  bind.pImageBinds = images.data();
+  bind.pImageOpaqueBinds = opaque.data();
+  bind.waitSemaphoreCount = bind.signalSemaphoreCount = 1;
+  bind.pWaitSemaphores = &frame.sparseAfter;
+  bind.pSignalSemaphores = &frame.sparseReady;
+  VkSubmitInfo after{};
+  after.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+  after.signalSemaphoreCount = 1;
+  after.pSignalSemaphores = &frame.sparseAfter;
+  return vkQueueSubmit(queue_, 1, &after, VK_NULL_HANDLE) == VK_SUCCESS &&
+         vkQueueBindSparse(sparseQueue_, 1, &bind, VK_NULL_HANDLE) == VK_SUCCESS;
+}

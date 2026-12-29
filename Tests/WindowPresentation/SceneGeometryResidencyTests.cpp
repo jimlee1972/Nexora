@@ -1,4 +1,5 @@
 #include "SceneGeometryResidency.h"
+#include "SparseAtlas.h"
 #include "TexturePages.h"
 #include <iostream>
 #include <stdexcept>
@@ -23,6 +24,156 @@ struct FixedClock {
   using duration = std::chrono::steady_clock::duration;
   static duration now() { return {}; }
 };
+void CheckSparseAtlas() {
+  constexpr unsigned side = 1024;
+  std::vector<std::byte> pixels(side * side * 4, std::byte{37});
+  const UiTextureUpload upload{45, side, side, side * 4, pixels, false, true, 5, 1};
+  std::array<SpriteGpuInstance, 2> quads{};
+  auto place = [&](unsigned column) {
+    for (unsigned i = 0; i < 2; ++i) {
+      auto &uv = quads[i].uv;
+      uv[0] = float(64 + column * 128) / side;
+      uv[1] = float(32 + i * 896) / side;
+      uv[2] = uv[0] - 0.01F;
+      uv[3] = uv[1] + 0.01F;
+    }
+  };
+  place(0);
+  UiDrawCommand cmd{};
+  cmd.textureId = 45;
+  cmd.instanceCount = 1;
+  cmd.elementCount = 6;
+  TwoDLinearDrawData draw{};
+  draw.world.spriteInstances = {&quads[0], 1};
+  draw.overlay.spriteInstances = {&quads[1], 1};
+  draw.world.commands = draw.overlay.commands = std::span(&cmd, 1);
+  draw.world.textureUploads = std::span(&upload, 1);
+  SparseAtlasCache cache;
+  cache.Configure(true, true);
+  std::map<std::uint64_t, unsigned> native;
+  bool accept = true, allowDense = false;
+  unsigned transfers{};
+  const auto prepare = [&](unsigned frame) {
+    return cache.Prepare(
+        draw, frame, native,
+        [&](SparseAtlas &atlas) {
+          if (!atlas.Begin(draw, 128, 128))
+            return false;
+          Require(atlas.patches.size() == 2 && atlas.pages.capacity == 4,
+                  "world and overlay covered a bounding rectangle");
+          atlas.backingBytes = 4 * 65536;
+          native.emplace(45, 1);
+          return true;
+        },
+        [&](SparseAtlas &atlas) {
+          Require(atlas.patches.size() == 2, "unexpected tile transfer");
+          auto n = atlas.Copies(512, 256, [](const auto &) {});
+          std::vector<std::byte> staging(n);
+          atlas.Write(staging.data(), 512, 256);
+          Require(n == 2 * 65536 && staging.front() == std::byte{37} &&
+                      staging.back() == std::byte{37},
+                  "sparse source was borrowed from the caller");
+          ++transfers;
+          return accept;
+        },
+        [&](const UiTextureUpload &source) {
+          Require(source.pixels[0] == std::byte{37}, "fallback lost retained source");
+          return allowDense;
+        });
+  };
+  Require(prepare(1) && cache.Active(), "sparse atlas creation failed");
+  std::fill(pixels.begin(), pixels.end(), std::byte{});
+  draw.world.textureUploads = {};
+  Require(prepare(2) && transfers == 0, "unchanged windows caused a new transfer");
+  place(1);
+  Require(prepare(3) && transfers == 1, "fresh pages not used");
+  place(2);
+  accept = false;
+  Require(!prepare(4) && cache.Diagnostics().updates == 1 && !cache.Diagnostics().recycledTiles,
+          "refused patch changed published pages");
+  accept = true;
+  Require(prepare(5) && cache.Diagnostics().recycledTiles == 2 &&
+              cache.Diagnostics().uploadedBytes == 6 * 65536,
+          "page retry did not recycle");
+  TwoDLightingStyle style{};
+  style.emissionTexture = 45;
+  TwoDLighting lighting{};
+  lighting.styles = std::span(&style, 1);
+  draw.lighting = &lighting;
+  allowDense = true;
+  Require(prepare(6) && !cache.Active() && !cache.Diagnostics().sourceBytes &&
+              cache.Diagnostics().denseFallbacks == 1,
+          "emission sampling did not become dense");
+  draw.lighting = nullptr;
+  SparseAtlas warm;
+  warm.source = upload;
+  TwoDLinearDrawData hidden{};
+  hidden.world.atlasPrefetch = &draw.world;
+  Require(warm.Begin(hidden, 128, 128) && warm.patches.size() == 1,
+          "hidden atlas prefetch was ignored");
+  warm.pageBytes = 65536;
+  warm.backingBytes = warm.pageBytes * warm.pages.capacity;
+  SparseAtlasDiagnostics events{};
+  warm.Commit(events, 1);
+  quads[0].uv[0] = .03F;
+  quads[0].uv[2] = .55F;
+  Require(warm.Plan(draw) && warm.GrowthBytes() == 4 * 65536 && warm.pages.capacity == 4,
+          "sparse growth was published before staging");
+  auto expanded = warm.Replacement(draw);
+  Require(expanded.patches.size() == 6 && expanded.live.empty() &&
+              expanded.source.pixels.data() == warm.pixels.data(),
+          "replacement missed existing tile");
+  expanded.Commit(events, 2);
+  Require(events.replacements == 1 && expanded.Plan(draw) && expanded.patches.empty(),
+          "replacement window invalid");
+  warm.Commit(events, 2);
+  Require(events.extensions == 1 && warm.pages.capacity == 8 && warm.backingBytes == 8 * 65536 &&
+              warm.Plan(draw) && warm.patches.empty(),
+          "sparse extension not used");
+  quads[0].uv[2] = 1;
+  quads[0].uv[3] = 1;
+  Require(!warm.Plan(draw), "excessive coverage did not select dense fallback");
+  for (unsigned block : {8U, 16U}) {
+    constexpr unsigned w = 1025, h = 1023;
+    std::size_t size{};
+    for (unsigned x = w, y = h;; x = std::max(1U, x / 2), y = std::max(1U, y / 2)) {
+      size += AtlasLevelBytes(x, y, block);
+      if (x == 1 && y == 1)
+        break;
+    }
+    std::vector<std::byte> packed(size);
+    for (std::size_t i = 0; i < size; ++i)
+      packed[i] = std::byte(i % 251);
+    SparseAtlas atlas;
+    atlas.source = {45, w, h, ((w + 3) / 4) * block, packed, false, true, 2, 1, block};
+    quads[0].uv[0] = quads[0].uv[2] = 1;
+    quads[0].uv[1] = quads[0].uv[3] = 1;
+    draw.overlay = {};
+    Require(atlas.Begin(draw, 256, 256) && atlas.patches.size() == 2,
+            "bilinear edge missed final partial tile");
+    auto bytes = atlas.Copies(512, 256, [](const auto &) {});
+    std::vector<std::byte> staging(bytes);
+    atlas.Write(staging.data(), 512, 256);
+    unsigned copies{};
+    atlas.Copies(512, 256, [&](const auto &copy) {
+      ++copies;
+      Require(copy.offset % 512 == 0 && copy.pitch % 256 == 0 &&
+                  copy.sourceOffset + (copy.rows - 1) * copy.sourcePitch + copy.rowBytes <= size &&
+                  copy.offset + copy.pitch * copy.rows <= bytes,
+              "compressed tile layout out of bounds");
+      for (unsigned row = 0; row < copy.rows; ++row)
+        Require(!std::memcmp(staging.data() + copy.offset + row * copy.pitch,
+                             packed.data() + copy.sourceOffset + row * copy.sourcePitch,
+                             copy.rowBytes),
+                "compressed tile or mip bytes changed");
+    });
+    Require(copies == atlas.source.ValidLevels() + 1, "compressed mip tail missing");
+    SparseAtlasDiagnostics stats{};
+    atlas.Commit(stats, 1);
+    Require(atlas.Plan(draw) && atlas.patches.empty() && !atlas.Copies(1, 1, [](const auto &) {}),
+            "compressed tail copied twice");
+  }
+}
 void CheckTexturePages() {
   using Pages = TexturePages<unsigned, FixedClock>;
   Pages pages;
@@ -284,6 +435,7 @@ int main() {
     CheckBindings();
     CheckPages();
     CheckTexturePages();
+    CheckSparseAtlas();
     std::cout << "Canonical mesh residency, budget and lease contracts passed\n";
     return 0;
   } catch (const std::exception &error) {

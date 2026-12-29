@@ -181,6 +181,11 @@ The `texture_heap` covers sampled Sprite and scene image placements on eligible
 devices. Its page IDs match surface allocation leases. Count each native page
 once even while two generations of a texture occupy different ranges. Failed
 or skipped moves preserve the published texture. See [texture compaction](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction).
+The Player enables [sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases).
+`sparse_atlas` reports current mapped and reserved tiles, retained CPU bytes,
+physical backing, incremental transfers, growth and dense fallback. Logical
+package admission still charges the selected mip chain. Native memory admission
+charges backing and staging. Check both when diagnosing budget pressure.
 `driver_growth_bytes` and `pipeline_growth_bytes` are nullable setup observations.
 Memory counters come from the live surface before teardown. Adapter reservations
 include other participating surfaces. Driver-reported usage is nullable.

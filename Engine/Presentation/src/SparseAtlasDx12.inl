@@ -1,0 +1,185 @@
+// Included in Dx12Surface. Unlike independent dense uploads, mappings
+// mutate a previously sampled resource. Order them on the graphics queue.
+detail::SparseAtlasCache sparseAtlases_;
+bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {
+  return sparseAtlases_.Prepare(
+      draw, diagnostics_.acquiredFrames, uiTextures_,
+      [&](auto &atlas) { return CreateSparseAtlas(atlas, draw); },
+      [&](auto &atlas) { return CopySparseAtlas(atlas, uiTextures_.at(atlas.source.textureId)); },
+      [&](auto source) { return UploadUiTexture(source, false, 1, false, true); });
+}
+bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &draw) {
+  auto &item = atlas.source;
+  if ((freeUiDescriptors_.empty() && nextUiDescriptor_ >= 4096U) ||
+      (item.blockBytes && (item.width % 4 || item.height % 4)))
+    return false;
+  D3D12_RESOURCE_DESC desc{};
+  desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+  desc.Width = item.width;
+  desc.Height = item.height;
+  desc.DepthOrArraySize = 1;
+  desc.MipLevels = static_cast<UINT16>(item.ValidLevels());
+  desc.Format = item.blockBytes == 8    ? DXGI_FORMAT_BC1_UNORM
+                : item.blockBytes == 16 ? DXGI_FORMAT_BC3_UNORM
+                                        : DXGI_FORMAT_R8G8B8A8_UNORM;
+  desc.SampleDesc.Count = 1;
+  desc.Layout = D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE;
+  UiTexture next{};
+  if (FAILED(device_->CreateReservedResource(&desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
+                                             IID_PPV_ARGS(&next.resource))))
+    return false;
+  UINT count = 1, total{};
+  D3D12_TILE_SHAPE shape{};
+  D3D12_PACKED_MIP_INFO packed{};
+  D3D12_SUBRESOURCE_TILING base{};
+  device_->GetResourceTiling(next.resource.Get(), &total, &packed, &shape, &count, 0, &base);
+  const UINT baseCount = base.WidthInTiles * base.HeightInTiles;
+  if (!packed.NumStandardMips || !count || !baseCount || baseCount > total ||
+      !atlas.Begin(draw, shape.WidthInTexels, shape.HeightInTexels))
+    return false;
+  atlas.pageOffset = total - baseCount;
+  atlas.pageBytes = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT;
+  atlas.backingBytes = (atlas.pageOffset + atlas.pages.capacity) * atlas.pageBytes;
+  if (atlas.backingBytes >= item.pixels.size())
+    return false;
+  auto page = std::make_shared<SparseHeap>();
+  if (!CreateSparseHeap(*page, atlas.backingBytes) || FAILED(Hold(next.resource.Get(), page)))
+    return false;
+  next.sparseHeap = page.get();
+  next.mipLevels = desc.MipLevels;
+  next.width = item.width;
+  next.height = item.height;
+  next.nearest = item.nearest;
+  next.immutable = true;
+  auto [slot, inserted] = uiTextures_.try_emplace(item.textureId);
+  if (!inserted)
+    return false;
+  try {
+    if (!CopySparseAtlas(atlas, next)) {
+      uiTextures_.erase(slot);
+      return false;
+    }
+  } catch (...) {
+    uiTextures_.erase(slot);
+    throw;
+  }
+  CreateTextureViews(next);
+  slot->second = std::move(next);
+  ++diagnostics_.nativeUiTextureUploads;
+  return true;
+}
+bool CreateSparseHeap(SparseHeap &page, UINT64 bytes) {
+  D3D12_HEAP_DESC heap{};
+  heap.SizeInBytes = bytes;
+  heap.Properties.Type = D3D12_HEAP_TYPE_DEFAULT;
+  heap.Properties.CreationNodeMask = heap.Properties.VisibleNodeMask = 1;
+  heap.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES;
+  return gpuMemory_.Reserve(bytes, page.charge) &&
+         SUCCEEDED(device_->CreateHeap(&heap, IID_PPV_ARGS(&page.heap)));
+}
+bool CopySparseAtlas(const detail::SparseAtlas &atlas, const UiTexture &texture) {
+  std::unique_ptr<SparseHeap> extension;
+  if (atlas.GrowthBytes()) {
+    extension = std::make_unique<SparseHeap>();
+    extension->first = static_cast<UINT>(atlas.pageOffset) + atlas.pages.capacity;
+    if (!CreateSparseHeap(*extension, atlas.GrowthBytes()))
+      return false;
+  }
+  constexpr unsigned placement = D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT;
+  constexpr unsigned pitch = D3D12_TEXTURE_DATA_PITCH_ALIGNMENT;
+  auto *resource = texture.resource.Get();
+  const auto format = resource->GetDesc().Format;
+  D3D12_HEAP_PROPERTIES upload{};
+  upload.Type = D3D12_HEAP_TYPE_UPLOAD;
+  upload.CreationNodeMask = upload.VisibleNodeMask = 1;
+  D3D12_RESOURCE_DESC desc{};
+  desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+  desc.Width = atlas.Copies(placement, pitch, [](const auto &) {});
+  desc.Height = desc.DepthOrArraySize = desc.MipLevels = 1;
+  desc.SampleDesc.Count = 1;
+  desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+  ComPtr<ID3D12Resource> staging;
+  if (FAILED(CreateResource(&upload, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ,
+                            nullptr, IID_PPV_ARGS(&staging))))
+    return false;
+  void *mapped = nullptr;
+  const D3D12_RANGE empty{};
+  if (FAILED(staging->Map(0, &empty, &mapped)))
+    return false;
+  atlas.Write(mapped, placement, pitch);
+  staging->Unmap(0, nullptr);
+  retired_[frame_].push_back(staging);
+  if (extension) {
+    auto *tail = texture.sparseHeap;
+    while (tail->next)
+      tail = tail->next.get();
+    tail->next = std::move(extension);
+  }
+  std::array<ID3D12Heap *, 256> heaps{};
+  std::array<D3D12_TILED_RESOURCE_COORDINATE, 256> release{}, bind{};
+  std::array<UINT, 256> offsets{}, counts{};
+  UINT releases{}, bindings{};
+  const auto coord = [&](auto region) {
+    return D3D12_TILED_RESOURCE_COORDINATE{region.x / atlas.pages.width,
+                                           region.y / atlas.pages.height, 0, 0};
+  };
+  for (const auto &patch : atlas.patches) {
+    if (!patch.release.Full())
+      release[releases++] = coord(patch.release);
+    bind[bindings] = coord(patch.region);
+    counts[bindings] = 1;
+    const auto page = static_cast<UINT>(atlas.pageOffset) + patch.page - 1;
+    auto *block = texture.sparseHeap;
+    while (block->next && block->next->first <= page)
+      block = block->next.get();
+    heaps[bindings] = block->heap.Get();
+    offsets[bindings++] = page - block->first;
+  }
+  if (atlas.live.empty() && atlas.pageOffset) {
+    const D3D12_TILED_RESOURCE_COORDINATE first{0, 0, 0, 1};
+    const UINT count = static_cast<UINT>(atlas.pageOffset), offset = 0;
+    const D3D12_TILE_REGION_SIZE tail{count, FALSE, 0, 0, 0};
+    queue_->UpdateTileMappings(resource, 1, &first, &tail, texture.sparseHeap->heap.Get(), 1,
+                               nullptr, &offset, &count, D3D12_TILE_MAPPING_FLAG_NONE);
+  }
+  if (releases) {
+    const auto flag = D3D12_TILE_RANGE_FLAG_NULL;
+    queue_->UpdateTileMappings(resource, releases, release.data(), nullptr, nullptr, 1, &flag,
+                               nullptr, &releases, D3D12_TILE_MAPPING_FLAG_NONE);
+  }
+  for (UINT first = 0; first < bindings;) {
+    auto end = first + 1;
+    while (end < bindings && heaps[end] == heaps[first])
+      ++end;
+    queue_->UpdateTileMappings(resource, end - first, bind.data() + first, nullptr, heaps[first],
+                               end - first, nullptr, offsets.data() + first, counts.data() + first,
+                               D3D12_TILE_MAPPING_FLAG_NONE);
+    first = end;
+  }
+  if (releases) {
+    D3D12_RESOURCE_BARRIER alias{};
+    alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
+    alias.Aliasing.pResourceAfter = resource;
+    commands_->ResourceBarrier(1, &alias);
+  }
+  const auto transition = [&](D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
+    D3D12_RESOURCE_BARRIER barrier{};
+    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier.Transition = {resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, before, after};
+    commands_->ResourceBarrier(1, &barrier);
+  };
+  if (!atlas.live.empty())
+    transition(D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+  atlas.Copies(placement, pitch, [&](const auto &copy) {
+    D3D12_TEXTURE_COPY_LOCATION dest{}, src{};
+    dest.pResource = resource;
+    dest.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+    dest.SubresourceIndex = copy.level;
+    src.pResource = staging.Get();
+    src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+    src.PlacedFootprint = {copy.offset, {format, copy.box.width, copy.box.height, 1, copy.pitch}};
+    commands_->CopyTextureRegion(&dest, copy.box.x, copy.box.y, 0, &src, nullptr);
+  });
+  transition(D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+  return true;
+}

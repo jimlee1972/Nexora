@@ -32,6 +32,19 @@ struct SurfaceMemoryOptions final {
   std::uint64_t driverReserveBytes{1ULL << 20};
   std::uint64_t pipelineReserveBytes{1ULL << 20};
   bool calibrateReserves{true};
+  // Only immutable Sprite atlas generations participate. The default keeps
+  // general UI surfaces and existing applications on the dense path.
+  bool sparseAtlases{};
+};
+
+struct SparseAtlasDiagnostics final {
+  bool enabled{}, supported{};
+  // Current logical residents. Physical allocations already retired but
+  // waiting on a frame fence remain charged in SurfaceMemoryUsage.
+  std::uint64_t atlases{}, sourceBytes{}, backingBytes{}, mappedTiles{}, capacityTiles{};
+  // Lifetime counters for the current surface device.
+  std::uint64_t creations{}, updates{}, extensions{}, replacements{}, uploadedTiles{},
+      recycledTiles{}, uploadedBytes{}, denseFallbacks{};
 };
 
 struct SurfaceMemoryUsage final {
@@ -192,6 +205,7 @@ struct SurfaceDiagnostics final {
   std::uint64_t lastSubmission{};
   std::optional<std::uint64_t> localVideoBytes;
   SurfaceMemoryUsage gpuMemory{};
+  SparseAtlasDiagnostics sparseAtlases{};
   // RenderSurface lifetime totals, including successful device replacements.
   std::uint64_t creationBudgetRetries{}, creationBudgetResizes{};
   SurfaceBackend backend{SurfaceBackend::Automatic};
@@ -655,6 +669,9 @@ struct UiDrawData final {
   std::span<const UiTextureUpload> textureUploads;
   bool indices32Bit = false;
   std::span<const SpriteGpuInstance> spriteInstances{};
+  // Borrowed through the call. Hidden world geometry supplies only an initial
+  // atlas footprint during streaming warmup. Never recorded or followed recursively.
+  const UiDrawData *atlasPrefetch{};
 };
 // Separate 2D-only FP16 path. World is prepared Sprite geometry; overlay is final linear UI.
 // All spans borrow the call. All-zero viewport selects the entire image; otherwise x/y/w/h

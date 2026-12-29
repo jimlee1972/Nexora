@@ -698,6 +698,8 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
            old->second.height != upload.height || old->second.nearest != upload.nearest))
         return SurfaceStatus::InvalidDescriptor;
     }
+  if (!PrepareSparseAtlases(data))
+    return SurfaceStatus::DeviceLost;
   for (const auto *packet : {&data.world, &data.overlay})
     for (const auto &upload : packet->textureUploads)
       if (!UploadUiTexture(frame, upload))

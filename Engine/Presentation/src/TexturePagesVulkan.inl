@@ -12,6 +12,8 @@ void DestroyTexture(UiTexture &texture) {
     vkDestroyImage(device_, texture.image, nullptr);
   if (texture.memory)
     FreeMemory(device_, texture.memory, nullptr);
+  for (const auto &block : texture.extensions)
+    FreeMemory(device_, block.memory, nullptr);
   texture = {};
 }
 
@@ -114,11 +116,15 @@ bool CreateSampledImage(UiTexture &out, detail::TextureKey key) {
     if (vkBindImageMemory(device_, image, memory, 0) != VK_SUCCESS)
       return false;
   }
+  return CreateSampledViews(out, key);
+}
+bool CreateSampledViews(UiTexture &out, detail::TextureKey key) {
+  const bool dual = key.domain == detail::TextureKey::Scene;
   VkImageViewCreateInfo view{};
   view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-  view.image = image;
+  view.image = out.image;
   view.viewType = VK_IMAGE_VIEW_TYPE_2D;
-  view.format = desc.format;
+  view.format = out.format;
   view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, out.mipLevels, 0, 1};
   VkImageView handle{};
   if (vkCreateImageView(device_, &view, nullptr, &handle) != VK_SUCCESS)

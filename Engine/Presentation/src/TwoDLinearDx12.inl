@@ -531,6 +531,8 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
   f.pending = {};
   f.pending.effectsRevision = data.lighting ? data.lighting->effectsRevision : 0;
   f.effectsSubmittedAt = std::chrono::steady_clock::now();
+  if (!PrepareSparseAtlases(data))
+    return SurfaceStatus::DeviceLost;
   for (const auto *packet : {&data.world, &data.overlay})
     for (const auto &upload : packet->textureUploads)
       if (!UploadUiTexture(upload))

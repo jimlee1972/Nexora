@@ -127,6 +127,42 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(dict(gpu, resource_bytes=200000))
 
+    def test_sparse_atlas_accounting(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        atlas = {
+            "enabled": True,
+            "supported": True,
+            "atlases": 1,
+            "source_bytes": 4194304,
+            "backing_bytes": 262144,
+            "mapped_tiles": 4,
+            "capacity_tiles": 4,
+            "creations": 1,
+            "updates": 2,
+            "extensions": 1,
+            "replacements": 0,
+            "uploaded_tiles": 6,
+            "recycled_tiles": 2,
+            "uploaded_bytes": 393216,
+            "dense_fallbacks": 0,
+        }
+        gpu = {"samples": [], "resource_bytes": 1048576, "sparse_atlas": atlas}
+        summarize(gpu)
+        self.assertEqual(atlas["source_minus_backing_bytes"], 3932160)
+        for invalid in (
+            {"backing_bytes": 2097152},
+            {"enabled": False},
+            {"mapped_tiles": 5},
+            {"source_bytes": 262144},
+            {"extensions": 3},
+            {"replacements": 4},
+            {"recycled_tiles": 3},
+            {"updates": False},
+            {"uploaded_tiles": -1},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, sparse_atlas=atlas | invalid))
+
     def test_independent_compute_intervals(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         samples = [

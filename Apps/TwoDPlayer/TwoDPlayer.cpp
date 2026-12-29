@@ -717,6 +717,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       d.fitToWorkArea = true;
       d.srgbUiOutput = true;
       d.gpuMemory.automatic = true;
+      d.gpuMemory.sparseAtlases = true;
       using Nexora::Presentation::SurfaceBudgetRecovery;
       d.budgetRecovery = (captureTick || replay || recording) ? SurfaceBudgetRecovery::Retry
                                                               : SurfaceBudgetRecovery::Resize;
@@ -1274,6 +1275,13 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                 // Do not expose partially uploaded masks, animation frames or lighting passes.
                 Nexora::Presentation::UiDrawData warmup{};
                 warmup.textureUploads = streamPlan.uploads;
+                const Nexora::Presentation::UiDrawData prefetch{
+                    extracted->vertices,
+                    std::as_bytes(std::span(extracted->indices)),
+                    extracted->batches,
+                    {},
+                    true};
+                warmup.atlasPrefetch = &prefetch;
                 return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
               } else if (useStream && (streaming.Reduced() || !effectsState->enabled || reduced)) {
                 return surface.surface->DrawSprites({extracted->vertices,
@@ -1473,6 +1481,16 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"gpu_reserved_bytes\":" + std::to_string(gpu.gpuMemory.adapterReservedBytes) +
         ",\"gpu_recovery_passes\":" + std::to_string(gpu.gpuMemory.recoveryPasses) +
         ",\"gpu_recovered_bytes\":" + std::to_string(gpu.gpuMemory.recoveredBytes) +
+        ",\"sparse_supported\":" + (gpu.sparseAtlases.supported ? "true" : "false") +
+        ",\"sparse_atlases\":" + std::to_string(gpu.sparseAtlases.atlases) +
+        ",\"sparse_source_bytes\":" + std::to_string(gpu.sparseAtlases.sourceBytes) +
+        ",\"sparse_backing_bytes\":" + std::to_string(gpu.sparseAtlases.backingBytes) +
+        ",\"sparse_updates\":" + std::to_string(gpu.sparseAtlases.updates) +
+        ",\"sparse_extensions\":" + std::to_string(gpu.sparseAtlases.extensions) +
+        ",\"sparse_replacements\":" + std::to_string(gpu.sparseAtlases.replacements) +
+        ",\"sparse_uploaded_bytes\":" + std::to_string(gpu.sparseAtlases.uploadedBytes) +
+        ",\"sparse_recycled_tiles\":" + std::to_string(gpu.sparseAtlases.recycledTiles) +
+        ",\"sparse_dense_fallbacks\":" + std::to_string(gpu.sparseAtlases.denseFallbacks) +
         ",\"stream_evictions\":" + std::to_string(atlasEvictions) +
         ",\"native_ui_draws\":" + std::to_string(gpu.nativeUiDrawCalls) +
         ",\"effects_completed_frame\":" + std::to_string(gpu.twoDEffects.completedFrame) +

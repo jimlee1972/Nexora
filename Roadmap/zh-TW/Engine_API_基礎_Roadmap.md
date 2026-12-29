@@ -28,6 +28,9 @@ D3D12、Vulkan 與 Metal 的原生呈現畫面，並查詢 GPU 計時、預算�
 暫存空間不足時先縮小批次，再考慮驅逐資源。
 D3D12 與 Vulkan 可原地擴充實體記憶體，最多支援 256 個額外頁面。
 Metal 可設定初始預留頁數，超出容量時可替換貼圖。
+[Player Sprite 圖集](../../Engine/Presentation/README.md#sparse-sprite-atlases)
+支援多個分散 UV 區域的增量更新、圖塊重用與 Mip 尾端常駐。D3D12 與 Vulkan 可原地擴充實體配置，
+Metal 可替換已滿的堆積。CLI 與 MCP 會分列實體配置和串流邏輯用量，並回報改用完整貼圖的次數。
 RHI 與 Player 可量測獨立運算佇列的重疊時間。Player 蒙皮可使用獨立運算佇列，
 不支援時可改由繪圖佇列或 CPU 執行。CLI 與 MCP 會回報時鐘可比較的佇列涵蓋時間及運算與繪圖重疊的比例。
 駐留管理會自動整理閒置貼圖與緩衝區。[Player 貼圖配置](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)

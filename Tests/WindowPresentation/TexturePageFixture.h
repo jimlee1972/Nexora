@@ -1,5 +1,6 @@
 #pragma once
 #include "Nexora/Presentation/Surface.h"
+#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -57,5 +58,102 @@ inline bool TexturePagePixels(ISurface &surface, unsigned width, unsigned height
   const std::array retained{base, uploads.back().textureId};
   return (!pooled || packed.textureMoves > firstMoves) &&
          surface.ReleaseSpriteTextures(retained) == SurfaceStatus::Ready;
+}
+
+// Sample distant pieces of one immutable source and exhaust its initial
+// spare tiles. An unsupported driver must produce the same pixels with a
+// single dense upload. Also exercise queued reads before page recycling.
+inline bool SparseAtlasPixels(ISurface &surface, unsigned width, unsigned height,
+                              bool requireSparseIfSupported = false) {
+  constexpr unsigned side = 1024;
+  constexpr std::uint64_t id = (1ULL << 62) + 47101;
+  std::vector<std::byte> rgba(side * side * 4);
+  for (unsigned y = 0; y < side; ++y)
+    for (unsigned x = 0; x < side; ++x) {
+      auto *p = rgba.data() + 4 * (y * side + x);
+      p[(x / 256 + (y >= 512 ? 1 : 0)) % 3] = p[3] = std::byte{255};
+    }
+  const UiTextureUpload upload{id, side, side, side * 4, rgba, true, true, 1, 1};
+  std::array<UiVertex, 8> vertices{};
+  const std::array<std::uint16_t, 12> indices{0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7};
+  const std::array commands{UiDrawCommand{0, 0, width, height, id, 12, 0, 0}};
+  UiDrawData packet{vertices, std::as_bytes(std::span(indices)), commands, std::span(&upload, 1)};
+  const auto before = surface.Diagnostics();
+  if (!before.sparseAtlases.enabled)
+    return false;
+  bool sparse{};
+  for (unsigned frame = 0; frame < 8; ++frame) {
+    const auto col = frame % 4;
+    for (unsigned half = 0; half < 2; ++half) {
+      const float x = float(col * 256 + 32) / side, y = float(half * 768 + 32) / side;
+      for (unsigned corner = 0; corner < 4; ++corner) {
+        const bool right = corner == 1 || corner == 2, bottom = corner >= 2;
+        auto &v = vertices[half * 4 + corner];
+        v = {{(float(half) + right) * width * .5f, bottom ? float(height) : 0.f},
+             {x + (right ? 8.f / side : 0), y + (bottom ? 8.f / side : 0)},
+             UINT32_MAX};
+        if (frame == 6)
+          v.uv[0] = right ? 0.55f : 0.03f;
+        if (frame == 7) {
+          v.uv[0] = right ? 1.f : 0.f;
+          v.uv[1] = bottom ? 1.f : 0.f;
+        }
+      }
+    }
+    if (surface.Acquire() != SurfaceStatus::Ready ||
+        surface.RenderUi(packet) != SurfaceStatus::Ready)
+      return false;
+    packet.textureUploads = {};
+    if (!frame)
+      std::fill(rgba.begin(), rgba.end(), std::byte{});
+    const auto observed = surface.Diagnostics();
+    const auto &stats = observed.sparseAtlases;
+    if (!frame) {
+      sparse = stats.creations > before.sparseAtlases.creations;
+      if ((!sparse && ((requireSparseIfSupported && stats.supported) ||
+                       stats.denseFallbacks <= before.sparseAtlases.denseFallbacks)) ||
+          (sparse && (stats.mappedTiles < 2 || stats.backingBytes >= stats.sourceBytes ||
+                      stats.backingBytes > observed.gpuMemory.resourceBytes)))
+        return false;
+    }
+    if (frame < 6 && observed.nativeUiTextureUploads != before.nativeUiTextureUploads + 1)
+      return false;
+    if (sparse && frame == 5 &&
+        (stats.updates < before.sparseAtlases.updates + 4 ||
+         stats.recycledTiles <= before.sparseAtlases.recycledTiles ||
+         stats.uploadedBytes - before.sparseAtlases.uploadedBytes >= rgba.size()))
+      return false;
+    if (sparse && frame == 6 &&
+        (stats.extensions + stats.replacements !=
+             before.sparseAtlases.extensions + before.sparseAtlases.replacements + 1 ||
+         stats.atlases != before.sparseAtlases.atlases + 1 ||
+         stats.backingBytes >= stats.sourceBytes ||
+         observed.nativeUiTextureUploads != before.nativeUiTextureUploads + 1 + stats.replacements -
+                                                before.sparseAtlases.replacements))
+      return false;
+    if (frame == 7 && (stats.atlases != before.sparseAtlases.atlases ||
+                       stats.sourceBytes != before.sparseAtlases.sourceBytes ||
+                       stats.denseFallbacks <= before.sparseAtlases.denseFallbacks))
+      return false;
+    if (frame == 1 || frame == 2) {
+      if (surface.Present() != SurfaceStatus::Ready)
+        return false;
+      continue;
+    }
+    auto pixels = surface.PresentRgba8();
+    if (pixels.size() != std::size_t(width) * height * 4)
+      return false;
+    for (unsigned half = 0; half < 2; ++half) {
+      const auto offset = 4 * (std::size_t(frame == 7 ? height / 4 : height / 2) * width +
+                               half * width / 2 + (frame == 7 ? width / 16 : width / 4));
+      const auto expected = frame == 7 ? 0U : frame == 6 ? 1U + half : (col + half) % 3;
+      for (unsigned channel = 0; channel < 3; ++channel) {
+        const auto value = std::to_integer<unsigned>(pixels[offset + channel]);
+        if (channel == expected ? value < 240 : value > 16)
+          return false;
+      }
+    }
+  }
+  return surface.ReleaseSpriteTextures(std::span(&id, 1)) == SurfaceStatus::Ready;
 }
 } // namespace Nexora::Presentation::test

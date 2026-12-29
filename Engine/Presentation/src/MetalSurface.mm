@@ -15,6 +15,7 @@
 #include "SceneToneMetalShaders.h"
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
+#include "SparseAtlas.h"
 #include "SpriteMaskNativeShaders.h"
 #include "SurfaceMemory.h"
 #include "TexturePages.h"
@@ -138,6 +139,11 @@ public:
         return;
       if (!gpuMemory_.Configure(descriptor.gpuMemory))
         return;
+      if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
+        if (descriptor.gpuMemory.sparseAtlases && [device_ supportsFamily:MTLGPUFamilyApple6])
+          sparseRead_ = [device_ newSharedEvent];
+      }
+      sparseAtlases_.Configure(descriptor.gpuMemory.sparseAtlases, sparseRead_ != nil);
       if (gpuMemory_.Automatic())
         gpuMemory_.Join(nexora::rhi::SharedGpuBudget({}));
       RefreshBudget();
@@ -373,6 +379,10 @@ public:
           computeReady_ = nil;
         }
       }
+      if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
+        if (sparseRead_ && sparseAtlases_.Active())
+          SignalAuxiliary(commands_, sparseRead_, ++lastSparseRead_);
+      }
       [commands_ presentDrawable:drawable_];
       [commands_ commit];
       timingSequences_[frame_] =
@@ -416,6 +426,8 @@ public:
              previous->second.nearest != upload.nearest))
           return SurfaceStatus::InvalidDescriptor;
       }
+      if (!PrepareSparseAtlases({drawData, {}}))
+        return SurfaceStatus::DeviceLost;
       for (const auto &upload : drawData.textureUploads)
         if (!UploadUiTexture(upload))
           return SurfaceStatus::DeviceLost;
@@ -1018,6 +1030,7 @@ public:
     result.gpuMemory = gpuMemory_.Usage();
     result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     result.twoDTextureCount = uiTextures_.size();
+    result.sparseAtlases = sparseAtlases_.Diagnostics();
     return result;
   }
   SurfaceStatus ReleaseSceneTextures(std::span<const std::uint64_t> ids) override {
@@ -1077,6 +1090,7 @@ public:
         retire(sceneLinearTextures_, key);
       } else {
         retire(uiTextures_, key);
+        sparseAtlases_.Remove(key);
         uiTextureMetadata_.erase(key);
       }
     }
@@ -1144,6 +1158,7 @@ public:
       copyQueue_ = nil;
       queue_ = nil;
       device_ = nil;
+      sparseAtlases_.Clear();
       gpuMemory_.Close();
       destroyed_ = true;
       return drained ? SurfaceStatus::Ready : SurfaceStatus::DeviceLost;
@@ -1152,16 +1167,16 @@ public:
 
 private:
   static constexpr std::size_t kFrames = 3;
-  void SignalAuxiliary(id<MTLCommandBuffer> batch, id<MTLSharedEvent> event)
-      API_AVAILABLE(macos(10.14), ios(12.0)) {
-    [batch encodeSignalEvent:event value:1];
+  void SignalAuxiliary(id<MTLCommandBuffer> batch, id<MTLSharedEvent> event,
+                       std::uint64_t value = 1) API_AVAILABLE(macos(10.14), ios(12.0)) {
+    [batch encodeSignalEvent:event value:value];
     auto failed = queueFailed_;
     [batch addCompletedHandler:^(id<MTLCommandBuffer> command) {
       if (command.status == MTLCommandBufferStatusError) {
         failed->store(true);
         // An encoder failure can skip the GPU signal. Release the dependent frame.
-        if (event.signaledValue < 1)
-          event.signaledValue = 1;
+        if (event.signaledValue < value)
+          event.signaledValue = value;
       }
     }];
   }
@@ -1531,6 +1546,7 @@ private:
            (!offscreen ||
             ensure(color, hdr ? MTLPixelFormatRGBA16Float : MTLPixelFormatBGRA8Unorm));
   }
+#include "SparseAtlasMetal.inl"
 #include "TexturePagesMetal.inl"
   id<MTLTexture> CreateTexture(const UiTextureUpload &upload, bool scene = false,
                                std::uint32_t levels = 1) {
@@ -1957,11 +1973,12 @@ private:
     }
     return texture;
   }
-  bool UploadUiTexture(const UiTextureUpload &upload) {
+  bool UploadUiTexture(const UiTextureUpload &upload, bool replaceSparse = false) {
     if (!ValidTexture(upload))
       return false;
     const auto previousMetadata = uiTextureMetadata_.find(upload.textureId);
-    if (previousMetadata != uiTextureMetadata_.end() && previousMetadata->second.immutable)
+    if (!replaceSparse && previousMetadata != uiTextureMetadata_.end() &&
+        previousMetadata->second.immutable)
       return upload.immutable && previousMetadata->second.width == upload.width &&
              previousMetadata->second.height == upload.height &&
              previousMetadata->second.nearest == upload.nearest;
@@ -2006,6 +2023,7 @@ private:
   struct UiTextureMetadata {
     std::uint32_t width{}, height{};
     bool nearest{}, immutable{};
+    id<MTLTexture> sparseParent = nil;
   };
   std::unordered_map<std::uint64_t, UiTextureMetadata> uiTextureMetadata_;
   id<MTLSamplerState> environmentSampler_ = nil, shadowSampler_ = nil;

@@ -17,6 +17,7 @@
 #include "SceneToneHlslShaders.h"
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
+#include "SparseAtlas.h"
 #include "SpriteMaskNativeShaders.h"
 #include "StagedUploadAllocation.h"
 #include "SurfaceMemory.h"
@@ -211,6 +212,12 @@ public:
     }
     if (!device_ || !gpuMemory_.Configure(d.gpuMemory))
       return;
+    D3D12_FEATURE_DATA_D3D12_OPTIONS options{};
+    sparseAtlases_.Configure(d.gpuMemory.sparseAtlases,
+                             d.gpuMemory.sparseAtlases &&
+                                 SUCCEEDED(device_->CheckFeatureSupport(
+                                     D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof(options))) &&
+                                 options.TiledResourcesTier >= D3D12_TILED_RESOURCES_TIER_2);
     if (gpuMemory_.Automatic()) {
       const auto luid = device_->GetAdapterLuid();
       gpuMemory_.Join(nexora::rhi::SharedGpuBudget(nexora::rhi::GpuAdapterKey::Luid(&luid)));
@@ -568,6 +575,8 @@ public:
            previous->second.height != upload.height || previous->second.nearest != upload.nearest))
         return SurfaceStatus::InvalidDescriptor;
     }
+    if (!PrepareSparseAtlases({drawData, {}}))
+      return SurfaceStatus::DeviceLost;
     for (const auto &upload : drawData.textureUploads)
       if (!UploadUiTexture(upload))
         return SurfaceStatus::DeviceLost;
@@ -1265,6 +1274,7 @@ public:
         SUCCEEDED(memoryAdapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
       result.localVideoBytes = info.CurrentUsage;
     result.twoDTextureCount = uiTextures_.size();
+    result.sparseAtlases = sparseAtlases_.Diagnostics();
     return result;
   }
   SurfaceStatus ReleaseSceneTextures(std::span<const std::uint64_t> ids) override {
@@ -1336,8 +1346,10 @@ public:
       if (scene) {
         retire(sceneTextures_, id);
         retire(linearSceneTextures_, id);
-      } else
+      } else {
         retire(uiTextures_, id);
+        sparseAtlases_.Remove(id);
+      }
     }
     return SurfaceStatus::Ready;
   }
@@ -1434,6 +1446,7 @@ public:
       frameReady_ = nullptr;
     }
     swapchain_.Reset();
+    sparseAtlases_.Clear();
     gpuMemory_.Close();
     destroyed_ = true;
     if (event_) {
@@ -1628,6 +1641,10 @@ private:
     detail::SurfaceMemory::Lease charge;
     ComPtr<ID3D12Heap> heap;
   };
+  struct SparseHeap : TextureHeap {
+    UINT first{};
+    std::unique_ptr<SparseHeap> next;
+  };
   using Pages = detail::TexturePages<TextureHeap>;
   Pages texturePages_;
   struct UiTexture final {
@@ -1638,6 +1655,7 @@ private:
     std::uint32_t width{}, height{};
     bool nearest{}, immutable{};
     Pages::Slice slice{};
+    SparseHeap *sparseHeap{}; // Held by the reserved resource.
   };
 #include "SpriteMaskDx12.inl"
   bool OnThread() const { return std::this_thread::get_id() == renderThread_; }
@@ -2340,9 +2358,10 @@ private:
       ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
+#include "SparseAtlasDx12.inl"
 #include "TexturePagesDx12.inl"
   bool UploadUiTexture(UiTextureUpload upload, bool scene = false, std::uint32_t mipLevels = 1,
-                       bool linear = false) {
+                       bool linear = false, bool replaceSparse = false) {
     auto &textures = linear ? linearSceneTextures_ : scene ? sceneTextures_ : uiTextures_;
     std::vector<std::byte> decoded;
     if (upload.blockBytes) {
@@ -2356,7 +2375,7 @@ private:
                    (linear ? SceneLinearTextureByteSize(upload.width, upload.height, mipLevels)
                            : SceneRgbaTextureByteSize(upload.width, upload.height, mipLevels)))
       return false;
-    if (!scene) {
+    if (!scene && !replaceSparse) {
       const auto previous = textures.find(upload.textureId);
       if (previous != textures.end() && previous->second.immutable)
         return upload.immutable && previous->second.width == upload.width &&

@@ -745,6 +745,19 @@ already included in `resource_bytes`. A null heap means sampling failed. An
 empty list means there were no live pooled pages. Dedicated resources,
 attachments and driver-private allocations are outside these page statistics.
 
+`gpu.sparse_atlas` reports [Player Sprite residency](../../Engine/Presentation/README.md#sparse-sprite-atlases).
+`enabled` records the request and `supported` the device path. Individual
+formats and full-frame sampling may still need dense storage. `atlases`,
+`source_bytes`, `backing_bytes`, `mapped_tiles` and `capacity_tiles` describe
+the current residents. The CLI and MCP check the counters and return
+`source_minus_backing_bytes` for the same selected mip chains. This difference
+excludes staging, retired resources and allocator padding of a hypothetical
+dense image. `creations`, `updates`, `extensions`, `replacements`,
+`uploaded_tiles`, `recycled_tiles`, `uploaded_bytes` and `dense_fallbacks`
+are cumulative for the device. Upload bytes count payload without pitch padding.
+Extensions preserve the native image. A replacement preserves only the Sprite ID.
+A fallback counts selection of the dense path even if its admission later fails.
+
 ### Compare live GPU allocations
 
 In a controlled session, call `player_profile` with `{"baseline":"set"}` after

@@ -101,6 +101,7 @@ int main(int argc, char **argv) {
     descriptor.height = 480;
     descriptor.backend = SurfaceBackend::Vulkan;
     descriptor.gpuMemory.budgetBytes = 512ULL << 20;
+    descriptor.gpuMemory.sparseAtlases = true;
     descriptor.enableFrameCapture = true;
     auto surface = CreateSurface(descriptor, *windows);
     Require(bool(surface), "Vulkan surface failed");
@@ -134,6 +135,8 @@ int main(int argc, char **argv) {
             "Scene/UI actual submission counts changed");
     Require(Nexora::Presentation::test::TexturePagePixels(*surface, width, height),
             "Vulkan texture page migration or pixels failed");
+    Require(Nexora::Presentation::test::SparseAtlasPixels(*surface, width, height),
+            "Vulkan sparse atlas pixels or fallback failed");
     Require(surface->DrainAndDestroy() == SurfaceStatus::Ready && !surface->SceneTexture() &&
                 surface->DrainAndDestroy() == SurfaceStatus::Ready,
             "Scene/UI drain or reference invalidation failed");

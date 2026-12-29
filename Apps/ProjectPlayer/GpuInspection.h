@@ -294,6 +294,17 @@ public:
       }
       out << "]}";
     };
+    const auto &sparse = observed.sparseAtlases;
+    out << R"(,"sparse_atlas":{"enabled":)" << (sparse.enabled ? "true" : "false")
+        << R"(,"supported":)" << (sparse.supported ? "true" : "false") << R"(,"atlases":)"
+        << sparse.atlases << R"(,"source_bytes":)" << sparse.sourceBytes << R"(,"backing_bytes":)"
+        << sparse.backingBytes << R"(,"mapped_tiles":)" << sparse.mappedTiles
+        << R"(,"capacity_tiles":)" << sparse.capacityTiles << R"(,"creations":)" << sparse.creations
+        << R"(,"updates":)" << sparse.updates << R"(,"extensions":)" << sparse.extensions
+        << R"(,"replacements":)" << sparse.replacements << R"(,"uploaded_tiles":)"
+        << sparse.uploadedTiles << R"(,"recycled_tiles":)" << sparse.recycledTiles
+        << R"(,"uploaded_bytes":)" << sparse.uploadedBytes << R"(,"dense_fallbacks":)"
+        << sparse.denseFallbacks << '}';
     out << R"(,"mesh_heap":)";
     if (!memory_ || !geometry.available)
       out << "null";

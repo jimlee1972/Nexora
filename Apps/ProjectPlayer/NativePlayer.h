@@ -48,7 +48,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
                            .height = 640,
                            .backend = options.backend,
                            .enableGpuTiming = options.gpu_profile || options.control,
-                           .gpuMemory = {.automatic = true},
+                           .gpuMemory = {.automatic = true, .sparseAtlases = true},
                            .budgetRecovery = SurfaceBudgetRecovery::Resize,
                            .enableFrameCapture = options.capture_frame || options.control});
   if (!created) {

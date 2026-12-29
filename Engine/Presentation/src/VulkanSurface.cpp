@@ -14,6 +14,7 @@
 #include "SceneTextureMipmaps.h"
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
+#include "SparseAtlas.h"
 #include "SurfaceMemory.h"
 #include "TexturePages.h"
 #include "TwoDEffectsProfiling.h"
@@ -226,6 +227,7 @@ public:
     std::vector<VkPhysicalDevice> devices(count);
     vkEnumeratePhysicalDevices(instance_, &count, devices.data());
     detail::SceneQueues selected{};
+    std::uint32_t sparseFamily = UINT32_MAX;
     for (auto device : devices) {
       std::uint32_t queueCount = 0;
       vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, nullptr);
@@ -237,6 +239,17 @@ public:
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) {
           physical_ = device;
           queueFamily_ = index;
+          if (descriptor.gpuMemory.sparseAtlases) {
+            if (queues[index].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT)
+              sparseFamily = index;
+            else
+              for (std::uint32_t other = 0; other < queueCount; ++other)
+                if (queues[other].queueCount &&
+                    (queues[other].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT)) {
+                  sparseFamily = other;
+                  break;
+                }
+          }
           std::vector<detail::SurfaceQueueFamily> families;
           for (const auto &q : queues)
             families.push_back({q.queueCount, (q.queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0,
@@ -282,7 +295,7 @@ public:
     identity.driverVersion = deviceProperties.driverVersion;
     identity.driverVersionFormat = DriverVersionFormat::VulkanRaw;
     constexpr float priorities[] = {1.0F, 1.0F, 1.0F};
-    std::array<VkDeviceQueueCreateInfo, 3> infos{};
+    std::array<VkDeviceQueueCreateInfo, 4> infos{};
     std::uint32_t familyCount{};
     for (auto lane : {selected.graphics, selected.compute, selected.copy}) {
       std::uint32_t index = 0;
@@ -344,8 +357,19 @@ public:
     vkGetPhysicalDeviceFeatures(physical_, &supported);
     enabled.textureCompressionBC = supported.textureCompressionBC;
     bcTextures_ = enabled.textureCompressionBC;
+    if (sparseFamily != UINT32_MAX && supported.sparseBinding && supported.sparseResidencyImage2D) {
+      enabled.sparseBinding = enabled.sparseResidencyImage2D = VK_TRUE;
+      if (sparseFamily != queueFamily_ && sparseFamily != copyFamily_ &&
+          sparseFamily != computeFamily_) {
+        auto &entry = infos[familyCount];
+        entry.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        entry.queueFamilyIndex = sparseFamily;
+        entry.queueCount = 1;
+        entry.pQueuePriorities = priorities;
+      }
+    }
     deviceCreate.pEnabledFeatures = &enabled;
-    deviceCreate.queueCreateInfoCount = familyCount;
+    deviceCreate.queueCreateInfoCount = familyCount + (infos[familyCount].queueCount ? 1U : 0U);
     deviceCreate.pQueueCreateInfos = infos.data();
     deviceCreate.enabledExtensionCount = enabledCount;
     deviceCreate.ppEnabledExtensionNames = deviceExtensions;
@@ -353,6 +377,11 @@ public:
     if (created == VK_ERROR_EXTENSION_NOT_PRESENT && clock) {
       --deviceCreate.enabledExtensionCount;
       clock = nullptr;
+      created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
+    }
+    if (created != VK_SUCCESS && enabled.sparseBinding) {
+      enabled.sparseBinding = enabled.sparseResidencyImage2D = VK_FALSE;
+      deviceCreate.queueCreateInfoCount = familyCount;
       created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
     }
     if (created != VK_SUCCESS &&
@@ -371,6 +400,9 @@ public:
     if (!Initialized(created, "vkCreateDevice"))
       return;
     vkGetDeviceQueue(device_, queueFamily_, 0, &queue_);
+    if (enabled.sparseBinding)
+      vkGetDeviceQueue(device_, sparseFamily, 0, &sparseQueue_);
+    sparseAtlases_.Configure(descriptor.gpuMemory.sparseAtlases, !!sparseQueue_);
     VkCommandPoolCreateInfo poolCreate{};
     poolCreate.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
     poolCreate.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
@@ -1320,6 +1352,8 @@ public:
            previous->second.height != upload.height || previous->second.nearest != upload.nearest))
         return SurfaceStatus::InvalidDescriptor;
     }
+    if (!PrepareSparseAtlases({drawData, {}}))
+      return SurfaceStatus::DeviceLost;
     for (const auto &upload : drawData.textureUploads)
       if (!UploadUiTexture(frame, upload))
         return SurfaceStatus::DeviceLost;
@@ -1557,8 +1591,13 @@ public:
     VkSubmitInfo submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit.waitSemaphoreCount = 1;
-    VkSemaphore waits[3] = {frame.available};
-    const VkPipelineStageFlags stages[] = {waitStage, waitStage, waitStage};
+    VkSemaphore waits[4] = {frame.available};
+    const VkPipelineStageFlags stages[] = {waitStage, waitStage, waitStage, waitStage};
+    if (!frame.sparseBindings.empty()) {
+      if (!BindSparseAtlases(frame))
+        return SurfaceStatus::DeviceLost;
+      waits[submit.waitSemaphoreCount++] = frame.sparseReady;
+    }
     if (gpuTimingEnabled_)
       frame.submittedAt = std::chrono::steady_clock::now();
     auto auxiliary = [&](VkCommandBuffer commands, VkQueue queue, VkSemaphore ready) {
@@ -1631,6 +1670,7 @@ public:
     result.gpuMemory = gpuMemory_.Usage();
     result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     result.twoDTextureCount = uiTextures_.size();
+    result.sparseAtlases = sparseAtlases_.Diagnostics();
     return result;
   }
   SurfaceStatus ReleaseSceneTextures(std::span<const std::uint64_t> ids) override {
@@ -1692,8 +1732,10 @@ public:
       if (scene) {
         retire(sceneTextures_, id);
         retire(linearSceneTextures_, id);
-      } else
+      } else {
         retire(uiTextures_, id);
+        sparseAtlases_.Remove(id);
+      }
     }
     return SurfaceStatus::Ready;
   }
@@ -1725,6 +1767,7 @@ public:
     if (display_)
       XCloseDisplay(display_);
 #endif
+    sparseAtlases_.Clear();
     gpuMemory_.Close();
     destroyed_ = true;
     return SurfaceStatus::Ready;
@@ -1781,6 +1824,10 @@ private:
   using Pages = detail::TexturePages<TextureHeap>;
   Pages texturePages_;
   bool canQueryDedicated_{};
+  struct SparseExtension {
+    VkDeviceMemory memory{};
+    std::uint64_t first{};
+  };
   struct UiTexture final {
     VkImage image{};
     VkImageView view{};
@@ -1792,8 +1839,16 @@ private:
     bool nearest{}, immutable{}, shared{};
     VkFormat format{};
     Pages::Slice slice{};
+    std::vector<SparseExtension> extensions;
+  };
+  struct SparseBindings {
+    VkImage image{};
+    std::vector<VkSparseImageMemoryBind> tiles;
+    std::vector<VkSparseMemoryBind> opaque;
   };
   struct Frame {
+    std::vector<SparseBindings> sparseBindings;
+    VkSemaphore sparseAfter{}, sparseReady{};
     // Retained on submit/present failure until the slot is safe to recycle or destroy.
     VulkanBufferAllocation readback;
     std::vector<SpriteMaskPass> spriteMasks;
@@ -2104,6 +2159,7 @@ private:
       FreeMemory(device_, memory, nullptr);
     frame.retiredBuffers.clear();
     frame.retiredBufferMemory.clear();
+    frame.sparseBindings.clear();
   }
   template <class Upload> bool EnsureUiUpload(Upload &frame, VkDeviceSize required) {
     if (frame.uiCapacity >= required)
@@ -2146,9 +2202,47 @@ private:
     ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
+  template <class Write>
+  bool StageTextureBuffer(VkDeviceSize bytes, VkBuffer &staging, VkDeviceMemory &memory,
+                          Write write) {
+    VkBufferCreateInfo create{};
+    create.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    create.size = bytes;
+    create.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    VkBuffer buffer{};
+    if (vkCreateBuffer(device_, &create, nullptr, &buffer) != VK_SUCCESS)
+      return false;
+    VkMemoryRequirements requirements{};
+    vkGetBufferMemoryRequirements(device_, buffer, &requirements);
+    const auto type =
+        FindMemoryType(requirements.memoryTypeBits,
+                       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    VkMemoryAllocateInfo allocation{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
+                                    requirements.size, type};
+    VkDeviceMemory backing{};
+    if (type == UINT32_MAX ||
+        AllocateMemory(device_, &allocation, nullptr, &backing) != VK_SUCCESS) {
+      vkDestroyBuffer(device_, buffer, nullptr);
+      return false;
+    }
+    void *mapped{};
+    if (vkBindBufferMemory(device_, buffer, backing, 0) != VK_SUCCESS ||
+        vkMapMemory(device_, backing, 0, bytes, 0, &mapped) != VK_SUCCESS) {
+      vkDestroyBuffer(device_, buffer, nullptr);
+      FreeMemory(device_, backing, nullptr);
+      return false;
+    }
+    write(mapped);
+    vkUnmapMemory(device_, backing);
+    staging = buffer;
+    memory = backing;
+    return true;
+  }
+#include "SparseAtlasVulkan.inl"
 #include "TexturePagesVulkan.inl"
   bool UploadUiTexture(Frame &frame, UiTextureUpload upload, bool scene = false,
-                       std::uint32_t mipLevels = 1, bool linear = false) {
+                       std::uint32_t mipLevels = 1, bool linear = false,
+                       bool replaceSparse = false) {
     auto &textures = linear ? linearSceneTextures_ : scene ? sceneTextures_ : uiTextures_;
     std::vector<std::byte> decoded;
     if (upload.blockBytes) {
@@ -2162,7 +2256,7 @@ private:
                    (linear ? SceneLinearTextureByteSize(upload.width, upload.height, mipLevels)
                            : SceneRgbaTextureByteSize(upload.width, upload.height, mipLevels)))
       return false;
-    if (!scene) {
+    if (!scene && !replaceSparse) {
       const auto previous = textures.find(upload.textureId);
       if (previous != textures.end() && previous->second.immutable)
         return upload.immutable && previous->second.width == upload.width &&
@@ -2205,29 +2299,10 @@ private:
     next.shared = frame.copying && copyFamily_ != queueFamily_;
     if (!CreateSampledImage(next, detail::TextureKey::For(upload.textureId, scene, linear)))
       return fail();
-    VkMemoryRequirements requirements{};
-    VkMemoryAllocateInfo allocate{};
-    VkBufferCreateInfo bufferCreate{};
-    bufferCreate.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    bufferCreate.size = upload.pixels.size();
-    bufferCreate.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-    bufferCreate.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    if (vkCreateBuffer(device_, &bufferCreate, nullptr, &staging) != VK_SUCCESS)
+    if (!StageTextureBuffer(upload.pixels.size(), staging, stagingMemory, [&](void *mapped) {
+          std::memcpy(mapped, upload.pixels.data(), upload.pixels.size());
+        }))
       return fail();
-    vkGetBufferMemoryRequirements(device_, staging, &requirements);
-    const auto stagingType =
-        FindMemoryType(requirements.memoryTypeBits,
-                       VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-    allocate = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, requirements.size, stagingType};
-    if (stagingType == std::numeric_limits<std::uint32_t>::max() ||
-        AllocateMemory(device_, &allocate, nullptr, &stagingMemory) != VK_SUCCESS ||
-        vkBindBufferMemory(device_, staging, stagingMemory, 0) != VK_SUCCESS)
-      return fail();
-    void *mapped = nullptr;
-    if (vkMapMemory(device_, stagingMemory, 0, upload.pixels.size(), 0, &mapped) != VK_SUCCESS)
-      return fail();
-    std::memcpy(mapped, upload.pixels.data(), upload.pixels.size());
-    vkUnmapMemory(device_, stagingMemory);
     UiTexture *published{};
     try {
       published = &textures.try_emplace(upload.textureId).first->second;
@@ -3217,6 +3292,10 @@ private:
       DestroyUpload(frame);
       if (frame.compute)
         vkFreeCommandBuffers(device_, computePool_, 1, &frame.compute);
+      if (frame.sparseAfter)
+        vkDestroySemaphore(device_, frame.sparseAfter, nullptr);
+      if (frame.sparseReady)
+        vkDestroySemaphore(device_, frame.sparseReady, nullptr);
       if (frame.computed)
         vkDestroySemaphore(device_, frame.computed, nullptr);
       if (frame.copy)
@@ -3460,6 +3539,18 @@ private:
           ready = VK_NULL_HANDLE;
         }
       };
+      if (sparseAtlases_.Supported()) {
+        VkSemaphore after{}, ready{};
+        if (vkCreateSemaphore(device_, &semaphore, nullptr, &after) != VK_SUCCESS)
+          sparseAtlases_.Configure(true, false);
+        else if (vkCreateSemaphore(device_, &semaphore, nullptr, &ready) != VK_SUCCESS) {
+          vkDestroySemaphore(device_, after, nullptr);
+          sparseAtlases_.Configure(true, false);
+        } else {
+          slot.sparseAfter = after;
+          slot.sparseReady = ready;
+        }
+      }
       auxiliary(copyPool_, slot.copied, slot.copy);
       auxiliary(computePool_, slot.computed, slot.compute);
       if (diagnostics_.gpuTiming.source == GpuTimingSource::VulkanTimestamps) {

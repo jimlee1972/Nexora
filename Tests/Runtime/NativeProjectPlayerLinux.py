@@ -234,6 +234,9 @@ def inspect_player(player, package, environment, game=False):
         and "geometry_residency" in gpu and "sprite_cache" in gpu
         and "mesh_heap" in gpu and "compute_overlap" in gpu
         and gpu["texture_heap"]["native_bytes"] <= gpu["resource_bytes"]
+        and gpu["sparse_atlas"]["enabled"] is True
+        and gpu["sparse_atlas"]["backing_bytes"] <= gpu["resource_bytes"]
+        and gpu["sparse_atlas"]["source_minus_backing_bytes"] >= 0
         and gpu["independent_compute_submissions"] == sum(s["compute_submitted"] for s in gpu["samples"])
         and all(s["compute_submitted"] or s["compute_ms"] is None for s in gpu["samples"])
         and all(gpu["intervals"][key]["samples"] == sum(s[key] is not None for s in gpu["samples"])

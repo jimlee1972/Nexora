@@ -41,12 +41,64 @@ covers the upload semaphore wait and staging retirement. Metal stages private At
 on a second command queue with shared events. A failed copy releases its waiting frame
 and reports device loss on acquisition. Without the required queue or synchronization
 support, uploads stay on graphics. Presentation owns these queues independently of RHI
-devices. Presentation uses ordinary textures for each selected mip suffix.
+devices. Ordinary textures remain the default for each selected mip suffix.
 
 D3D12 uses BC formats for block-aligned bases. Vulkan and Metal check device BC support.
 Unsupported cases expand the resident levels to RGBA8 before transfer. Native reservations
 account for the actual storage. Nearest and linear samplers preserve the authored filtering
 choice. The ordinary UI and scene RGBA paths retain their existing contracts.
+
+## Sparse Sprite atlases
+
+Set `gpuMemory.sparseAtlases` to let the surface keep selected regions of a
+Sprite atlas resident. This is opt-in and independent of RHI device ownership.
+ProjectPlayer and TwoDPlayer enable it. Rebuild C++ surface clients for the
+new options, diagnostics and trailing `UiDrawData::atlasPrefetch` field.
+
+The candidate must be immutable, identify an atlas, fit 4096×4096 and carry
+at least 512 KiB of validated RGBA8 or natively supported BC1/BC3 data.
+Each render-thread cache owns up to 64 copies of selected mip chains with
+a total CPU payload limit of 64 MiB. Only sparse residents need this extra
+copy. A new generation requires a fresh ID or retirement of the previous
+one. Texture removal also releases the CPU copy. Native backing remains
+charged until its last use retires.
+
+Coverage comes from individual indexed triangles and instanced quads across
+world and overlay, clamped to each draw's sample bounds with a one-texel
+filter border. During warmup, a borrowed `atlasPrefetch` packet can supply
+hidden world geometry. Only its vertex, index, command and instance spans
+are read, only for otherwise unused candidates, with no draw or recursion.
+Every coarser mip stays mapped. A moving window first fills free pages, then
+recycles pages outside the full requested footprint. The surface stages the
+missing tiles together. It skips transfers for a covered window.
+
+A sparse image must save physical bytes against the selected source. It
+starts with room for twice its first tile demand or four pages, limited to
+256 pages and the finest mip's tile count minus one quarter rounded down.
+The surface falls back to the regular full upload for unsupported layouts,
+mask and emission lookups, excessive coverage or an unavailable sparse
+allocation. It uses the retained source when replacing a live image. If
+neither path fits, the frame fails through normal budget or device recovery
+before recording an incomplete draw.
+
+- D3D12 requires tiled resources tier 2. Graphics queue mappings, alias
+  barriers and tile copies preserve the reserved resource and view. Extra
+  backing heaps are retained by that resource.
+- Vulkan enables sparse binding and 2D residency where supported. A sparse
+  queue may use another family. GPU semaphores bracket the complete bind
+  batch between prior reads and the next graphics upload. Only graphics
+  accesses image contents. Dedicated blocks cover packed tails, metadata
+  and growth without changing the image or descriptor.
+- Metal requires the sparse APIs, Apple family 6 or later and shared events.
+  A separate command buffer encodes mapping changes and blits before commit.
+  After the fixed heap fills, a larger sparse parent and view can replace it
+  at the same logical ID. Older devices keep the existing dense path.
+
+`SparseAtlasDiagnostics` reports active backing and source bytes separately
+from lifetime recorded transfers. See [CLI counters](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages).
+The planning tests cover BC edge blocks, mip tails, filtering, refusal and
+retry. The native pixel fixtures cover moving windows, growth and dense
+fallback. Only static checks have run. Hardware acceptance is pending.
 
 ## Surface GPU memory budgets
 

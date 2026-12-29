@@ -95,17 +95,18 @@ int main(int argc, char **argv) {
                 << " mouseWindow=" << mouseEvent.window.windowNumber << '\n';
       return fail(__LINE__);
     }
-    auto surface = std::make_unique<MetalSurface>(SurfaceDescriptor{window.handle,
-                                                                    640,
-                                                                    360,
-                                                                    2,
-                                                                    PresentMode::VSync,
-                                                                    ColorSpace::Srgb,
-                                                                    SurfaceBackend::Metal,
-                                                                    true,
-                                                                    false,
-                                                                    {512ULL << 20}},
-                                                  *windows);
+    auto surface = std::make_unique<MetalSurface>(
+        SurfaceDescriptor{window.handle,
+                          640,
+                          360,
+                          2,
+                          PresentMode::VSync,
+                          ColorSpace::Srgb,
+                          SurfaceBackend::Metal,
+                          true,
+                          false,
+                          {.budgetBytes = 512ULL << 20, .sparseAtlases = true}},
+        *windows);
     const auto gpuBudget = surface->Diagnostics().gpuMemory;
     if (gpuBudget.swapchainBytes != 640ULL * 360 * 4 * 2 || !gpuBudget.driverReserveBytes ||
         !gpuBudget.pipelineReserveBytes)
@@ -1067,6 +1068,7 @@ int main(int argc, char **argv) {
     if (!require(DrawRetained(*surface, draw), SurfaceStatus::Ready) ||
         !require(surface->Present(), SurfaceStatus::Ready) ||
         !Nexora::Presentation::test::TexturePagePixels(*surface, 800, 450) ||
+        !Nexora::Presentation::test::SparseAtlasPixels(*surface, 800, 450) ||
         !require(surface->DrainAndDestroy(), SurfaceStatus::Ready) ||
         !require(surface->DrainAndDestroy(), SurfaceStatus::Ready))
       return fail(__LINE__);

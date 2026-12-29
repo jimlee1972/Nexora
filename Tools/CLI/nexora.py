@@ -1173,6 +1173,74 @@ def summarize_gpu(gpu):
             and math.isclose(percent, 100 * (shared / compute), abs_tol=1e-8),
             "Invalid GPU compute overlap",
         )
+    sparse = gpu.get("sparse_atlas")
+    if sparse is not None:
+        require(
+            isinstance(sparse, dict)
+            and type(sparse.get("enabled")) is bool
+            and type(sparse.get("supported")) is bool
+            and all(
+                type(sparse.get(field)) is int and 0 <= sparse[field] < (1 << 64)
+                for field in (
+                    "atlases",
+                    "source_bytes",
+                    "backing_bytes",
+                    "mapped_tiles",
+                    "capacity_tiles",
+                    "creations",
+                    "updates",
+                    "extensions",
+                    "replacements",
+                    "uploaded_tiles",
+                    "recycled_tiles",
+                    "uploaded_bytes",
+                    "dense_fallbacks",
+                )
+            ),
+            "Invalid sparse atlas counters",
+        )
+        active = sparse["atlases"]
+        source = sparse["source_bytes"]
+        backing = sparse["backing_bytes"]
+        require(
+            (
+                sparse["enabled"]
+                or not (
+                    sparse["supported"]
+                    or sparse["creations"]
+                    or sparse["dense_fallbacks"]
+                )
+            )
+            and active <= min(64, sparse["creations"])
+            and active
+            <= sparse["mapped_tiles"]
+            <= sparse["capacity_tiles"]
+            <= 256 * active
+            and (active * (512 << 10) <= source <= 64 << 20)
+            and (
+                (active and 0 < backing < source)
+                or (not active and source == backing == 0)
+            )
+            and backing <= gpu["resource_bytes"]
+            and sparse["mapped_tiles"] + sparse["recycled_tiles"]
+            <= sparse["uploaded_tiles"]
+            and sparse["extensions"] <= sparse["updates"]
+            and (
+                sparse["creations"]
+                or not (
+                    sparse["updates"]
+                    or sparse["replacements"]
+                    or sparse["uploaded_tiles"]
+                    or sparse["uploaded_bytes"]
+                )
+            )
+            and sparse["updates"] + sparse["creations"] + sparse["replacements"]
+            <= sparse["uploaded_tiles"]
+            <= sparse["uploaded_bytes"]
+            and (sparse["updates"] or not sparse["recycled_tiles"]),
+            "Sparse atlas accounting mismatch",
+        )
+        sparse["source_minus_backing_bytes"] = source - backing
     gpu["independent_compute_submissions"] = 0
     for kind in ("mesh", "texture"):
         heap = gpu.get(kind + "_heap")
