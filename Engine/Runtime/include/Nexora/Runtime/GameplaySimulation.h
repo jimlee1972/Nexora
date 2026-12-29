@@ -49,6 +49,7 @@ public:
   RaycastBatch(std::span<const RaycastRequest> requests) const;
 
 private:
+  friend class GameSceneSession;
   std::unordered_map<SimulationId, PhysicsBody> bodies_;
 };
 
@@ -107,6 +108,7 @@ public:
                 bool destination_ready = true) const;
 
 private:
+  friend class GameSceneSession;
   CharacterControllerConfig config_;
 };
 class NEXORA_RUNTIME_API StandardCharacterMotor final {
@@ -123,6 +125,7 @@ public:
                                          bool ground_ready = true);
 
 private:
+  friend class GameSceneSession;
   SimulationVector external_velocity_{};
 };
 

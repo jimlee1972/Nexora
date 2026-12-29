@@ -58,7 +58,28 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   if (project->RequiresTwoD()) {
     sprite_session =
         std::make_unique<twod::GameSpriteSession>(gameplay.world.InternalWorld(), *sprite_assets);
-    gameplay.get_twod = [&](NexoraTwoDApiV1 *api) { return sprite_session->Bridge().GetApi(api); };
+    gameplay.get_twod = [&](NexoraTwoDApiV1 *api) {
+      gameplay.sprite_api_borrowed = true;
+      return sprite_session->Bridge().GetApi(api);
+    };
+    gameplay.save_sprites = [&] { return sprite_session->Bridge().SaveAuthoredPlayback(); };
+    gameplay.restore_sprites = [&](std::span<const std::byte> bytes) {
+      auto candidate =
+          std::make_unique<twod::GameSpriteSession>(gameplay.world.InternalWorld(), *sprite_assets);
+      auto prepared = candidate->Prepare(session.View());
+      if (!prepared)
+        return false;
+      prepared->Commit();
+      prepared.reset();
+      auto &bridge = candidate->Bridge();
+      if (!bridge.PrepareAnimations() || !bridge.RestoreAuthoredPlayback(bytes))
+        return false;
+      auto check = bridge.SaveAuthoredPlayback();
+      if (!check || !std::ranges::equal(*check, bytes))
+        return false;
+      sprite_session.swap(candidate);
+      return true;
+    };
     // A fixed viewport makes replay checks independent of the host window.
     gameplay.sprite_check = [&]() -> std::optional<std::uint64_t> {
       if (!sprite_session->ValidateBindings())

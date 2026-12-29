@@ -38,6 +38,9 @@ struct PlayerGameplay final {
   // source-free/StaticView hosts leave this empty and retain the original capability table.
   std::function<std::int32_t(NexoraTwoDApiV1 *)> get_twod;
   std::function<std::optional<std::uint64_t>()> sprite_check;
+  bool sprite_api_borrowed{};
+  std::function<std::optional<std::vector<std::byte>>()> save_sprites;
+  std::function<bool(std::span<const std::byte>)> restore_sprites;
 
   // A module can cache the service tables before a probe. Keep the check at
   // the callable boundary, including when the module ignores a denied write.

@@ -605,6 +605,16 @@ void AnimatorDependencyReimport() {
             }) &&
             sprites.Bridge().PrepareAnimations(),
         "authored Animator startup");
+  auto initial = sprites.Bridge().SaveAuthoredPlayback();
+  Check(initial && sprites.Bridge().AdvanceSimulation(0.01), "save authored playback");
+  auto advanced = sprites.Bridge().SaveAuthoredPlayback();
+  Check(advanced && advanced != initial && sprites.Bridge().RestoreAuthoredPlayback(*initial) &&
+            sprites.Bridge().SaveAuthoredPlayback() == initial,
+        "restore authored playback");
+  advanced->pop_back();
+  Check(!sprites.Bridge().RestoreAuthoredPlayback(*advanced) &&
+            sprites.Bridge().SaveAuthoredPlayback() == initial,
+        "truncated playback mutated live animation");
   const auto entity = SpriteEntity(scenes.View().instances.front());
   NexoraTwoDAnimatorApiV1 api{};
   Check(sprites.Bridge().GetExtensionApi(NEXORA_2D_EXTENSION_ANIMATOR, 1, &api, sizeof(api)) == 0,

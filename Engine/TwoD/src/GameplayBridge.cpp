@@ -1083,6 +1083,63 @@ void GameplayBridge::ForgetEntity(runtime::Id entity) {
 }
 
 bool GameplayBridge::PrepareAnimations() { return CanStage() && state_->AdvanceMachines(0, true); }
+std::optional<Bytes> GameplayBridge::SaveAuthoredPlayback() const {
+  if (!CanStage() || !state_->game || !state_->animations.empty() ||
+      !state_->game->ValidateBindings())
+    return {};
+  std::size_t expected = 0;
+  for (const auto *scene : state_->game->SpriteScenes()) {
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    if (!scene->Bodies().empty())
+      return {};
+#endif
+    expected += scene->Animators().size();
+  }
+  if (expected != state_->machines.size() || expected > 4096)
+    return {};
+  detail::Writer out;
+  out.U32(1);
+  out.U32(static_cast<std::uint32_t>(expected));
+  for (const auto &[key, binding] : state_->machines) {
+    if (std::get<0>(key) || !binding.authored || !binding.automatic || !binding.events)
+      return {};
+    auto bytes = binding.machine.Save();
+    if (bytes.empty() || out.bytes.size() + bytes.size() + binding.events->size() + 16 > (4u << 20))
+      return {};
+    out.U64(std::get<1>(key));
+    out.Data(bytes);
+    out.Data(*binding.events);
+  }
+  return std::move(out.bytes);
+}
+
+bool GameplayBridge::RestoreAuthoredPlayback(std::span<const std::byte> bytes) {
+  if (!CanStage() || !state_->game || bytes.size() > (4u << 20))
+    return false;
+  detail::Reader in(bytes);
+  if (in.U32() != 1 || in.U32() != state_->machines.size())
+    return false;
+  auto staged = state_->machines;
+  for (auto &[key, binding] : staged) {
+    if (!binding.authored || !binding.automatic || std::get<0>(key) || in.U64() != std::get<1>(key))
+      return false;
+    auto saved = in.Data();
+    if (!binding.machine.Restore(saved))
+      return false;
+    auto events = in.Data();
+    if (!in.Valid() || events.empty())
+      return false;
+    binding.events = std::make_shared<const Bytes>(events.begin(), events.end());
+  }
+  if (!in.Done())
+    return false;
+  state_->machines.swap(staged);
+  if (PrepareAnimations())
+    return true;
+  state_->machines.swap(staged);
+  return false;
+}
+
 bool GameplayBridge::AdvanceSimulation(double seconds, std::string *error) {
   if (!CanStage())
     return false;

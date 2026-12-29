@@ -26,6 +26,10 @@ public:
   // Single-scene embedding: bind the optional Tilemap's local grid to a live entity.
   [[nodiscard]] bool SetTilemapAnchor(runtime::Id) noexcept;
   [[nodiscard]] bool PrepareAnimations();
+  // Authored game graphs on a freshly prepared session. Runtime API edits,
+  // pooled targets and simulated bodies require a separate owner checkpoint.
+  [[nodiscard]] std::optional<Bytes> SaveAuthoredPlayback() const;
+  [[nodiscard]] bool RestoreAuthoredPlayback(std::span<const std::byte> bytes);
   [[nodiscard]] bool AdvanceSimulation(double, std::string *error = nullptr);
 #if defined(NEXORA_HAS_PHYSICS_2D)
   [[nodiscard]] bool AdvancePhysics(double, std::string *error = nullptr);

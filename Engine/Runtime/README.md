@@ -1,5 +1,16 @@
 # V1-M4 through V1-M12 runtime contracts
 
+## Game scene checkpoints
+
+`GameSceneSession` emits NXW2 for game sessions. It stages scene records,
+entity mappings and native GameWorld bindings before publishing a restore.
+Audio records preserve gain, spatial mode, playing membership and master gain.
+Simulation builds preserve query bounds, body flags and velocities, character
+configuration, ground contact, local position and motor velocity. A reduced
+build rejects nonempty simulation sections. The receiving mixer enforces its
+own voice limit. NXW1 remains readable with empty binding tables. Device
+buffers and third-party solver objects are outside this format.
+
 ## Gameplay action input
 
 The additive C/Zig action input service and native Linux/Windows gamepad adapters are documented in

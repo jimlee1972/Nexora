@@ -2,6 +2,7 @@
 #include "Nexora/Core/Diagnostics.h"
 #include "ReplayFingerprint.h"
 #include <algorithm>
+#include <cmath>
 #include <iomanip>
 #include <limits>
 #include <sstream>
@@ -27,7 +28,8 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
   if (world.Kind() != WorldKind::Play || world.scenes_.size() > kMaximumGameScenes ||
       (s && (!s->Owner() || s->processing_ || s->stopped_ || &s->game_->InternalWorld() != &world)))
     return false;
-  out << "NXW1 " << (s != nullptr) << ' ' << world.next_id_ << ' ' << world.scenes_.size();
+  out << (s ? "NXW2 " : "NXW1 ") << (s != nullptr) << ' ' << world.next_id_ << ' '
+      << world.scenes_.size();
   for (const auto &scene : world.scenes_) {
     auto data = world.SaveScene(scene.id, 8u << 20);
     if (scene.state == SceneState::Unloaded && scene.entities.empty()) {
@@ -61,6 +63,55 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
     for (auto [id, live] : sorted)
       out << ' ' << id << ' ' << live;
   }
+  const auto &host = *s->game_;
+  struct Precision {
+    std::ostream &out;
+    std::streamsize previous;
+    ~Precision() { out.precision(previous); }
+  } precision{out, out.precision(std::numeric_limits<double>::max_digits10)};
+  auto keys = [](const auto &records) {
+    std::vector<Id> ids;
+    ids.reserve(records.size());
+    for (const auto &pair : records)
+      ids.push_back(pair.first);
+    std::ranges::sort(ids);
+    return ids;
+  };
+  out << ' ' << host.audio_.MasterGain() << ' ' << host.entity_audio_.size();
+  for (auto id : keys(host.entity_audio_)) {
+    const auto &v = host.entity_audio_.at(id);
+    if (!std::isfinite(v.gain) || v.gain < 0)
+      return false;
+    out << ' ' << id << ' ' << v.resource << ' ' << v.gain << ' ' << v.spatial << ' '
+        << host.playing_audio_.contains(id);
+  }
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+  auto vector = [&](SimulationVector v) { out << ' ' << v.x << ' ' << v.y << ' ' << v.z; };
+  out << ' ' << host.physics_.bodies_.size();
+  for (auto id : keys(host.physics_.bodies_)) {
+    auto &b = host.physics_.bodies_.at(id);
+    out << ' ' << id << ' ' << b.dynamic << ' ' << b.trigger;
+    vector(b.minimum);
+    vector(b.maximum);
+    vector(b.velocity);
+  }
+  out << ' ' << host.characters_.size();
+  for (auto id : keys(host.characters_)) {
+    const auto &binding = host.characters_.at(id);
+    const auto &config = binding.controller.config_;
+    const auto &state = binding.state;
+    out << ' ' << id << ' ' << config.radius << ' ' << config.standing_height << ' '
+        << config.crouching_height << ' ' << config.max_walkable_slope_degrees << ' '
+        << config.step_height << ' ' << config.ground_snap_distance;
+    vector(state.position);
+    vector(state.velocity);
+    vector(binding.local);
+    vector(binding.motor.external_velocity_);
+    out << ' ' << unsigned(state.ground) << ' ' << state.crouched << ' ' << state.ground_body;
+  }
+#else
+  out << " 0 0";
+#endif
   return bool(out) && out.tellp() <= (8u << 20);
 }
 
@@ -72,10 +123,11 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
   bool game{};
   Id next{};
   std::size_t count{};
-  if (!(in >> magic >> game >> next >> count) || magic != "NXW1" || game != (s != nullptr) ||
-      !next || !count || count > kMaximumGameScenes)
+  if (!(in >> magic >> game >> next >> count) || (magic != "NXW1" && (magic != "NXW2" || !s)) ||
+      game != (s != nullptr) || !next || !count || count > kMaximumGameScenes)
     return false;
-  World staged(WorldKind::Play);
+  game::GameWorld bindings(WorldKind::Play, s ? s->game_->audio_.voice_limit_ : 0);
+  auto &staged = bindings.world_;
   // Authored static snapshots can reuse a scene ID in the entity namespace.
   std::unordered_set<Id> ids, sceneIds;
   std::size_t total{};
@@ -166,6 +218,73 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
     if (candidate.pending_ && candidate.pending_->unload &&
         (mapped.size() < 2 || !mapped.contains(candidate.pending_->unload)))
       return false;
+    if (magic == "NXW2") {
+      float master{};
+      std::size_t n{};
+      if (!(in >> master >> n) || !std::isfinite(master) || n > total)
+        return false;
+      bindings.audio_.SetMasterGain(master);
+      if (master != bindings.audio_.MasterGain())
+        return false;
+      for (std::size_t i = 0; i < n; ++i) {
+        Id id{};
+        AudioVoice voice{};
+        bool playing{};
+        if (!(in >> id >> voice.resource >> voice.gain >> voice.spatial >> playing) ||
+            !std::isfinite(voice.gain) || voice.gain < 0 || bindings.entity_audio_.contains(id) ||
+            !bindings.SetAudio(id, voice) || (playing && !bindings.PlayAudio(id)))
+          return false;
+      }
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+      auto vector = [&](SimulationVector &v) {
+        return (in >> v.x >> v.y >> v.z) && std::isfinite(v.x) && std::isfinite(v.y) &&
+               std::isfinite(v.z);
+      };
+      if (!(in >> n) || n > total)
+        return false;
+      for (std::size_t i = 0; i < n; ++i) {
+        PhysicsBody b{};
+        if (!(in >> b.id >> b.dynamic >> b.trigger) || !vector(b.minimum) || !vector(b.maximum) ||
+            !vector(b.velocity) || bindings.physics_entities_.contains(b.id) ||
+            !bindings.SetPhysics(b.id, b))
+          return false;
+      }
+      if (!(in >> n) || n > total)
+        return false;
+      for (std::size_t i = 0; i < n; ++i) {
+        Id id{};
+        CharacterControllerConfig c{};
+        if (!(in >> id >> c.radius >> c.standing_height >> c.crouching_height >>
+              c.max_walkable_slope_degrees >> c.step_height >> c.ground_snap_distance) ||
+            !std::isfinite(c.radius) || !std::isfinite(c.standing_height) ||
+            !std::isfinite(c.crouching_height) || !std::isfinite(c.max_walkable_slope_degrees) ||
+            !std::isfinite(c.step_height) || !std::isfinite(c.ground_snap_distance) ||
+            bindings.characters_.contains(id) || !bindings.SetCharacter(id, c))
+          return false;
+        auto &binding = bindings.characters_.at(id);
+        auto &state = binding.state;
+        unsigned ground{};
+        if (!vector(state.position) || !vector(state.velocity) || !vector(binding.local) ||
+            !vector(binding.motor.external_velocity_) ||
+            !(in >> ground >> state.crouched >> state.ground_body) ||
+            ground > unsigned(CharacterGroundState::StreamingPending))
+          return false;
+        state.ground = CharacterGroundState(ground);
+      }
+#else
+      if (!(in >> n) || n || !(in >> n) || n)
+        return false;
+#endif
+    }
+    auto &host = *s->game_;
+    host.audio_ = std::move(bindings.audio_);
+    host.entity_audio_.swap(bindings.entity_audio_);
+    host.playing_audio_.swap(bindings.playing_audio_);
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+    host.physics_ = std::move(bindings.physics_);
+    host.characters_.swap(bindings.characters_);
+    host.physics_entities_.swap(bindings.physics_entities_);
+#endif
     s->primary_ = candidate.primary_;
     s->next_request_ = candidate.next_request_;
     s->pending_ = candidate.pending_;

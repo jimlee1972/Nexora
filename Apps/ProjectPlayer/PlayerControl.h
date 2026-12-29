@@ -67,7 +67,7 @@ class PlayerControl {
   bool prepared_{};
   bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
                       runtime::GameSceneSession *session, const std::vector<std::byte> &bytes) {
-    if (prepared_ || tick_ || running_ || gameplay.get_twod || !pending_.empty())
+    if (prepared_ || tick_ || running_ || gameplay.sprite_api_borrowed || !pending_.empty())
       return false;
     std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
     const bool replacement = in.peek() == 'R';
@@ -88,8 +88,23 @@ class PlayerControl {
     if (size && !in.read(reinterpret_cast<char *>(state.data()), size))
       return false;
     auto &world = gameplay.world.InternalWorld();
-    if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) || !End(in) ||
+    if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) ||
         (!session && !world.FindScene(scene)))
+      return false;
+    if (gameplay.get_twod) {
+      std::string marker;
+      std::uint64_t fingerprint{};
+      std::size_t length{};
+      if (!(in >> marker >> fingerprint >> length) || marker != "SP1" || !length ||
+          length > (4u << 20) || in.get() != ' ')
+        return false;
+      std::vector<std::byte> playback(length);
+      if (!in.read(reinterpret_cast<char *>(playback.data()), length) ||
+          !gameplay.restore_sprites || !gameplay.restore_sprites(playback) ||
+          gameplay.sprite_check() != fingerprint)
+        return false;
+    }
+    if (!End(in))
       return false;
     if (size) {
       gameplay.probing = true;
@@ -153,10 +168,13 @@ class PlayerControl {
     bool valid = true;
     std::ostringstream header;
     if (full) {
-      const auto stats = session ? session->Stats() : runtime::GameSceneStats{};
-      if (captured.status == Status::Unsupported || gameplay.get_twod ||
-          module->GetReloadStats().successful_reloads > 1 || stats.audio_bindings ||
-          stats.playing_audio || stats.physics_bindings || stats.character_bindings) {
+      const bool sprites = bool(gameplay.get_twod);
+      const auto playback = sprites && !gameplay.sprite_api_borrowed && gameplay.save_sprites
+                                ? gameplay.save_sprites()
+                                : std::nullopt;
+      const auto fingerprint = playback ? gameplay.sprite_check() : std::nullopt;
+      if (captured.status == Status::Unsupported ||
+          module->GetReloadStats().successful_reloads > 1 || (sprites && !fingerprint)) {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
         return;
       }
@@ -167,6 +185,11 @@ class PlayerControl {
       if (!native.empty())
         header.write(reinterpret_cast<const char *>(native.data()), native.size());
       valid = runtime::GameSceneSession::SaveCheckpoint(header, world, session);
+      if (valid && sprites) {
+        header << " SP1 " << *fingerprint << ' ' << playback->size() << ' ';
+        header.write(reinterpret_cast<const char *>(playback->data()), playback->size());
+        valid = bool(header) && header.tellp() <= (8u << 20);
+      }
       out << " 0";
     } else if (session) {
       auto view = session->View();

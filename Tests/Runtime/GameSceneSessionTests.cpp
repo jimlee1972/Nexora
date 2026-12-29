@@ -120,7 +120,21 @@ void Core() {
                 resumed.InternalWorld().FindEntity(keeper) &&
                 restored.View().camera == session.View().camera,
             "queued multi-scene checkpoint did not round trip");
-    std::istringstream truncated(saved.str().substr(0, saved.str().size() / 2));
+    Require(restored.Stats().audio_bindings == session.Stats().audio_bindings &&
+                restored.Stats().playing_audio == session.Stats().playing_audio &&
+                resumed.StopAudio(mesh_entity) && resumed.PlayAudio(mesh_entity),
+            "active audio binding was not restored");
+#if NEXORA_GAMEPLAY_SIMULATION_ENABLED
+    Require(restored.Stats().physics_bindings == session.Stats().physics_bindings &&
+                resumed.GetCharacter(parent) &&
+                resumed.GetCharacter(parent)->position == game.GetCharacter(parent)->position,
+            "native query or character binding was lost");
+#endif
+    std::stringstream again;
+    Require(runtime::GameSceneSession::SaveCheckpoint(again, resumed.InternalWorld(), &restored) &&
+                again.str() == saved.str(),
+            "native checkpoint changed after restore");
+    std::istringstream truncated(saved.str().substr(0, saved.str().size() - 1));
     Require(!runtime::GameSceneSession::RestoreCheckpoint(truncated, resumed.InternalWorld(),
                                                           &restored) &&
                 restored.TransitionFingerprint() == queued && restored.Process(),

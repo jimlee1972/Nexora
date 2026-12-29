@@ -426,6 +426,7 @@ public:
   [[nodiscard]] float MasterGain() const noexcept { return master_gain_; }
 
 private:
+  friend class GameSceneSession;
   std::size_t voice_limit_{};
   float master_gain_{1.0F};
   std::vector<AudioVoice> voices_;

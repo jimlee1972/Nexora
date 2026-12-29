@@ -1,5 +1,15 @@
 # Nexora 2D contracts
 
+### Authored game playback
+
+On the idle owner thread, `GameplayBridge::SaveAuthoredPlayback` records the
+entity-keyed Animator2D state machines and event payloads within 4 MiB.
+Use `RestoreAuthoredPlayback` on a fresh game session after preparing the
+matching scene and animations. Graph fingerprints and entity order must match.
+The Player verifies playback bytes and the extracted frame before accepting
+the candidate. Mutable API borrows, pool edits and Physics2D bodies use the
+[session journal](../../Tools/CLI/README.md#session-journals) path.
+
 [Integrated 2D scene services](AdvancedIntegration.md) cover SortingGroup, Sprite Sliced/Tiled
 (including linear filtering), independent alpha masks, animation graphs, main-project Tilemaps
 and optional [Box2D rigid bodies](../Physics2D/README.md). Scene persistence, Inspector controls,

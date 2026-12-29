@@ -462,8 +462,13 @@ the World and saved replacement bytes without executing previous ticks.
 The replacement must support activation at startup and restore stable host
 identifiers from its saved state. A failed migration discards the candidate.
 
-For 2D Sprite games or separate native game audio, physics or character bindings,
-the same commands can save `NexoraJournal1` from a fresh, paused fixed-step run.
+Both direct formats preserve native GameWorld audio, query bodies and character
+controller bindings. For authored Sprite scenes, the Player rebuilds metadata
+from the matching package, restores Animator2D playback and events, and checks
+the resulting geometry. The 4 MiB playback limit counts toward the World budget.
+
+When a module has borrowed the mutable 2D API or a scene contains Physics2D
+bodies, the same commands can save `NexoraJournal1` from a fresh, paused fixed-step run.
 Previously saved reload journals still follow this path.
 Restoring a journal **repeats every recorded command and module callback**,
 including the trusted replacement module reload at its recorded position.

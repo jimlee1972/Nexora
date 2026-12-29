@@ -62,7 +62,11 @@ authorized hot reload carries a generation marker. The launcher checks the
 replacement digest and migrates at tick zero before importing the snapshot.
 The Player checks the marker before passing bytes to the module.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
-Sprite, native binding and hot reload sessions by repeating fixed-step commands.
+dynamic 2D sessions by repeating fixed-step commands. Direct game saves include
+native GameWorld bindings and an optional SP1 block for authored Sprite
+playback. The Player checks a rebuilt Sprite session before resuming. A module
+that has borrowed the 2D API must keep its original bridge alive, so those
+sessions remain on the journal path.
 At the paused boundary, `session_probe` checks generation and native binding counts
 plus extracted Sprite vertex, index and batch data at 1280 by 720. The launcher
 discards any divergent process. Repeated external side effects cannot be rolled back.
