@@ -50,7 +50,9 @@ same-frame intervals. Independent copy timing also works without skinning.
 Residency maintenance
 includes idle textures and buffers. [Player texture placement](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
 also compacts sampled Sprite and scene textures with graphics-ordered mip copies
-and deferred retirement on D3D12, Vulkan and Metal. Native verification is pending.
+and deferred retirement on D3D12, Vulkan and Metal. The manual
+[streaming soak](../../Engine/Presentation/README.md#streaming-memory-soak)
+checks pixels and surviving leases across device replacement. Native verification is pending.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
 adds static scene cooking, paused and continuous execution, movement script authoring
 and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,

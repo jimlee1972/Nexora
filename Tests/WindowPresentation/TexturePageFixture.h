@@ -7,8 +7,9 @@
 namespace Nexora::Presentation::test {
 // Fill several native pages, retire all but the first and last allocations,
 // and sample the survivor across slot reuse without uploading it again.
-inline bool TexturePagePixels(ISurface &surface, unsigned width, unsigned height,
-                              bool requirePacking = false) {
+template <class Surface>
+bool TexturePagePixels(Surface &surface, unsigned width, unsigned height,
+                       bool requirePacking = false) {
   constexpr unsigned side = 128;
   constexpr std::uint64_t base = 46001;
   std::array<UiTextureUpload, 12> uploads{};
@@ -63,8 +64,9 @@ inline bool TexturePagePixels(ISurface &surface, unsigned width, unsigned height
 // Sample distant pieces of one immutable source and exhaust its initial
 // spare tiles. An unsupported driver must produce the same pixels with a
 // single dense upload. Also exercise queued reads before page recycling.
-inline bool SparseAtlasPixels(ISurface &surface, unsigned width, unsigned height,
-                              bool requireSparseIfSupported = false) {
+template <class Surface>
+bool SparseAtlasPixels(Surface &surface, unsigned width, unsigned height,
+                       bool requireSparseIfSupported = false, bool keepQueued = false) {
   constexpr unsigned side = 1024;
   constexpr std::uint64_t id = (1ULL << 62) + 47101;
   std::vector<std::byte> rgba(side * side * 4);
@@ -150,6 +152,10 @@ inline bool SparseAtlasPixels(ISurface &surface, unsigned width, unsigned height
                        stats.sourceBytes != before.sparseAtlases.sourceBytes ||
                        stats.denseFallbacks <= before.sparseAtlases.denseFallbacks))
       return false;
+    // Let the soak exercise device replacement with mappings, staging and
+    // the last draw still owned by the previous device.
+    if (keepQueued && frame == 6)
+      return surface.Present() == SurfaceStatus::Ready;
     if (frame == 1 || frame == 2) {
       if (surface.Present() != SurfaceStatus::Ready)
         return false;

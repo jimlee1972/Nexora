@@ -39,7 +39,8 @@ RHI 與 Player 可量測獨立運算佇列的重疊時間。Player 蒙皮可使�
 Vulkan 採用兩條佇列共同有效的時間戳位元，無法判定計數器回繞時會清除重疊統計。
 Player 分開回報跨幀繪圖與複製重疊時間及同幀傳輸重疊時間，未使用 GPU 蒙皮也可量測獨立複製佇列。
 駐留管理會自動整理閒置貼圖與緩衝區。[Player 貼圖配置](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
-也可在 D3D12、Vulkan 與 Metal 自動整理 Sprite 及場景取樣貼圖，由繪圖佇列複製各層 Mip，完成後才釋放舊配置。原生驗收待辦。
+也可在 D3D12、Vulkan 與 Metal 自動整理 Sprite 及場景取樣貼圖，由繪圖佇列複製各層 Mip，完成後才釋放舊配置。
+手動[串流壓力測試](../../Engine/Presentation/README.md#streaming-memory-soak)涵蓋裝置重建前後的畫素和存活配置，原生驗收待辦。
 [常駐 Player 工作流程](../../Tools/CLI/README.md#build-and-control-a-player) 加入靜態場景封裝、暫停與連續執行、
 移動腳本編輯與熱重載、明確授權的 V3 模組狀態遷移、鍵盤／滑鼠／手把輸入，以及行程、遊戲日誌與崩潰資訊查詢。
 [P1 工具](../../Tools/CLI/README.md#scene-and-asset-authoring) 加入多場景封裝與切換、Prefab 擷取與實例化、

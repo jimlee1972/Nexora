@@ -164,7 +164,30 @@ It sums `transient_count` and `transient_bytes` for leases created and released
 within each 60-frame window on either surface, before device replacement.
 It also recreates a healthy secondary device, checks for a fresh UI domain and records
 a new frame. It is outside default CTest. Vulkan swapchain tests separately inject device loss during
-acquire. Real driver loss and long native runs remain pending.
+acquire. The retirement check compares with each device's warm background
+texture count. Real driver loss and long native runs remain pending.
+
+### Streaming memory soak
+
+The same manual target accepts `NexoraGpuMemorySoak --streaming 3600 vulkan`.
+Select `dx12`, `vulkan` or `metal` on a compatible desktop, or omit the
+backend for automatic selection. The duration is in seconds, from 1 to
+86400. Each of two windows uses automatic budgeting with a 64 MiB cap.
+The test retires ten of twelve textures, checks a surviving image during
+compaction, then verifies moving and expanding Sprite windows against native
+pixel readback. On the secondary surface it replaces the device after an
+ordinary queued present, checks that the old residency and timing state is
+gone and repeats the image checks using identical IDs.
+
+The summary separates transfers, recycled tiles, extensions, replacements,
+dense fallbacks, moves and observed copy windows. Zero sparse creations
+cannot establish sparse hardware coverage. At the end of each cycle, four
+synchronous primary captures recycle all slots. The test checks live texture
+placements against the remaining texture count, checks shared reservation
+balances and reports first, peak and final idle resource bytes. The last
+`surviving_since_first_bytes` includes all live leases newer than the first
+idle snapshot. Investigate growth at equivalent idle points. Replacing a
+resident lease can also increase this counter. Native runs remain pending.
 
 Read `Diagnostics().gpuMemory` on the render thread. The byte counts include the following.
 

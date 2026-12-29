@@ -2,6 +2,8 @@
 
 Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-intervals) 支援繪圖、運算與複製佇列使用不同位寬的計數器，兩組比較各自處理回繞。跨幀複製重疊量測會保留批次空檔並扣除 Metal 可辨識的相依等待。測試案例涵蓋回繞、延遲完成與時鐘中斷，原生執行待驗收。
 
+手動[串流記憶體壓力測試](../../Engine/Presentation/README.md#streaming-memory-soak)涵蓋雙視窗、貼圖整理、圖塊更新、提交後重建裝置、畫素讀回與存活配置量測。僅完成靜態檢查，原生執行待辦。
+
 可啟用 [Sprite 圖集稀疏駐留](../../Engine/Presentation/README.md#sparse-sprite-atlases)，在 D3D12、Vulkan、Metal 更新多個取樣區域並保留過濾邊界。像素案例涵蓋尚未結束的讀取、重用、擴充、獨立複製佇列統計及改用完整貼圖。Vulkan 選擇佇列前會檢查 BC 區塊與邊界限制。規劃測試涵蓋縮減初始配置與擴充受拒後重選可重用圖塊。僅完成靜態檢查，原生驗收待辦。
 
 ✅ 已交付原生裝置來源記錄：Vulkan／DX12 報告保留實際選中的裝置名稱、vendor／device ID 與觀測到的原始驅動版本；Metal 保留所選裝置名稱，ID／驅動明確維持不可用。十進位字串避免 DXGI 64-bit 精度遺失。品質 benchmark 在 JSON／Markdown 保留識別並拒絕不同的觀測裝置／驅動；舊報告明確維持未識別。7 個證據政策測試於一般與最佳化 Python 通過。Build 1778（來源 `46eac3a50f83`）18 個工作全過，Linux 145/145、Windows 128/128、macOS 127/127，並通過原生 Shipping gate 與三品質量測，保留實際 llvmpipe／驅動觀測。品質 benchmark 的 GPU timestamp 與螢幕更新率仍不可用；VIS 維持 5/7，實體 GPU 預算與最終美術驗收保持開放。 [驗證證據](../../Apps/Showcase/evidence/VIS-M6-Native-Device-Provenance-CI-2026-10-07/acceptance.md).

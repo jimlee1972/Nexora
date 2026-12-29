@@ -1,6 +1,7 @@
 // Opt-in native acceptance. Requires a desktop and a visible GPU.
 #include "../../Apps/Common/TextureStreaming.h"
 #include "Nexora/Presentation/RenderSurface.h"
+#include "TexturePageFixture.h"
 #include <charconv>
 #include <chrono>
 #include <iostream>
@@ -71,6 +72,15 @@ void CreationPressure() {
   std::cout << "creation_retries=" << restored.creationBudgetRetries
             << " creation_resizes=" << restored.creationBudgetResizes << '\n';
 }
+// DrawSprites retains an immutable background texture. Measure the actual
+// baseline on each new device before checking user-texture retirement.
+std::uint64_t Warm(RenderSurface &surface) {
+  Ready(surface.BeginFrame());
+  Ready(surface.DrawSprites({}));
+  Ready(surface.EndFrame());
+  return surface.Diagnostics().twoDTextureCount;
+}
+
 void Run(unsigned seconds) {
   using Clock = std::chrono::steady_clock;
   constexpr std::uint64_t cap = 12ULL << 20;
@@ -85,11 +95,13 @@ void Run(unsigned seconds) {
     return std::move(result.surface);
   };
   auto primary = open();
+  const auto primaryBaseline = Warm(*primary);
   std::vector<std::byte> pixels(16U << 20, std::byte{255});
   std::uint64_t cycles{}, recoveries{}, transientCount{}, transientBytes{};
   const auto deadline = Clock::now() + std::chrono::seconds(seconds);
   do {
     auto secondary = open();
+    const auto secondaryBaseline = Warm(*secondary);
     const auto measure = [](RenderSurface &surface) {
       const auto profile = surface.ProfileGpuMemory();
       return std::pair{profile.checkpoint, profile.allocatedBytes};
@@ -150,8 +162,9 @@ void Run(unsigned seconds) {
         else {
           Ready(surface->RetireSpriteTextures(released));
           Ready(surface->RetireSpriteTextures(released));
-          Require(!surface->Diagnostics().twoDTextureCount, "retired ID remained visible");
         }
+        const auto baseline = surface == primary.get() ? primaryBaseline : secondaryBaseline;
+        Require(surface->Diagnostics().twoDTextureCount == baseline, "retired ID remained visible");
         const auto profile = surface->ProfileGpuMemory();
         Require(profile.usage.reservedBytes <= cap &&
                     profile.outstandingBytes == profile.usage.resourceBytes,
@@ -190,13 +203,169 @@ void Run(unsigned seconds) {
             << " transient_count=" << transientCount << " transient_bytes=" << transientBytes
             << '\n';
 }
+// Exercise the Player-facing draw path with the same native pixel checks as
+// the backend fixtures. Readbacks supply deterministic completion boundaries.
+struct CapturedFrames {
+  RenderSurface &owner;
+  SurfaceFrameInfo extent;
+  std::uint64_t &captures;
+  SurfaceStatus Acquire() {
+    const auto status = owner.BeginFrame();
+    if (status == SurfaceStatus::Ready)
+      Require(extent.width == owner.FrameInfo().width && extent.height == owner.FrameInfo().height,
+              "window extent changed during readback");
+    return status;
+  }
+  SurfaceStatus RenderUi(const UiDrawData &packet) { return owner.DrawSprites(packet); }
+  SurfaceStatus Present() { return owner.EndFrame(); }
+  std::vector<std::byte> PresentRgba8() {
+    auto pixels = owner.PresentRgba8();
+    Require(pixels.size() == std::size_t(extent.width) * extent.height * 4,
+            "incomplete native capture");
+    ++captures;
+    return pixels;
+  }
+  SurfaceStatus ReleaseSpriteTextures(std::span<const std::uint64_t> ids) {
+    return owner.ReleaseSpriteTextures(ids);
+  }
+  SurfaceDiagnostics Diagnostics() const { return owner.Diagnostics(); }
+  SurfaceMemoryProfile ProfileGpuMemory() const { return owner.ProfileGpuMemory(); }
+};
+
+void Streaming(unsigned seconds, SurfaceBackend backend) {
+  using Clock = std::chrono::steady_clock;
+  constexpr std::uint64_t cap = 64ULL << 20;
+  const auto open = [backend] {
+    RenderSurfaceDescriptor config;
+    config.title = "Nexora GPU streaming and relocation";
+    config.width = 320;
+    config.height = 240;
+    config.resizable = false;
+    config.backend = backend;
+    config.gpuMemory.budgetBytes = cap;
+    config.gpuMemory.automatic = true;
+    config.gpuMemory.sparseAtlases = true;
+    config.enableFrameCapture = config.enableGpuTiming = true;
+    auto result = CreateRenderSurface(config);
+    Require(bool(result), "streaming surface creation failed");
+    return std::move(result.surface);
+  };
+  std::uint64_t cycles{}, captures{}, moved{}, created{}, updated{}, recycled{}, extensions{},
+      replacements{}, fallbacks{}, copies{}, timed{}, highWater{};
+  const auto exercise = [&](RenderSurface &owner, bool keepQueued) {
+    const auto baseline = Warm(owner);
+    const auto before = owner.Diagnostics().sparseAtlases;
+    const auto initial = owner.ProfileGpuMemory();
+    CapturedFrames frames{owner, owner.FrameInfo(), captures};
+    const auto w = frames.extent.width, h = frames.extent.height;
+    Require(w && h && test::TexturePagePixels(frames, w, h),
+            "sampled texture relocation changed pixels");
+    Require(owner.Diagnostics().twoDTextureCount == baseline, "pooled ID survived release");
+    Require(test::SparseAtlasPixels(frames, w, h, false, keepQueued),
+            "streamed tile pixels or mapping statistics changed");
+    const auto observed = owner.Diagnostics();
+    const auto &s = observed.sparseAtlases;
+    Require(observed.twoDTextureCount == baseline + std::uint64_t(keepQueued),
+            "streaming left unexpected texture IDs");
+    if (!keepQueued)
+      Require(!s.atlases && !s.mappedTiles && !s.capacityTiles && !s.sourceBytes && !s.backingBytes,
+              "sparse source or mapping survived release");
+    const auto profile = owner.ProfileGpuMemory();
+    const auto &usage = profile.usage;
+    Require(usage.reservedBytes <= cap && profile.outstandingBytes == usage.resourceBytes &&
+                usage.adapterReservedBytes <= usage.adapterBudgetBytes,
+            "streaming lease or global budget mismatch");
+    Require(profile.textureMoves >= initial.textureMoves &&
+                profile.textureMovedBytes >= initial.textureMovedBytes &&
+                profile.textureMoveFailures == initial.textureMoveFailures,
+            "texture placement failure");
+    moved += profile.textureMoves - initial.textureMoves;
+    created += s.creations - before.creations;
+    updated += s.updates - before.updates;
+    recycled += s.recycledTiles - before.recycledTiles;
+    extensions += s.extensions - before.extensions;
+    replacements += s.replacements - before.replacements;
+    fallbacks += s.denseFallbacks - before.denseFallbacks;
+    copies += s.copyQueueBatches - before.copyQueueBatches;
+    timed += observed.gpuTiming.copyOverlap.has_value();
+    highWater = std::max(highWater, usage.peakBytes);
+  };
+  auto primary = open();
+  std::uint64_t checkpoint{}, firstIdle{}, finalIdle{}, peakIdle{}, sinceFirst{};
+  const auto deadline = Clock::now() + std::chrono::seconds(seconds);
+  do {
+    auto secondary = open();
+    exercise(*primary, false);
+    exercise(*secondary, true);
+    const auto previous = secondary->UiResourceDomain();
+    Ready(secondary->RecreateDevice(false));
+    const auto fresh = secondary->Diagnostics();
+    Require(secondary->UiResourceDomain() && previous != secondary->UiResourceDomain() &&
+                !fresh.twoDTextureCount && !fresh.sparseAtlases.atlases &&
+                !fresh.sparseAtlases.creations && !fresh.sparseAtlases.sourceBytes &&
+                !fresh.gpuTiming.copyOverlap && !fresh.gpuTiming.computeOverlap,
+            "device replacement retained streaming state");
+    // Reuse identical IDs on the new backend to catch stale cache hits.
+    exercise(*secondary, false);
+    Ready(secondary->DrainAndDestroy());
+    secondary.reset();
+    // Cycle every native frame slot after releasing the sampled images. At
+    // this boundary the persistent primary has only its background Sprite.
+    CapturedFrames idle{*primary, primary->FrameInfo(), captures};
+    for (unsigned slot = 0; slot < 4; ++slot) {
+      Ready(idle.Acquire());
+      Ready(idle.RenderUi({}));
+      (void)idle.PresentRgba8();
+    }
+    const auto snapshot = primary->ProfileGpuMemory(checkpoint);
+    const auto &usage = snapshot.usage;
+    Require(usage.reservedBytes == usage.adapterReservedBytes, "retired device retained leases");
+    std::uint64_t placements{};
+    for (const auto &page : snapshot.texturePages)
+      placements += page.allocations;
+    Require(placements <= primary->Diagnostics().twoDTextureCount,
+            "texture placement survived slot retirement");
+    finalIdle = usage.resourceBytes;
+    peakIdle = std::max(peakIdle, finalIdle);
+    if (!cycles) {
+      firstIdle = finalIdle;
+      checkpoint = snapshot.checkpoint;
+    } else {
+      Require(snapshot.outstandingBytes <= finalIdle, "filtered profile exceeds live resources");
+      sinceFirst = snapshot.outstandingBytes;
+    }
+    ++cycles;
+  } while (Clock::now() < deadline);
+  Ready(primary->DrainAndDestroy());
+  std::cout << "cycles=" << cycles << " readbacks=" << captures << " texture_moves=" << moved
+            << " sparse_creations=" << created << " sparse_updates=" << updated
+            << " recycled_tiles=" << recycled << " extensions=" << extensions
+            << " replacements=" << replacements << " dense_fallbacks=" << fallbacks
+            << " sparse_copy_batches=" << copies << " copy_windows=" << timed
+            << " peak_surface_bytes=" << highWater << " first_idle_bytes=" << firstIdle
+            << " peak_idle_bytes=" << peakIdle << " last_idle_bytes=" << finalIdle
+            << " surviving_since_first_bytes=" << sinceFirst << '\n';
+}
 } // namespace
 int main(int argc, char **argv) {
-  if (argc != 2)
+  const bool streaming = (argc == 3 || argc == 4) && std::string_view(argv[1]) == "--streaming";
+  if (argc != 2 && !streaming)
     return 2;
+  SurfaceBackend backend = SurfaceBackend::Automatic;
+  if (argc == 4) {
+    const std::string_view selected(argv[3]);
+    if (selected == "dx12")
+      backend = SurfaceBackend::Dx12;
+    else if (selected == "vulkan")
+      backend = SurfaceBackend::Vulkan;
+    else if (selected == "metal")
+      backend = SurfaceBackend::Metal;
+    else
+      return 2;
+  }
   unsigned seconds{};
-  const std::string_view input(argv[1]);
-  if (input == "--creation") {
+  const std::string_view input(argv[streaming ? 2 : 1]);
+  if (!streaming && input == "--creation") {
     try {
       CreationPressure();
       return 0;
@@ -210,7 +379,10 @@ int main(int argc, char **argv) {
       seconds > 86400)
     return 2;
   try {
-    Run(seconds);
+    if (streaming)
+      Streaming(seconds, backend);
+    else
+      Run(seconds);
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';
     return 1;
