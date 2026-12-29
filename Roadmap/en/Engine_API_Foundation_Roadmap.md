@@ -68,6 +68,8 @@ Direct saves reuse the session World and restore the saved Sprite pool
 capacity and allocation order, including from older NPS2 blocks.
 Large session saves stream through the private Player pipe with independent
 64 MiB World and Sprite budgets and a checksummed binary payload.
+Deleted authored subtrees retain their reserved IDs across scene transitions.
+Camera-less game scenes use the Player default camera after restore.
 Checkpoint callbacks cannot change host bindings, storage, scenes, mixer or
 2D state through cached APIs. An ignored denial also rejects the checkpoint.
 Box2D rebuilds its private caches.

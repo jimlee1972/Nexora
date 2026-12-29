@@ -378,6 +378,12 @@ void Run() {
   frame = sprites.Extract(960, 640);
   Check(frame && frame->statistics.input == 1 && frame->statistics.visible == 1,
         "destroyed authored reference was replayed or pooled instance lost");
+  const auto afterRemoval = sprites.Checkpoint();
+  Check(!sprites.Bridge().SaveAuthoredPlayback() && afterRemoval &&
+            sprites.RestoreCheckpoint(scenes.View(), *afterRemoval) &&
+            !sprites.FindEntity(entity) &&
+            sources.read_instances(sources.context, &handle, 1, &read) == 0,
+        "checkpoint revived removed Sprite or lost pooled state");
   Check(api.destroy_instances(api.context, &handle, 1) == 0 &&
             sources.read_instances(sources.context, &handle, 1, &read) ==
                 NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT,

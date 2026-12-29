@@ -95,6 +95,21 @@ GameSpriteSession::BindingError(const GameSpriteAssets &assets,
       return "Reimport would leave an unresolved pooled Sprite binding.";
   return nullptr;
 }
+bool GameSpriteSession::HasAllAuthoredEntities() const {
+  for (const auto &[id, entry] : state_->scenes) {
+    const auto *scene = world_->FindScene(id);
+    if (!scene || scene->state != runtime::SceneState::Active ||
+        scene->entities.size() < entry.entities.size())
+      return false;
+    std::unordered_set<runtime::Id> alive;
+    for (const auto &entity : scene->entities)
+      alive.insert(entity.id);
+    for (const auto &[source, target] : entry.entities)
+      if (!alive.contains(target))
+        return false;
+  }
+  return true;
+}
 std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
   if (!ValidateBindings())
     return {};

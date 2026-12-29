@@ -1275,8 +1275,9 @@ bool GameplayBridge::RestoreCheckpoint(std::span<const std::byte> bytes) {
 }
 
 std::optional<Bytes> GameplayBridge::SaveAuthoredPlayback() const {
+  // Rebuilding metadata from the package would revive a deleted source subtree.
   if (!CanStage() || !state_->game || !state_->animations.empty() ||
-      !state_->game->ValidateBindings())
+      !state_->game->ValidateBindings() || !state_->game->HasAllAuthoredEntities())
     return {};
 #if defined(NEXORA_HAS_PHYSICS_2D)
   // Tilemap collisions can keep a solver alive even without authored rigid bodies.

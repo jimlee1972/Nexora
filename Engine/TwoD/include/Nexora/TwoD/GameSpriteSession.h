@@ -109,6 +109,8 @@ public:
   [[nodiscard]] bool RebindForReload(runtime::World &) noexcept;
 
 private:
+  friend class GameplayBridge;
+  [[nodiscard]] bool HasAllAuthoredEntities() const;
   struct ReloadCopy final {};
   GameSpriteSession(const GameSpriteSession &, runtime::World &, ReloadCopy);
   [[nodiscard]] bool Owner() const noexcept;

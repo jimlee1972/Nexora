@@ -4,6 +4,11 @@
 
 `GameSceneSession` emits NXW2 for game sessions. It stages scene records,
 entity mappings and native GameWorld bindings before publishing a restore.
+Package instances keep the exact ID range allocated in authored order. Removing
+a parent and its descendants leaves gaps in that range. Restore verifies the
+original mapping even for removed entities and rejects a substitution with a
+new spawn or another scene's ID. A primary with no camera can use the game
+host's default camera. Pending unload retains the original scene target.
 The World section shares a 64 MiB budget with its Player prefix and module
 state. Restore bounds cumulative scene sizes before allocating each record.
 Audio records preserve gain, spatial mode, playing membership and master gain.

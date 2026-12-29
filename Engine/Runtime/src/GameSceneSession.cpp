@@ -26,12 +26,18 @@ GameSceneSession::GameSceneSession(game::GameWorld &world,
 GameSceneSession::~GameSceneSession() { Stop(); }
 bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
                                       const GameSceneSession *s) {
-  if (world.Kind() != WorldKind::Play || world.scenes_.size() > kMaximumGameScenes ||
-      (s && (!s->Owner() || s->processing_ || s->stopped_ || &s->game_->InternalWorld() != &world)))
+  if (world.Kind() != WorldKind::Play || world.scenes_.empty() ||
+      world.scenes_.size() > kMaximumGameScenes ||
+      (s && (!s->Owner() || s->processing_ || s->stopped_ || &s->game_->InternalWorld() != &world ||
+             !s->primary_ || s->instances_.empty())))
     return false;
   out << (s ? "NXW2 " : "NXW1 ") << (s != nullptr) << ' ' << world.next_id_ << ' '
       << world.scenes_.size();
+  std::size_t remaining = kCookedSceneMaximumEntities;
   for (const auto &scene : world.scenes_) {
+    if (scene.name.empty() || scene.entities.size() > remaining)
+      return false;
+    remaining -= scene.entities.size();
     auto data = world.SaveScene(scene.id, foundation::kCheckpointSectionBytes);
     if (scene.state == SceneState::Unloaded && scene.entities.empty()) {
       World tombstone(WorldKind::Play);
@@ -57,6 +63,9 @@ bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
   }
   out << ' ' << s->instances_.size();
   for (const auto &instance : s->instances_) {
+    const auto *scene = world.FindScene(instance.scene);
+    if (!scene || scene->state != SceneState::Active)
+      return false;
     out << ' ' << instance.scene << ' ' << instance.asset.high << ' ' << instance.asset.low << ' '
         << instance.entities.size();
     std::vector<std::pair<Id, Id>> sorted(instance.entities.begin(), instance.entities.end());
@@ -198,29 +207,52 @@ bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSce
         return false;
       instance.source = s->project_->ResolveScene(instance.asset);
       const auto *scene = staged.FindScene(instance.scene);
-      if (!scene || !instance.source)
+      if (!scene || scene->state != SceneState::Active || !instance.source)
         return false;
       const auto *authored = instance.source->WorldView().FindScene(instance.source->SceneId());
-      if (!authored || size != authored->entities.size())
+      if (!authored || size != authored->entities.size() || size >= next - instance.scene)
         return false;
-      std::unordered_set<Id> live, original;
-      for (auto &e : scene->entities)
+      // Process reserves a contiguous range in source order before gameplay can run.
+      // Despawn removes the entity, not its mapping. Never bind a missing entity to
+      // a later spawn, a different instance, or a scene ID on import.
+      std::unordered_set<Id> live;
+      for (const auto &e : scene->entities)
         live.insert(e.id);
-      for (auto &e : authored->entities)
-        original.insert(e.id);
+      std::unordered_map<Id, Id> expected;
+      Id reserved = instance.scene;
+      for (const auto &e : authored->entities) {
+        ++reserved;
+        if (sceneIds.contains(reserved) ||
+            (!live.contains(reserved) && !ids.insert(reserved).second))
+          return false;
+        expected.emplace(e.id, reserved);
+      }
       for (std::size_t i = 0; i < size; ++i) {
         Id from{}, to{};
-        if (!(in >> from >> to) || !original.erase(from) || !live.erase(to))
+        if (!(in >> from >> to))
           return false;
-        instance.entities.emplace(from, to);
+        const auto slot = expected.find(from);
+        if (slot == expected.end() || slot->second != to ||
+            !instance.entities.emplace(from, to).second)
+          return false;
       }
       candidate.instances_.push_back(std::move(instance));
     }
-    if (!mapped.contains(candidate.primary_) || !candidate.Camera(staged, candidate.primary_))
+    // Game presentation permits a host camera when the primary has no authored camera.
+    if (!mapped.contains(candidate.primary_))
       return false;
-    if (candidate.pending_ && candidate.pending_->unload &&
-        (mapped.size() < 2 || !mapped.contains(candidate.pending_->unload)))
-      return false;
+    if (candidate.pending_) {
+      const auto &pending = *candidate.pending_;
+      if (pending.unload) {
+        if (mapped.size() < 2 || !mapped.contains(pending.unload) || pending.asset != AssetUuid{} ||
+            pending.mode != GameSceneLoadMode::Replace || pending.persistent)
+          return false;
+      } else if (pending.mode == GameSceneLoadMode::Additive &&
+                 std::ranges::any_of(candidate.instances_, [&](const auto &instance) {
+                   return instance.asset == pending.asset;
+                 }))
+        return false;
+    }
     if (magic == "NXW2") {
       float master{};
       std::size_t n{};

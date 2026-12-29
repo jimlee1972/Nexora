@@ -4,6 +4,7 @@
 #include "Nexora/Runtime/GameplayModuleHost.h"
 #include "Nexora/Runtime/GameplayServices.h"
 
+#include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -57,6 +58,62 @@ void SessionWire() {
   }
   Require(!ReadHex(stream, 0, output) && !ReadHex(stream, kMaxBytes + 1, output),
           "session stream bounds");
+}
+void DespawnCheckpoint() {
+  const auto project = testscene::Project();
+  game::GameWorld game(runtime::WorldKind::Play);
+  runtime::GameSceneSession session(game, project);
+  std::uint64_t request{};
+  Require(session.RequestLoad(testscene::kLevel, Mode::Replace, false, request) == Error::None &&
+              session.Process() &&
+              session.RequestLoad(testscene::kTitle, Mode::Additive, false, request) ==
+                  Error::None &&
+              session.Process(),
+          "checkpoint additive setup");
+  const auto instance = session.View().instances.front();
+  const auto extra = session.View().instances.back().scene;
+  const auto child = instance.entities.at(instance.source->RenderItems().front().entity);
+  const auto parent = game.InternalWorld().Parent(child);
+  const auto camera = session.View().camera;
+  Require(parent && *parent && game.DestroyEntity(*parent) && game.DestroyEntity(camera) &&
+              !game.GetEntity(child) && !session.View().camera,
+          "remove authored subtree and camera");
+  const auto replacement = game.SpawnEntity(instance.scene);
+  Require(replacement > camera && session.RequestUnload(extra, request) == Error::None,
+          "queued unload after runtime spawn");
+  std::stringstream saved;
+  game::GameWorld resumed(runtime::WorldKind::Play);
+  runtime::GameSceneSession restored(resumed, project);
+  Require(
+      runtime::GameSceneSession::SaveCheckpoint(saved, game.InternalWorld(), &session) &&
+          runtime::GameSceneSession::RestoreCheckpoint(saved, resumed.InternalWorld(), &restored) &&
+          restored.TransitionFingerprint() == session.TransitionFingerprint() &&
+          restored.View().instances.front().entities == instance.entities &&
+          resumed.GetEntity(replacement) && !resumed.GetEntity(*parent) &&
+          !resumed.GetEntity(child) && !restored.View().camera,
+      "deleted entity remap lost");
+  const auto before = restored.TransitionFingerprint();
+  auto forged = saved.str();
+  const auto first =
+      std::ranges::min_element(instance.entities, {}, [](const auto &v) { return v.first; });
+  std::ostringstream prefix;
+  prefix << ' ' << instance.scene << ' ' << instance.asset.high << ' ' << instance.asset.low << ' '
+         << instance.entities.size() << ' ' << first->first << ' ';
+  const auto at = forged.find(prefix.str());
+  Require(at != std::string::npos, "missing checkpoint mapping");
+  forged.replace(at + prefix.str().size(), std::to_string(first->second).size(),
+                 std::to_string(replacement));
+  std::istringstream input(forged);
+  Require(
+      !runtime::GameSceneSession::RestoreCheckpoint(input, resumed.InternalWorld(), &restored) &&
+          restored.TransitionFingerprint() == before && resumed.GetEntity(replacement),
+      "forged authored mapping replaced a runtime spawn");
+  Require(restored.Process() && restored.View().instances.size() == 1 &&
+              !resumed.InternalWorld().FindScene(extra) &&
+              resumed.SpawnEntity(instance.scene) > replacement,
+          "pending unload or monotonic ID allocation lost");
+  const auto frame = runtime::CaptureGameSceneRenderItems(restored.View());
+  Require(frame && frame->empty(), "deleted mesh revived by scene restore");
 }
 void Core() {
   const auto project = testscene::Project();
@@ -413,6 +470,7 @@ int Dispatch(int argc, const std::filesystem::path &first, const std::filesystem
     if (argc != 1 && argc != 2)
       return 2;
     SessionWire();
+    DespawnCheckpoint();
     Core();
     if (argc == 2)
       Script(first);
