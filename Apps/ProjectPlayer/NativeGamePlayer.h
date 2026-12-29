@@ -51,7 +51,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     return 1;
   }
   runtime::GameSceneSession session(gameplay.world, project);
-  gameplay.services.scene = session.Api();
+  gameplay.InstallSceneApi(session.Api());
 #if defined(NEXORA_PROJECT_PLAYER_2D)
   std::unique_ptr<twod::GameSpriteSession> sprite_session;
   if (project->RequiresTwoD()) {

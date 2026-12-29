@@ -7,6 +7,7 @@
 namespace {
 struct State {
   NexoraGameplayHostV3 host;
+  NexoraGameplayAudioApiV1 mixer{};
   std::uint64_t scene{}, entity{}, fixed{}, updates{};
 };
 constexpr std::uint64_t TransformType() {
@@ -60,6 +61,10 @@ int32_t Start(void *opaque) {
   if (NexoraGetGameplayServicesV1(&host, &services) ||
       services.get_input_api(services.context, &input))
     return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+  state.mixer.struct_size = sizeof(state.mixer);
+  state.mixer.abi_version = 1;
+  if (services.get_audio_api(services.context, &state.mixer))
+    return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
   NexoraStorageApiV1 storage{};
   storage.struct_size = sizeof(storage);
   storage.abi_version = 1;
@@ -98,6 +103,10 @@ int32_t Update(void *opaque, double delta) {
 // Keep the migration payload deterministic. Never copy the host table or its pointers.
 uint32_t Save(void *opaque, void *data, uint32_t capacity) {
   const auto &state = *static_cast<State *>(opaque);
+  // Fault injection at tick seven. A cached service write must fail the
+  // probe even though the callback ignores the denial and returns valid bytes.
+  if (state.fixed == 7 && !data)
+    (void)state.mixer.set_bus_gain(state.mixer.context, NEXORA_AUDIO_BUS_MUSIC, .25F);
   const std::uint64_t counters[]{state.fixed, state.updates};
   if (data) {
     if (capacity < sizeof(counters))

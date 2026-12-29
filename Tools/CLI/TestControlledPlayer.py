@@ -25,7 +25,7 @@ class ControlledPlayer(unittest.TestCase):
         row = json.loads(self.client.stdout.readline())
         if error:
             self.assertEqual(row.get("code"), error, row)
-            return None
+            return row
         self.assertTrue(row["ok"], row)
         return row["result"]
 
@@ -421,6 +421,9 @@ class ControlledPlayer(unittest.TestCase):
                 )
                 self.assertTrue(verified["matches"])
                 self.assertIsNone(verified["moduleMatches"])
+                self.assertTrue(verified["traceMatches"])
+                self.assertTrue(verified["mixerMatches"])
+                self.assertTrue(verified["transitionsMatch"])
                 call("player_replay_verify", replayRevision="0", error="conflict")
                 call("player_replay_save", replayRevision="0", error="conflict")
                 call("player_stop")
@@ -441,6 +444,8 @@ class ControlledPlayer(unittest.TestCase):
                 queued = call("player_replay_verify", replayRevision=token)
                 self.assertTrue(queued["tickMatches"])
                 self.assertFalse(queued["stepsMatch"])
+                self.assertFalse(queued["transitionsMatch"])
+                self.assertTrue(queued["traceMatches"])
                 self.assertFalse(queued["matches"])
                 call("player_step", frames=1)
                 self.assertEqual(len(call("player_scenes")["instances"]), 1)
@@ -448,6 +453,52 @@ class ControlledPlayer(unittest.TestCase):
         call("player_stop")
         saved_path = Path(root.name) / "game.nxreplay"
         payload = json.loads(saved_path.read_text())
+        revision = replaced["replayRevision"]
+        page = call("player_replay_inspect", offset=1, limit=1)
+        self.assertEqual(page["stepCount"], 3)
+        self.assertEqual(page["boundaries"], [{"replayStep": 2, "tick": 2, "calls": 5}])
+        call("player_start", backend="vulkan", replayStep=1, error="invalid_argument")
+        call(
+            "player_start",
+            backend="vulkan",
+            replayRevision=revision,
+            replayStep=4,
+            error="invalid_argument",
+        )
+        # A verified prefix excludes events queued after its last player_step.
+        prefix = {"replayRevision": revision, "replayStep": 1}
+        partial = call("player_start", backend="vulkan", **prefix)
+        self.assertEqual((partial["tick"], partial["pendingInputs"]), (1, 0))
+        self.assertTrue(call("player_replay_verify", **prefix)["matches"])
+        self.assertEqual(len(call("player_scenes")["instances"]), 2)
+        full = call("player_replay_verify", replayRevision=revision)
+        self.assertEqual(full["firstMismatchStep"], 2)
+        self.assertFalse(full["matches"])
+        self.assertEqual(call("player_step", frames=3)["replayStep"], 2)
+        branch = call("player_replay_save", replayRevision=revision, dryRun=True)
+        self.assertEqual((branch["tick"], branch["stepCount"]), (4, 2))
+        self.assertEqual(call("player_replay_inspect")["replayRevision"], revision)
+        call("player_stop")
+        # Keep the final state intact and change only an intermediate mixer check.
+        point = payload["steps"][1]["check"]
+        original = point["mixer"]
+        point["mixer"] = str(int(original) ^ 1)
+        saved_path.write_text(json.dumps(payload))
+        changed = call("player_replay_inspect")["replayRevision"]
+        rejected = call(
+            "player_start",
+            backend="vulkan",
+            replayRevision=changed,
+            error="replay_diverged",
+        )
+        self.assertEqual((rejected["replayStep"], rejected["tick"]), (1, 1))
+        self.assertEqual(rejected["mismatches"], ["mixerMatches"])
+        call("player_status", error="not_running")
+        point["mixer"] = original
+        point["tick"] = 2
+        saved_path.write_text(json.dumps(payload))
+        call("player_replay_inspect", error="invalid_replay")
+        point["tick"] = 1
         # A valid recording with a mismatched progress fingerprint must
         # discard the candidate process even when every step succeeds.
         payload["progress"] = "1" if payload["progress"] != "1" else "2"

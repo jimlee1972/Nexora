@@ -54,14 +54,20 @@ host opens save files. A rejected restore discards the candidate process.
 
 With an explicit [replay file](../../Tools/CLI/README.md#replaying-fixed-steps)
 the host can restart game packages and trusted modules from fixed steps.
-The private paused `progress_v2` command fingerprints all World scene records,
+The private paused `progress_v3` command fingerprints all World scene records,
 including module-created logical scenes, entity poses, camera and light fields,
 mesh references, package instances and controller state. It also requests a
-bounded V3 state probe. While `save_state` runs the Player rejects direct
-World writes and new 2D or service table requests. An ignored denial still
-fails capture. Previously acquired service pointers and external I/O remain
-the module's responsibility. Replay re-executes callbacks and discards a
-divergent candidate. The original `progress` command remains for V1 recordings.
+bounded V3 module state probe. The host checks each recorded step before
+executing the next call. Mixer state and queued scene transitions have
+separate fingerprints. A caller can resume just the verified prefix of
+a recording, then issue new commands while paused.
+
+While `save_state` runs the Player rejects direct World writes, new 2D or
+service table requests and writes through previously cached mixer and scene
+tables. An ignored denial still fails capture. Other cached interfaces,
+private memory and external I/O remain the module's responsibility.
+Replay re-executes callbacks and discards a divergent candidate. The original
+`progress` and `progress_v2` commands remain for older recordings.
 
 Rotation and scale share the Runtime translation clock and transition timing.
 The controlled Player uses up to four joints per vertex. Bound geometry

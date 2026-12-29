@@ -56,6 +56,8 @@ public:
   void Stop() noexcept;
   [[nodiscard]] GameSceneView View() const;
   [[nodiscard]] GameSceneStats Stats() const noexcept;
+  // Owner-thread comparison of the pending operation, request history and instance mappings.
+  [[nodiscard]] std::optional<std::uint64_t> TransitionFingerprint() const;
   [[nodiscard]] std::string_view ErrorText() const noexcept;
   [[nodiscard]] GameSceneError Status(std::uint64_t, NexoraSceneTransitionV1 &) const noexcept;
   [[nodiscard]] NexoraGameplaySceneApiV1 Api() noexcept;

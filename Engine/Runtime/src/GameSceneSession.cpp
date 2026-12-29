@@ -1,5 +1,6 @@
 #include "Nexora/Runtime/GameSceneSession.h"
 #include "Nexora/Core/Diagnostics.h"
+#include "ReplayFingerprint.h"
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
@@ -19,6 +20,42 @@ GameSceneSession::GameSceneSession(game::GameWorld &world,
 }
 GameSceneSession::~GameSceneSession() { Stop(); }
 bool GameSceneSession::Owner() const noexcept { return owner_ == std::this_thread::get_id(); }
+std::optional<std::uint64_t> GameSceneSession::TransitionFingerprint() const {
+  if (!Owner() || processing_ || stopped_)
+    return {};
+  detail::ReplayFingerprint hash;
+  hash.Add(next_request_);
+  hash.Add(primary_);
+  for (const auto *entry : {&status_, &completed_}) {
+    hash.Add(entry->request);
+    hash.Add(entry->scene);
+    hash.Add(entry->state);
+    hash.Add(static_cast<std::uint32_t>(entry->result));
+  }
+  hash.Add(pending_.has_value());
+  if (pending_) {
+    hash.Add(pending_->id);
+    hash.Add(pending_->asset.high);
+    hash.Add(pending_->asset.low);
+    hash.Add(pending_->unload);
+    hash.Add(static_cast<std::uint32_t>(pending_->mode));
+    hash.Add(pending_->persistent);
+  }
+  hash.Add(instances_.size());
+  for (auto &instance : instances_) {
+    hash.Add(instance.scene);
+    hash.Add(instance.asset.high);
+    hash.Add(instance.asset.low);
+    std::vector<std::pair<Id, Id>> mapping(instance.entities.begin(), instance.entities.end());
+    std::ranges::sort(mapping);
+    hash.Add(mapping.size());
+    for (auto [authored, live] : mapping) {
+      hash.Add(authored);
+      hash.Add(live);
+    }
+  }
+  return hash.value;
+}
 std::unique_ptr<GameSceneSession> GameSceneSession::ForkForReload(game::GameWorld &world) const {
   if (!Owner() || processing_ || stopped_ || &world == game_ ||
       world.InternalWorld().Kind() != WorldKind::Play)

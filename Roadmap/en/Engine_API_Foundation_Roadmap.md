@@ -47,7 +47,10 @@ multi-scene packages and trusted deterministic modules. It runs callbacks
 again and checks all World scene records and controller progress. V3 modules
 with migration support also contribute a bounded state fingerprint. The host can
 require this check. `player_replay_verify` compares a paused session without a
-restart. Unserialized fields and external effects remain outside verification.
+restart. New recordings check each completed step call, including queued
+scene operations and mixer state. They support resuming a verified prefix
+and locating the first divergent step. Unserialized fields and external
+effects remain outside verification.
 The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.

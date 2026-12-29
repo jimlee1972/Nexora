@@ -66,7 +66,7 @@ class PlayerControl {
   }
   void Checkpoint(PlayerGameplay &gameplay, bool probe = false,
                   runtime::GameSceneSession *session = nullptr,
-                  runtime::GameplayModuleHost *module = nullptr) {
+                  runtime::GameplayModuleHost *module = nullptr, bool trace = false) {
     using Status = runtime::GameplayModuleHost::StateProbe::Status;
     runtime::GameplayModuleHost::StateProbe captured{};
     if (module) {
@@ -141,7 +141,17 @@ class PlayerControl {
     }
     tools.visuals.canvas.Save(out);
     tools.simulation.Save(out);
-    if (!tools.SaveAudio(out, gameplay.audio)) {
+    std::optional<std::uint64_t> mixer, transitions;
+    if (trace) {
+      out << ' ' << world.IdWatermark();
+      tools.SaveBindings(out);
+      mixer = gameplay.audio.ReplayFingerprint();
+      transitions = session ? session->TransitionFingerprint() : std::optional<std::uint64_t>{0};
+      if (!mixer || !transitions) {
+        std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
+        return;
+      }
+    } else if (!tools.SaveAudio(out, gameplay.audio)) {
       std::cout << R"({"ok":false,"code":"unsupported_voice"})" << std::endl;
       return;
     }
@@ -152,6 +162,8 @@ class PlayerControl {
       for (unsigned char byte : state)
         token = (token ^ byte) * 1099511628211ULL;
       std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"progress":")" << token << '"';
+      if (trace)
+        std::cout << R"(,"mixer":")" << *mixer << R"(","transitions":")" << *transitions << '"';
       if (module) {
         std::cout << R"(,"moduleBytes":)" << captured.bytes << R"(,"moduleState":")";
         if (captured.status == Status::Captured)
@@ -291,8 +303,10 @@ public:
           return true;
         continue;
       }
-      if ((op == "progress" || op == "progress_v2") && !running_ && control::End(input)) {
-        Checkpoint(gameplay, true, session, op == "progress_v2" ? &module : nullptr);
+      if ((op == "progress" || op == "progress_v2" || op == "progress_v3") && !running_ &&
+          control::End(input)) {
+        Checkpoint(gameplay, true, session, op == "progress" ? nullptr : &module,
+                   op == "progress_v3");
         continue;
       }
       if (op == "checkpoint" || op == "restore") {

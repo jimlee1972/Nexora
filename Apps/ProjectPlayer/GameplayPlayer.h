@@ -37,10 +37,54 @@ struct PlayerGameplay final {
   // source-free/StaticView hosts leave this empty and retain the original capability table.
   std::function<std::int32_t(NexoraTwoDApiV1 *)> get_twod;
 
+  // A module can cache the service tables before a probe. Keep the check at
+  // the callable boundary, including when the module ignores a denied write.
+  NexoraGameplayAudioApiV1 mixerApi{};
+  NexoraGameplaySceneApiV1 sceneApi{};
+  template <auto Table, auto Method, bool ReadOnly = false, class... Args>
+  static std::int32_t Forward(void *context, Args... args) {
+    if (!context)
+      return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
+    if (!ReadOnly && RejectDuringProbe(context))
+      return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+    auto &source = static_cast<PlayerGameplay *>(context)->*Table;
+    return (source.*Method)(source.context, args...);
+  }
+  void InstallAudioApi() {
+    using Api = NexoraGameplayAudioApiV1;
+    mixerApi = audio.Api();
+    auto &api = services.audio;
+    api = mixerApi;
+    api.context = this;
+    api.play = Forward<&PlayerGameplay::mixerApi, &Api::play>;
+    api.stop = Forward<&PlayerGameplay::mixerApi, &Api::stop>;
+    api.set_paused = Forward<&PlayerGameplay::mixerApi, &Api::set_paused>;
+    api.set_gain = Forward<&PlayerGameplay::mixerApi, &Api::set_gain>;
+    api.set_bus_gain = Forward<&PlayerGameplay::mixerApi, &Api::set_bus_gain>;
+    api.is_playing = Forward<&PlayerGameplay::mixerApi, &Api::is_playing, true>;
+    api.output_available = Forward<&PlayerGameplay::mixerApi, &Api::output_available, true>;
+    api.stop_all = Forward<&PlayerGameplay::mixerApi, &Api::stop_all>;
+    api.register_wave = Forward<&PlayerGameplay::mixerApi, &Api::register_wave>;
+    api.remove_asset = Forward<&PlayerGameplay::mixerApi, &Api::remove_asset>;
+  }
+  void InstallSceneApi(NexoraGameplaySceneApiV1 source) {
+    using Api = NexoraGameplaySceneApiV1;
+    sceneApi = source;
+    auto &api = services.scene;
+    api = source;
+    api.context = this;
+    api.resolve_scene = Forward<&PlayerGameplay::sceneApi, &Api::resolve_scene, true>;
+    api.request_load = Forward<&PlayerGameplay::sceneApi, &Api::request_load>;
+    api.request_unload = Forward<&PlayerGameplay::sceneApi, &Api::request_unload>;
+    api.get_status = Forward<&PlayerGameplay::sceneApi, &Api::get_status, true>;
+    api.get_active_scene = Forward<&PlayerGameplay::sceneApi, &Api::get_active_scene, true>;
+    api.get_scene_info = Forward<&PlayerGameplay::sceneApi, &Api::get_scene_info, true>;
+  }
+
   bool InitializeServices(runtime::AssetUuid project_id,
                           const std::filesystem::path &save_directory) {
     services.input = actions.Api();
-    services.audio = audio.Api();
+    InstallAudioApi();
     std::string audio_error;
     if (!audio.OpenDefaultOutput(audio_error))
       std::cerr << "ProjectPlayer audio output unavailable: " << audio_error << '\n';

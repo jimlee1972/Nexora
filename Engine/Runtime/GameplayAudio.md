@@ -16,6 +16,16 @@ context are borrowed until the owning `GameplayAudio` is destroyed; gameplay mus
 stop using them before host destruction. Calls and callbacks are serialized by the
 host on one owner thread, including hot reload and shutdown.
 
+For replay comparisons `ReplayFingerprint()` includes decoded sample content,
+sorted registrations, active and retired generations, voice slots and IDs,
+cursors, render/send coefficients and bus gains. The first probe scans each
+immutable PCM generation and caches its fingerprint. Later probes reuse that
+value. This synchronous owner-thread operation may allocate. It never invokes
+a sink or changes playback. A foreign thread gets no value. Output device
+buffers, mixed-frame telemetry and external processor histories are excluded.
+This allows checking a voice retained across a source replacement even when
+a checkpoint could no longer reconstruct it from the current source.
+
 The C++ owner may use `CapturePlayback` and `RestorePlayback` for ordinary
 music and SFX voices on current registrations with default render and send
 coefficients. These operations may allocate and must run outside the device

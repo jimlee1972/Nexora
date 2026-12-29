@@ -66,7 +66,21 @@ void PlaybackCheckpoint() {
   auto next = restored.Api();
   std::uint64_t c{};
   assert(!next.play(next.context, &play, &c) && c > b);
+  const auto before = original.ReplayFingerprint();
+  assert(before && original.ReplayFingerprint() == before);
   assert(original.RegisterPcm(10, 24000, 1, wave) && !original.CapturePlayback());
+  const auto retained = original.ReplayFingerprint();
+  assert(retained && retained != before);
+  const auto clone = original.ForkForReload();
+  assert(clone && clone->ReplayFingerprint() == retained);
+  assert(!api.set_bus_gain(api.context, NEXORA_AUDIO_BUS_MUSIC, .5F));
+  assert(original.ReplayFingerprint() != retained);
+  assert(!api.set_bus_gain(api.context, NEXORA_AUDIO_BUS_MUSIC, 1));
+  assert(original.ReplayFingerprint() == retained);
+  assert(original.SetVoiceSend(a, {.dry = .5F}));
+  assert(original.ReplayFingerprint() != retained);
+  std::thread wrong([&] { assert(!original.ReplayFingerprint()); });
+  wrong.join();
 }
 void ReloadMixer() {
   using nexora::runtime::GameplayAudio;

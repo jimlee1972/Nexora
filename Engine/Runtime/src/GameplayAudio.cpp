@@ -1,6 +1,7 @@
 #include "Nexora/Runtime/GameplayAudio.h"
 #include "GameplayAudioQueue.h"
 #include "Nexora/Runtime/Wave.h"
+#include "ReplayFingerprint.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -42,6 +43,19 @@ struct GameplayAudio::Impl {
   struct Sample {
     std::uint32_t rate{}, channels{};
     std::vector<float> pcm;
+    mutable std::optional<std::uint64_t> fingerprint;
+    std::uint64_t Fingerprint() const noexcept {
+      if (!fingerprint) {
+        detail::ReplayFingerprint hash;
+        hash.Add(rate);
+        hash.Add(channels);
+        hash.Add(pcm.size());
+        for (auto sample : pcm)
+          hash.Scalar(sample);
+        fingerprint = hash.value;
+      }
+      return *fingerprint;
+    }
     std::shared_ptr<Residency> residency;
     Sample(std::uint32_t r, std::uint32_t c, std::vector<float> samples,
            std::shared_ptr<Residency> owner)
@@ -606,6 +620,56 @@ std::optional<double> GameplayAudio::VoiceCursor(std::uint64_t voice) const noex
     return {};
   auto count = v->sample->pcm.size() / v->sample->channels;
   return v->loop ? std::fmod(v->cursor, static_cast<double>(count)) : v->cursor;
+}
+
+std::optional<std::uint64_t> GameplayAudio::ReplayFingerprint() const {
+  const auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id())
+    return {};
+  detail::ReplayFingerprint hash;
+  hash.Add(s.rate);
+  hash.Add(s.next_id);
+  for (auto gain : s.gains)
+    hash.Scalar(gain);
+  // Assign ordinals by sorted asset ID and then voice slot. Distinguish a retained
+  // old generation even if a replacement has identical samples.
+  std::unordered_map<const Impl::Sample *, std::size_t> generations;
+  const auto addSample = [&](const auto &sample) {
+    auto [it, inserted] = generations.try_emplace(sample.get(), generations.size());
+    hash.Add(it->second);
+    if (inserted)
+      hash.Add(sample->Fingerprint());
+  };
+  std::vector<std::uint64_t> assets;
+  assets.reserve(s.assets.size());
+  for (auto &entry : s.assets)
+    assets.push_back(entry.first);
+  std::ranges::sort(assets);
+  hash.Add(assets.size());
+  for (auto id : assets) {
+    hash.Add(id);
+    addSample(s.assets.at(id));
+  }
+  hash.Add(s.voices.size());
+  for (const auto &v : s.voices) {
+    hash.Add(v.id);
+    if (!v.id)
+      continue;
+    addSample(v.sample);
+    hash.Scalar(v.cursor);
+    hash.Add(v.bus);
+    hash.Add(v.loop);
+    hash.Add(v.paused);
+    hash.Scalar(v.gain);
+    hash.Add(v.render.downmix);
+    hash.Scalar(v.render.left);
+    hash.Scalar(v.render.right);
+    hash.Scalar(v.render.rate);
+    hash.Scalar(v.send.dry);
+    for (auto gain : v.send.gains)
+      hash.Scalar(gain);
+  }
+  return hash.value;
 }
 
 std::optional<GameplayAudio::Playback> GameplayAudio::CapturePlayback() const {

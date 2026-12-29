@@ -442,20 +442,59 @@ hot reload, starting from a preset or checkpoint, or exceeding a recording
 limit disables saving for that session. A restored replay can be extended.
 For a CLI build, supply the same project and scene on both starts.
 
+#### Inspecting and resuming a recorded step
+
+New recordings use `NexoraReplay3`. Every successful `player_step` records one
+state check after its last tick. For example, two calls of 60 frames each
+give `replayStep` 1 at tick 60 and 2 at tick 120. Use smaller calls to narrow
+down a divergence. The check may call the trusted module's `save_state`.
+If recording fails after a committed step, its successful reply contains
+`replayError`. Do not repeat that step. Saving is disabled for this run.
+
+`player_replay_inspect` returns `stepCount` and a page of `boundaries` with
+one-based `replayStep`, cumulative `tick` and recorded call count `calls`.
+The optional zero-based `offset` defaults to 0. `limit` defaults to 64 and
+allows 1–128. For a stopped Player and the matching revision from above,
+these calls stop immediately after the first recorded step, verify that
+position and preview a different continuation.
+
+```jsonl
+{"name":"player_replay_inspect","arguments":{"offset":0,"limit":8}}
+{"name":"player_start","arguments":{"backend":"vulkan","replayRevision":"123","replayStep":1}}
+{"name":"player_replay_verify","arguments":{"replayRevision":"123","replayStep":1}}
+{"name":"player_step","arguments":{"frames":10}}
+{"name":"player_replay_save","arguments":{"replayRevision":"123","dryRun":true}}
+```
+
+Later calls, including inputs queued at the same tick, are excluded from
+the resumed history. The file changes only on an explicit save without
+`dryRun`. Omit `replayStep` to include all calls. Version 1 and 2 files
+retain their original final-state checks and require the matching executable.
+They have no intermediate checks and reject a requested step number.
+
+#### Comparing replay state
+
 Restore checks the Player, package, backend selection, movement script, font
 and optional trusted gameplay module. It repeats the saved calls from tick
 zero, checks imported WAVE and TGA content and compares the tick and a
 fingerprint of the Player state. Version 2 covers module-created scenes as
 well as package scenes, poses, camera and light fields, mesh references,
-controller state and pending input. A mismatch discards the new process.
-Restore time grows with the recording.
+controller state and pending input. Version 3 adds the next World ID,
+queued and completed scene operations, entity mappings, audio registrations,
+retained sample generations, playback cursors, routing and gains. It stops
+at the first divergent step before executing later commands. Errors include
+`replayStep` (null for a final check), `tick` and `mismatches`. A mismatch
+discards the new process. Restore time grows with the recording.
 
 `player_replay_verify` compares the current paused session with a saved revision
 without restarting or advancing the Player. It works with writes disabled.
 Inspect `matches`, `tickMatches`, `stepsMatch`, `progressMatches` and
 `moduleMatches`. A difference is a successful comparison with `matches: false`.
-The step comparison includes pending scene requests. A stale revision or a
-different launch returns `conflict`.
+`stepsMatch` compares commands. `traceMatches` compares intermediate state
+checks, with `firstMismatchStep` identifying the first different or missing
+check. `mixerMatches` and `transitionsMatch` isolate current audio and scene
+transition differences. These new checks are null on legacy recordings.
+A stale revision or a different launch returns `conflict`.
 
 Save, inspect, verify and restored starts report `moduleCoverage`.
 
@@ -472,7 +511,7 @@ Only `captured` yields a boolean `moduleMatches`. Otherwise it is null and
 verify and restore. Inspection still works on older files.
 
 A V3 module must supply stable, side-effect-free `save_state` output of 1 byte
-through 1 MiB. Saving, previewing and verifying may call it. A failed capture
+through 1 MiB. Recording steps, saving, previewing and verifying may call it. A failed capture
 returns `module_capture_failed`. A module mismatch on restore returns
 `module_diverged`. The file stores a change fingerprint and length only.
 The Player never loads module bytes from a replay. Use trusted recordings and

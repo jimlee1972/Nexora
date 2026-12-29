@@ -113,15 +113,35 @@ def inspect_module_replay(args, package, environment, root):
             and not restored[3]["matches"] and not restored[3]["moduleMatches"],
             "module step mismatch was not detected")
 
+    # The fixture tries a write through a cached audio table during save_state.
+    # A failed check must not turn a successful step into a retryable command.
+    denied = session(("player_start", {"backend": "vulkan"}),
+                     ("player_step", {"frames": 7}), ("player_status", {}),
+                     ("player_replay_save", revision), ("player_stop", {}),
+                     failures=[None, None, None, "unsupported", None])
+    require(denied[1].get("replayError") == "module_capture_failed" and denied[2]["tick"] == 7,
+            "rejected cached write did not preserve the committed tick")
+
     # Change only the private state fingerprint. The scene and ticks still match.
     path = root / "module.nxreplay"
     data = json.loads(path.read_text())
-    require(data["moduleBytes"] == 16 and data["format"] == "NexoraReplay2", "module metadata")
+    require(data["moduleBytes"] == 16 and data["format"] == "NexoraReplay3", "module metadata")
+    require(data["steps"][0]["check"]["tick"] == 3 and restored[1]["traceMatches"]
+            and restored[3]["firstMismatchStep"] == 2, "MCP step verification")
     data["moduleState"] = str(int(data["moduleState"]) ^ 1)
     path.write_text(json.dumps(data))
     changed = session(("player_replay_inspect", {}))[0]["replayRevision"]
     session(("player_start", {"backend": "vulkan", "replayRevision": changed}),
             ("player_status", {}), failures=["module_diverged", "not_running"])
+    for step in data["steps"]:
+        step.pop("check", None)
+    data.pop("transitions")
+    data.pop("mixer")
+    data["format"] = "NexoraReplay2"
+    path.write_text(json.dumps(data))
+    previous = session(("player_replay_inspect", {}))[0]
+    require(previous["moduleCoverage"] == "captured" and previous["stepCount"] == 0,
+            "version 2 coverage")
     data.pop("moduleBytes")
     data.pop("moduleState")
     data["format"] = "NexoraReplay1"

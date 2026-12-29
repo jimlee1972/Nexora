@@ -151,6 +151,8 @@ public:
   // Owner-thread borrow in storage order, including inactive and unloaded records.
   // Expires on World mutation. Replay probes also cover module-created logical scenes.
   [[nodiscard]] std::span<const Scene> SceneRecords() const noexcept { return scenes_; }
+  // Diagnostic only. Reading the next scene/entity ID does not reserve it.
+  [[nodiscard]] Id IdWatermark() const noexcept { return next_id_; }
   [[nodiscard]] const Scene *FindScene(Id scene) const;
   [[nodiscard]] const Entity *FindEntity(Id entity) const;
   // Atomic transform-only publication, O(scene entities + writes). Duplicate/missing IDs,

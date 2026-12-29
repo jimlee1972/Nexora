@@ -66,6 +66,9 @@ public:
   };
   [[nodiscard]] std::optional<double> VoiceCursor(std::uint64_t voice) const noexcept;
   [[nodiscard]] std::optional<Playback> CapturePlayback() const;
+  // Owner-thread comparison only. Includes retired sample generations and non-default routing.
+  // The first probe of each immutable generation scans its PCM. No device or sink calls.
+  [[nodiscard]] std::optional<std::uint64_t> ReplayFingerprint() const;
   // Requires a fresh mixer. Restores all slots together without calling the sink.
   bool RestorePlayback(const Playback &state);
   explicit GameplayAudio(std::uint32_t sample_rate = 48000, std::uint32_t maximum_voices = 64);

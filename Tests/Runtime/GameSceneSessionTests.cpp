@@ -100,9 +100,15 @@ void Core() {
       "transient simulation bindings");
 #endif
   const auto old_snapshot = game.InternalWorld().SaveScene(first);
+  const auto idle = session.TransitionFingerprint();
+  Require(idle && session.TransitionFingerprint() == idle, "unstable transition fingerprint");
   reject = true;
   Require(session.RequestLoad(testscene::kTitle, Mode::Replace, false, request) == Error::None,
           "request replacement");
+  const auto queued = session.TransitionFingerprint();
+  Require(queued && queued != idle, "queued replacement missed by replay");
+  std::thread probe([&] { Require(!session.TransitionFingerprint(), "foreign replay probe"); });
+  probe.join();
   NexoraSceneTransitionV1 status{};
   status.struct_size = sizeof(status);
   Require(session.Status(old_completed, status) == Error::None && status.state == 2,
@@ -114,6 +120,8 @@ void Core() {
   Require(session.Status(request, status) == Error::None && status.state == 3 &&
               status.result == -3,
           "failed request status");
+  Require(session.TransitionFingerprint() != queued && session.TransitionFingerprint() != idle,
+          "failed transition missed by replay");
 #if NEXORA_GAMEPLAY_SIMULATION_ENABLED
   Require(session.Stats().physics_bindings == 1 && session.Stats().character_bindings == 1 &&
               game.GetCharacter(parent).has_value(),

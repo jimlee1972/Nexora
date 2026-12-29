@@ -745,14 +745,15 @@ def validate_preset(data, project, checkpoint=False):
     require(media <= 16, "Limit presets to 16 media bindings")
 
 
+REPLAY_STEP = {"type": "integer", "minimum": 1, "maximum": 4096}
 CONTROL = {
     "player_replay_inspect": (
-        "Inspect the launcher's fixed replay file and its replayRevision.",
-        obj({}),
+        "Inspect the launcher's fixed replay revision and page through verified step boundaries.",
+        obj({}, **PAGE),
     ),
     "player_replay_verify": (
-        "Compare the paused Player to a saved revision without restarting it. May call the trusted module's save_state.",
-        obj({"replayRevision": TOKEN}),
+        "Compare the paused Player to a saved revision or its prefix through a one-based replayStep without restarting it. May call the trusted module's save_state.",
+        obj({"replayRevision": TOKEN}, replayStep=REPLAY_STEP),
     ),
     "player_replay_save": (
         "Save bounded fixed-step commands to the launcher's replay file. Use replayRevision 0 for creation.",
@@ -767,7 +768,7 @@ CONTROL = {
         obj({"presetRevision": TOKEN}, dryRun=DRY),
     ),
     "player_start": (
-        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks.",
+        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Optional replayStep stops after that one-based player_step call.",
         obj(
             {},
             **SCENE,
@@ -775,6 +776,7 @@ CONTROL = {
             presetRevision=ID,
             checkpointRevision=ID,
             replayRevision=ID,
+            replayStep=REPLAY_STEP,
         ),
     ),
     "player_status": (
@@ -782,7 +784,7 @@ CONTROL = {
         obj({}, id=ID),
     ),
     "player_step": (
-        "Advance the paused Player a relative number of fixed 60 Hz ticks.",
+        "Advance the paused Player a relative number of fixed 60 Hz ticks. With replay recording, this may call save_state. A replayError on success means the ticks already ran.",
         obj({"frames": {"type": "integer", "minimum": 1, "maximum": 600}}),
     ),
     "player_pause": ("Pause before the next simulation tick.", obj({})),
@@ -1179,16 +1181,96 @@ def module_coverage(data):
     return "captured"
 
 
+PROBE_COMMAND = {
+    "NexoraReplay1": "progress",
+    "NexoraReplay2": "progress_v2",
+    "NexoraReplay3": "progress_v3",
+}
+TRACE_FIELDS = {
+    "tick",
+    "progress",
+    "moduleState",
+    "moduleBytes",
+    "mixer",
+    "transitions",
+}
+
+
+def validate_trace(check, tick):
+    require(
+        isinstance(check, dict) and set(check) == TRACE_FIELDS, "Invalid replay check"
+    )
+    require(type(check["tick"]) is int and check["tick"] == tick, "Invalid check tick")
+    for key in ("progress", "mixer", "transitions"):
+        validate(check[key], TOKEN)
+        require(int(check[key]) < 1 << 64, "Invalid state fingerprint")
+    return module_coverage(check)
+
+
+def replay_prefix(data, index):
+    if index is None:
+        return data
+    for count, step in enumerate(data["steps"], 1):
+        if "check" in step:
+            index -= 1
+            if not index:
+                return {**data, "steps": data["steps"][:count], **step["check"]}
+    return None
+
+
+def compare_trace(saved, live):
+    expected = [step["check"] for step in saved if "check" in step]
+    actual = [step["check"] for step in live if "check" in step]
+    for i, (left, right) in enumerate(zip(expected, actual), 1):
+        if left != right:
+            return i
+    if len(expected) != len(actual):
+        return min(len(expected), len(actual)) + 1
+    return None
+
+
+def same_commands(saved, live):
+    def commands(steps):
+        for step in steps:
+            yield step["name"], step["arguments"], step.get("digest")
+
+    return len(saved) == len(live) and all(
+        a == b for a, b in zip(commands(saved), commands(live))
+    )
+
+
 def replay_comparison(data, progress):
     return {
         "tickMatches": data["tick"] == progress["tick"],
         "progressMatches": data["progress"] == progress["progress"],
+        "mixerMatches": data["mixer"] == progress.get("mixer")
+        if "mixer" in data
+        else None,
+        "transitionsMatch": data["transitions"] == progress.get("transitions")
+        if "transitions" in data
+        else None,
         "moduleMatches": (
             data["moduleState"] == progress.get("moduleState")
             and data["moduleBytes"] == progress.get("moduleBytes")
         )
         if module_coverage(data) == "captured"
         else None,
+    }
+
+
+def divergence(saved, live, index=None):
+    checks = replay_comparison(saved, live)
+    if module_coverage(saved) != module_coverage(live):
+        checks["moduleMatches"] = False
+    fields = [field for field, match in checks.items() if match is False]
+    if not fields:
+        return None
+    code = "module_diverged" if "moduleMatches" in fields else "replay_diverged"
+    return {
+        **failure(code, "Player state differs from the recording"),
+        "replayStep": index,
+        "tick": saved["tick"],
+        "mismatches": fields,
     }
 
 
@@ -1223,14 +1305,20 @@ class ReplayFile:
         data = parse(raw.decode("ascii"))
         require(
             isinstance(data, dict)
-            and data.get("format") in ("NexoraReplay1", "NexoraReplay2"),
+            and isinstance(data.get("format"), str)
+            and data["format"] in PROBE_COMMAND,
             "Invalid replay",
         )
+        traced = data["format"] == "NexoraReplay3"
         fields = {"format", "launch", "steps", "tick", "progress"}
-        if data["format"] == "NexoraReplay2":
+        if traced:
+            fields.update(TRACE_FIELDS)
+        elif data["format"] == "NexoraReplay2":
             fields.update(("moduleState", "moduleBytes"))
         require(set(data) == fields, "Invalid replay fields")
-        module_coverage(data)
+        coverage = module_coverage(data)
+        if traced:
+            validate_trace({key: data[key] for key in TRACE_FIELDS}, data["tick"])
         validate(data["progress"], TOKEN)
         require(
             isinstance(data["launch"], str)
@@ -1259,10 +1347,17 @@ class ReplayFile:
                     and re.fullmatch("[a-f0-9]{64}", step["digest"]),
                     "Invalid media digest",
                 )
+            if traced and name == "player_step":
+                fields.add("check")
             require(set(step) == fields, "Invalid replay fields")
             validate(step["arguments"], CONTROL[name][1])
             if name == "player_step":
                 tick += step["arguments"]["frames"]
+                if traced:
+                    require(
+                        validate_trace(step["check"], tick) == coverage,
+                        "Inconsistent module coverage",
+                    )
         require(
             type(data["tick"]) is int and data["tick"] == tick <= REPLAY_TICKS,
             "Invalid replay duration",
@@ -1277,6 +1372,7 @@ class ReplayFile:
             "ok": True,
             "result": {
                 "replayRevision": replay_revision(raw),
+                "stepCount": sum("check" in step for step in data["steps"]),
                 "moduleCoverage": module_coverage(data),
                 "calls": len(data["steps"]),
                 "tick": data["tick"],
@@ -1565,10 +1661,23 @@ class ControlledPlayer:
             return failure("unsupported", "Set --replay-file at launch")
         if name == "player_replay_inspect":
             token, data = target.read()
+            boundaries = []
+            for count, step in enumerate(data["steps"] if data else (), 1):
+                if "check" in step:
+                    boundaries.append(
+                        {
+                            "replayStep": len(boundaries) + 1,
+                            "tick": step["check"]["tick"],
+                            "calls": count,
+                        }
+                    )
+            offset = args.get("offset", 0)
             return {
                 "ok": True,
                 "result": {
                     "exists": bool(data),
+                    "stepCount": len(boundaries),
+                    "boundaries": boundaries[offset : offset + args.get("limit", 64)],
                     "moduleCoverage": module_coverage(data) if data else None,
                     "replayRevision": token,
                     "tick": data["tick"] if data else 0,
@@ -1589,6 +1698,11 @@ class ControlledPlayer:
             token, saved = target.read()
             if not saved or args["replayRevision"] != token:
                 return failure("conflict", "Replay changed")
+            saved = replay_prefix(saved, args.get("replayStep"))
+            if saved is None:
+                return failure(
+                    "invalid_argument", "No such recorded player_step boundary"
+                )
             if saved["launch"] != self.launch_digest:
                 return failure("conflict", "Replay launch differs from the live Player")
             if (
@@ -1596,22 +1710,25 @@ class ControlledPlayer:
                 and module_coverage(saved) != "captured"
             ):
                 return failure("unsupported", "Replay lacks a module fingerprint")
-        legacy = saved and saved["format"] == "NexoraReplay1"
+        version = saved["format"] if saved else self.timeline_format
         try:
-            progress = self.exchange("progress" if legacy else "progress_v2")
+            progress = self.exchange(PROBE_COMMAND[version])
         except (OSError, ValueError, OverflowError, RecursionError, TypeError):
             self.finish()
             return failure("player_failed", "Player stopped during the progress check")
         if not progress["ok"]:
             return progress
         live = progress["result"]
-        if not legacy:
-            require(
-                set(live) == {"tick", "progress", "moduleBytes", "moduleState"},
-                "Invalid progress fields",
-            )
-            validate(live["progress"], TOKEN)
-            coverage = module_coverage(live)
+        if version != "NexoraReplay1":
+            if version == "NexoraReplay3":
+                coverage = validate_trace(live, self.timeline_ticks)
+            else:
+                require(
+                    set(live) == {"tick", "progress", "moduleBytes", "moduleState"},
+                    "Invalid progress fields",
+                )
+                validate(live["progress"], TOKEN)
+                coverage = module_coverage(live)
             require(
                 (coverage == "absent") == (self.config.module is None),
                 "Unexpected module status",
@@ -1625,23 +1742,33 @@ class ControlledPlayer:
             return failure("conflict", "Player launch or tick changed")
         if saved:
             checks = replay_comparison(saved, live)
-            checks["stepsMatch"] = saved["steps"] == self.timeline
+            checks["stepsMatch"] = same_commands(saved["steps"], self.timeline)
+            traced = version == "NexoraReplay3"
+            mismatch = compare_trace(saved["steps"], self.timeline) if traced else None
+            checks["traceMatches"] = mismatch is None if traced else None
             return {
                 "ok": True,
                 "result": {
                     "replayRevision": token,
                     "moduleCoverage": module_coverage(saved),
+                    "firstMismatchStep": mismatch,
                     "matches": all(value is not False for value in checks.values())
                     and module_coverage(saved) == module_coverage(live),
                     **checks,
                 },
             }
         data = {
-            "format": "NexoraReplay2",
+            "format": self.timeline_format,
             "launch": self.launch_digest,
             "steps": self.timeline,
             **progress["result"],
         }
+        if version == "NexoraReplay3" and any(
+            module_coverage(step["check"]) != module_coverage(live)
+            for step in self.timeline
+            if "check" in step
+        ):
+            return failure("conflict", "Module state coverage changed during recording")
         return target.publish(args["replayRevision"], data, args.get("dryRun"))
 
     def call(self, commands, name, args):
@@ -1660,15 +1787,46 @@ class ControlledPlayer:
                     step = {"name": name, "arguments": args}
                     if name in REPLAY_MEDIA:
                         step["digest"] = self.media_digest
-                    self.timeline_bytes += len(encode(step)) + 1
                     if name == "player_step":
                         self.timeline_ticks += args["frames"]
+                        if (
+                            self.timeline_format == "NexoraReplay3"
+                            and self.timeline_ticks <= REPLAY_TICKS
+                        ):
+                            # The tick already committed. Never ask callers to repeat a
+                            # successful step if only the subsequent state probe failed.
+                            try:
+                                probe = self.exchange("progress_v3")
+                                if not probe["ok"]:
+                                    self.timeline = None
+                                    result["result"]["replayError"] = probe["code"]
+                                    return result
+                                validate_trace(probe["result"], self.timeline_ticks)
+                                step["check"] = probe["result"]
+                                self.boundary_count += 1
+                                result["result"]["replayStep"] = self.boundary_count
+                            except (
+                                OSError,
+                                ValueError,
+                                KeyError,
+                                TypeError,
+                                OverflowError,
+                                RecursionError,
+                                concurrent.futures.TimeoutError,
+                            ):
+                                self.timeline = None
+                                self.finish()
+                                result["result"]["replayError"] = "player_failed"
+                                return result
+                    self.timeline_bytes += len(encode(step)) + 1
                     if (
                         self.timeline_ticks > REPLAY_TICKS
                         or len(self.timeline) >= REPLAY_CALLS
                         or self.timeline_bytes > REPLAY_BYTES
                     ):
                         self.timeline = None
+                        result["result"].pop("replayStep", None)
+                        result["result"]["replayError"] = "limit"
                     else:
                         self.timeline.append(step)
             return result
@@ -1689,6 +1847,10 @@ class ControlledPlayer:
                     return failure("conflict", "Stop the current Player first")
                 self.timeline = None
                 replay = None
+                if "replayStep" in args and "replayRevision" not in args:
+                    return failure(
+                        "invalid_argument", "replayStep needs replayRevision"
+                    )
                 if "replayRevision" in args:
                     if (
                         not self.config.replay
@@ -1718,7 +1880,12 @@ class ControlledPlayer:
                         return failure(
                             "unsupported", "Replay lacks a module fingerprint"
                         )
-                    if replay["format"] == "NexoraReplay2" and (
+                    replay = replay_prefix(replay, args.get("replayStep"))
+                    if replay is None:
+                        return failure(
+                            "invalid_argument", "No such recorded player_step boundary"
+                        )
+                    if replay["format"] != "NexoraReplay1" and (
                         (module_coverage(replay) == "absent")
                         != (self.config.module is None)
                     ):
@@ -1784,6 +1951,10 @@ class ControlledPlayer:
                 self.replay_backend = args.get("backend", "automatic")
                 if self.config.replay and not recipe:
                     self.timeline = []
+                    self.timeline_format = (
+                        replay["format"] if replay else "NexoraReplay3"
+                    )
+                    self.boundary_count = 0
                     self.timeline_ticks = self.timeline_bytes = 0
                     if self.project:
                         script = commands.call("gameplay_inspect", self.project)
@@ -1832,25 +2003,39 @@ class ControlledPlayer:
                             return failure(
                                 "replay_failed", "Saved command failed or media changed"
                             )
-                    legacy = replay["format"] == "NexoraReplay1"
-                    verified = self.exchange("progress" if legacy else "progress_v2")
+                        if self.timeline is None:
+                            self.finish()
+                            return {
+                                **failure(
+                                    applied["result"].get(
+                                        "replayError", "replay_failed"
+                                    ),
+                                    "Player could not record replay progress",
+                                ),
+                                "tick": self.timeline_ticks,
+                                "replayStep": self.boundary_count + 1
+                                if "check" in step
+                                else None,
+                            }
+                        if "check" in step:
+                            difference = divergence(
+                                step["check"],
+                                self.timeline[-1]["check"],
+                                self.boundary_count,
+                            )
+                            if difference:
+                                self.finish()
+                                return difference
+                    verified = self.exchange(PROBE_COMMAND[self.timeline_format])
                     if not verified["ok"]:
                         self.finish()
                         return verified
-                    live = verified["result"]
-                    checks = replay_comparison(replay, live)
-                    if checks["moduleMatches"] is False or module_coverage(
-                        replay
-                    ) != module_coverage(live):
+                    difference = divergence(replay, verified["result"])
+                    if difference:
                         self.finish()
-                        return failure(
-                            "module_diverged",
-                            "Serialized module state differs from the recording",
-                        )
+                        return difference
                     if (
-                        not checks["tickMatches"]
-                        or not checks["progressMatches"]
-                        or replay["steps"] != self.timeline
+                        replay["steps"] != self.timeline
                         or self.replay_identity() != self.launch_digest
                     ):
                         self.finish()
@@ -1861,6 +2046,8 @@ class ControlledPlayer:
                     reply = self.exchange("status 0")
                     if reply["ok"]:
                         reply["result"]["replayRevision"] = revision
+                        if "replayStep" in args:
+                            reply["result"]["replayStep"] = args["replayStep"]
                         reply["result"]["moduleCoverage"] = module_coverage(replay)
                 if recipe and reply["ok"]:
                     if checkpoint and self.script_revision != recipe["scriptRevision"]:

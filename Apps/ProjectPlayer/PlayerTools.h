@@ -36,12 +36,14 @@ class PlayerTools {
     if (op == "audio_source") {
       if (!End(in) || (!sources_.contains(id) && sources_.size() >= 64))
         return false;
-      auto target = sources_.contains(id) ? sources_.at(id) : ++nextSource_;
+      auto target = sources_.contains(id) ? sources_.at(id) : nextSource_ + 1;
       if (!audio.RegisterWave(target, payload))
         return false;
       Id revision = 14695981039346656037ULL;
       for (auto value : payload)
         revision = (revision ^ std::to_integer<unsigned>(value)) * 1099511628211ULL;
+      if (!sources_.contains(id))
+        nextSource_ = target;
       waveRevisions_[target] = revision;
       sources_[id] = target;
       return true;
@@ -158,6 +160,11 @@ class PlayerTools {
   }
 
 public:
+  void SaveBindings(std::ostream &out) const {
+    out << ' ' << lastRequest_ << ' ' << nextSource_ << ' ' << sources_.size();
+    for (auto [source, asset] : sources_)
+      out << ' ' << source << ' ' << asset << ' ' << waveRevisions_.at(asset);
+  }
   bool SaveAudio(std::ostream &out, const runtime::GameplayAudio &audio) const {
     auto state = audio.CapturePlayback();
     if (!state)

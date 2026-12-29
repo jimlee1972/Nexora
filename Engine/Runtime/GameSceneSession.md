@@ -26,6 +26,13 @@ and World owners alive through module callbacks and library finalizers. Final ad
 all World movement; retirement/commit are allocation-free. These methods do not schedule module
 reload, validate migration payloads, acquire a device or establish native GUI acceptance.
 
+For replay verification, `TransitionFingerprint()` reads the pending load or
+unload arguments, current and last completed status, next request ID, primary
+scene and authored-to-live mappings in deterministic order. It allocates
+temporary sorting storage and never processes a request. It returns no value
+off the owner thread, while processing or after stop. The Player separately
+checks the World's next scene/entity ID through `IdWatermark()`.
+
 One request may be pending. A second request reports Busy without changing its output. Request
 IDs are monotonic and never reused in the session. Scene/entity IDs come from the live World's
 monotonic allocator; authored IDs and parents are remapped even when source scenes overlap.
