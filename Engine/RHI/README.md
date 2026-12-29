@@ -1764,7 +1764,10 @@ validation remain pending.
 `GpuResidency::Seal` also offers completed unpinned textures and buffers to
 automatic GPU memory maintenance under a 200 microsecond soft scheduling budget
 and 20 percent fragmentation threshold. Pending relocation can outlive the
-frame. Retain fallback assets until the moving handle becomes available.
+frame. Even after an eviction, Seal polls submitted pool moves with an empty
+candidate set and zero scheduling budget. This lets completed copies and
+retirements finish under sustained pressure without starting a new move.
+Retain fallback assets until the moving handle becomes available.
 Alias groups remain under device-wide maintenance.
 
 With independent queues and GPU timing enabled, `DeviceDiagnostics::queue_overlap`

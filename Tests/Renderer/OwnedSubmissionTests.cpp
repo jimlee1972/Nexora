@@ -1025,6 +1025,29 @@ void ResidencyPolicy() {
   Require(pool.MaintainIdleTextures({}, {0, 20}) == GpuMemoryStep::Moved, "idle copy not polled");
   pool.DestroyTexture({3, 7});
 
+  // Both pages are charged. Start the copy explicitly to avoid a timing
+  // dependency on the frame's soft scheduling budget.
+  MoveDevice pressure(true, true, MoveDevice::Layout::Split);
+  auto plan = std::make_shared<ResidencyPlan>();
+  for (auto index : {3u, 6u})
+    plan->assets.push_back(
+        {ResidencyPlan::Reload{[index](Device &) { return TextureHandle{index, 7}; }}, 0, true});
+  GpuResidency cache(pressure, plan);
+  Require(cache.Texture(0) == idle[0] && cache.Texture(1) == TextureHandle{6, 7},
+          "missing pressure candidates");
+  cache.Seal(0);
+  cache.Prioritize(0, 0, false);
+  cache.Prioritize(1, 0, false);
+  Require(pressure.MaintainIdleResources(idle, {}, {1000000, 20}) == GpuMemoryStep::Pending &&
+              !cache.Resident(0) && cache.Resident(1),
+          "expected pending relocation");
+  pressure.complete = true;
+  cache.Seal(0);
+  Require(cache.Evictions() == 1 && !cache.Resident(1) && cache.Resident(0) &&
+              pressure.starts == 1 && pressure.GpuMemoryUsage().reserved_bytes == 65536,
+          "eviction starved completed relocation or started another move");
+  Require(cache.EvictOne() && pressure.releases == 2, "relocated resource still busy");
+
   GpuMemoryHistory history;
   std::vector<detail::GpuPages::Lease> charges;
   for (unsigned i = 0; i < 4; ++i) {

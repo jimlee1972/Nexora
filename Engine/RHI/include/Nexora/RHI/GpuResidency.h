@@ -579,10 +579,15 @@ public:
         slot.fence = (std::max)(submission, slot.fence);
         slot.recording = false;
       }
-    if (!Maintain() && !device_.RequiresRecreation()) {
+    const bool evicted = Maintain();
+    if (device_.RequiresRecreation())
+      return;
+    // Continuous pressure must not starve an already submitted move. Poll
+    // after eviction, with neither eligible handles nor time for new work.
+    idle_.clear();
+    buffers_.clear();
+    if (!evicted) {
       const auto completed = device_.CompletedSubmissionValue();
-      idle_.clear();
-      buffers_.clear();
       for (const auto &slot : slots_)
         if (!slot.recording && !slot.pinned && !slot.ticket && slot.fence <= completed) {
           if (slot.texture.IsValid())
@@ -590,8 +595,8 @@ public:
           if (slot.buffer.IsValid())
             buffers_.push_back(slot.buffer);
         }
-      (void)device_.MaintainIdleResources(idle_, buffers_, {200, 20});
     }
+    (void)device_.MaintainIdleResources(idle_, buffers_, {evicted ? 0u : 200u, 20});
   }
   bool EvictOne(unsigned maximumPriority = ~0U) { return EvictOne(maximumPriority, nullptr); }
 

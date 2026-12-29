@@ -55,6 +55,7 @@ readback and timing consistency. Native acceptance is pending.
 Residency maintenance
 includes idle textures and buffers. Automatic maintenance can merge partly
 occupied pages with contiguous gaps on the same heap and memory class.
+Eviction still polls pending copies and defers new moves until a later frame.
 [Player texture placement](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
 also compacts sampled Sprite and scene textures with graphics-ordered mip copies
 and deferred retirement on D3D12, Vulkan and Metal. The manual

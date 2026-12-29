@@ -42,6 +42,7 @@ RHI 與 Player 可量測獨立運算佇列的重疊時間。Player 蒙皮可使�
 Vulkan 採用兩條佇列共同有效的時間戳位元，無法判定計數器回繞時會清除重疊統計。
 Player 分開回報跨幀繪圖與複製重疊時間及同幀傳輸重疊時間，未使用 GPU 蒙皮也可量測獨立複製佇列。
 駐留管理會自動整理閒置貼圖與緩衝區。相同 Heap 與記憶體類型的分頁即使各自只有一段連續空間，也可自動合併。
+發生驅逐的幀仍會檢查已送出的搬移並回收舊配置，暫緩啟動新的搬移。
 [Player 貼圖配置](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
 也可在 D3D12、Vulkan 與 Metal 自動整理 Sprite 及場景取樣貼圖，由繪圖佇列複製各層 Mip，完成後才釋放舊配置。
 手動[串流壓力測試](../../Engine/Presentation/README.md#streaming-memory-soak)涵蓋裝置重建前後的畫素和存活配置，原生驗收待辦。
