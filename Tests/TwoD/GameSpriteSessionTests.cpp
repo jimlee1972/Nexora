@@ -132,6 +132,8 @@ void Run() {
   Check(!(legacy_host.capabilities & NEXORA_GAMEPLAY_CAPABILITY_2D_API) &&
             !legacy_host.get_twod_api,
         "source-free host unexpectedly advertises TwoD");
+  Check(sprites.Bridge().SetApiVeto(&gameplay, &player::PlayerGameplay::RejectDuringProbe),
+        "main checkpoint guard");
   gameplay.get_twod = [&](NexoraTwoDApiV1 *output) { return sprites.Bridge().GetApi(output); };
   const auto host = gameplay.Host();
   Check((host.capabilities & NEXORA_GAMEPLAY_CAPABILITY_2D_API) && host.get_twod_api,
@@ -237,6 +239,57 @@ void Run() {
   NexoraTwoDInstanceHandle handle{};
   Check(sources.create_instances(sources.context, &pooled, 1, &handle) == 0 && handle.owner,
         "main source pool creation");
+  // Save/load callbacks may have copied every table long before the checkpoint.
+  gameplay.InstallInputApi();
+  const auto input = gameplay.services.input;
+  const NexoraGameplayInputBindingV1 binding{sizeof(binding), 1, 1, 0, 69, 1, 0, 0};
+  Check(input.bind(input.context, 0, 1, &binding) == 0 && gameplay.actions.Submit(0, 1, 0, 69, 1),
+        "cached action setup");
+  unsigned writes{};
+  NexoraStorageApiV1 slot{};
+  slot.context = &writes;
+  slot.save = [](void *p, const char *, uint32_t, uint32_t, const void *, uint32_t) -> int32_t {
+    ++*static_cast<unsigned *>(p);
+    return NEXORA_STORAGE_OK;
+  };
+  slot.remove = [](void *p, const char *, uint32_t) -> int32_t {
+    ++*static_cast<unsigned *>(p);
+    return NEXORA_STORAGE_OK;
+  };
+  gameplay.InstallStorageApi(slot);
+  auto storage = gameplay.services.storage;
+  auto denied = [&](auto call, int error = NEXORA_GAMEPLAY_ERROR_LIFECYCLE) {
+    player::PlayerGameplay::CheckpointScope scope(gameplay);
+    Check(call() == error && gameplay.rejected, "cached API escaped checkpoint guard");
+  };
+  denied([&] { return input.clear_bindings(input.context, 0, 1); });
+  denied([&] { return input.bind(input.context, 0, 2, &binding); });
+  denied([&] { return storage.save(storage.context, "x", 1, 1, "x", 1); }, NEXORA_STORAGE_IO_ERROR);
+  denied([&] { return storage.remove(storage.context, "x", 1); }, NEXORA_STORAGE_IO_ERROR);
+  denied([&] { return api.destroy_instances(api.context, &handle, 1); });
+  denied([&] { return sources.set_sprite(sources.context, entity, nullptr); });
+  denied([&] { return render.set_sprite(render.context, entity, &renderValue); });
+  denied([&] { return api.pause_animation(api.context, entity, 0); });
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  NexoraPhysics2DApiV1 physics{};
+  Check(api.get_extension_api(api.context, NEXORA_2D_EXTENSION_PHYSICS, 1, &physics,
+                              sizeof(physics)) == 0,
+        "cached physics extension");
+  NexoraPhysics2DHandle body{};
+  denied([&] { return physics.set_entity_body(physics.context, entity, nullptr, &body); });
+#endif
+  {
+    player::PlayerGameplay::CheckpointScope scope(gameplay);
+    NexoraGameplayActionStateV1 action{};
+    action.struct_size = sizeof(action);
+    action.abi_version = 1;
+    Check(input.read_action(input.context, 0, 1, &action) == 0 && action.held && !gameplay.rejected,
+          "read-only cached action");
+  }
+  Check(!gameplay.probing && !writes && storage.remove(storage.context, "x", 1) == 0 &&
+            writes == 1 && sprites.Pool().Find({handle.owner, handle.index, handle.generation}) &&
+            Read(sources, entity).source_high == second_id.high,
+        "checkpoint guard mutated state or failed to release");
   // The main Game router is not a single-scene reload owner, even with valid cloned inputs.
   auto cloned_world = world;
   twod::SpriteScene cloned_scene(cloned_world, level_scene);

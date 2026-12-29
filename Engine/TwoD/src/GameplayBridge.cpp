@@ -113,6 +113,8 @@ struct GameplayBridge::State {
   InstancePool *pool;
   std::thread::id thread{std::this_thread::get_id()};
   bool entered{};
+  void *vetoContext{};
+  ApiVeto veto{};
 #if defined(NEXORA_HAS_PHYSICS_2D)
   std::unique_ptr<PhysicsSession> physics;
   PhysicsSession *Physics() {
@@ -253,6 +255,8 @@ struct GameplayBridge::State {
       bool &flag;
       ~Leave() { flag = false; }
     } leave{s.entered};
+    if (s.veto && s.veto(s.vetoContext))
+      return Lifecycle;
     try {
       s.Synchronize();
       return f(s);
@@ -936,6 +940,8 @@ bool GameplayBridge::CanStage() const noexcept {
 }
 void GameplayBridge::CopyStagedState(GameplayBridge &destination) const {
   auto &target = *destination.state_;
+  target.vetoContext = state_->vetoContext;
+  target.veto = state_->veto;
   target.clips = state_->clips;
   target.revision = state_->revision;
   target.primary = state_->primary;
@@ -1018,6 +1024,13 @@ bool GameplayBridge::RebindForReload(runtime::World &world, SpriteScene &scene, 
   state_->scene = &scene;
   state_->tiles = tiles;
   state_->pool = pool;
+  return true;
+}
+bool GameplayBridge::SetApiVeto(void *context, ApiVeto veto) noexcept {
+  if (!CanStage() || (veto && !context))
+    return false;
+  state_->vetoContext = context;
+  state_->veto = veto;
   return true;
 }
 int32_t GameplayBridge::GetApi(NexoraTwoDApiV1 *output) noexcept {

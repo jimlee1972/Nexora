@@ -1,5 +1,11 @@
 # Nexora 2D contracts
 
+A host can set an owner-thread `GameplayBridge::SetApiVeto` callback before
+lending a C table to a module. The base table, source table and extensions
+consult it before synchronization, including through cached contexts. A veto
+returns a lifecycle error and preserves output. The callback cannot reenter
+the bridge. Its borrowed context must outlive the bridge and any reload fork.
+
 ### Authored game playback
 
 On the idle owner thread, `GameplayBridge::SaveAuthoredPlayback` records the

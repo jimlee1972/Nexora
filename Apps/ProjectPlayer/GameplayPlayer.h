@@ -16,6 +16,7 @@
 #include <limits>
 #include <new>
 #include <optional>
+#include <type_traits>
 
 namespace nexora::player {
 
@@ -44,16 +45,44 @@ struct PlayerGameplay final {
 
   // A module can cache the service tables before a probe. Keep the check at
   // the callable boundary, including when the module ignores a denied write.
+  NexoraGameplayInputApiV1 inputApi{};
+  NexoraStorageApiV1 storageApi{};
   NexoraGameplayAudioApiV1 mixerApi{};
   NexoraGameplaySceneApiV1 sceneApi{};
   template <auto Table, auto Method, bool ReadOnly = false, class... Args>
   static std::int32_t Forward(void *context, Args... args) {
     if (!context)
       return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
-    if (!ReadOnly && RejectDuringProbe(context))
+    if (!ReadOnly && RejectDuringProbe(context)) {
+      if constexpr (std::is_same_v<decltype(Table), decltype(&PlayerGameplay::storageApi)>)
+        return NEXORA_STORAGE_IO_ERROR;
       return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+    }
     auto &source = static_cast<PlayerGameplay *>(context)->*Table;
     return (source.*Method)(source.context, args...);
+  }
+  void InstallInputApi() {
+    using Api = NexoraGameplayInputApiV1;
+    inputApi = actions.Api();
+    auto &api = services.input;
+    api = inputApi;
+    api.context = this;
+    api.read_action = Forward<&PlayerGameplay::inputApi, &Api::read_action, true>;
+    api.bind = Forward<&PlayerGameplay::inputApi, &Api::bind>;
+    api.clear_bindings = Forward<&PlayerGameplay::inputApi, &Api::clear_bindings>;
+    api.read_device = Forward<&PlayerGameplay::inputApi, &Api::read_device, true>;
+    api.read_pointer = Forward<&PlayerGameplay::inputApi, &Api::read_pointer, true>;
+  }
+  void InstallStorageApi(NexoraStorageApiV1 source) {
+    using Api = NexoraStorageApiV1;
+    storageApi = source;
+    auto &api = services.storage;
+    api = source;
+    api.context = this;
+    api.save = Forward<&PlayerGameplay::storageApi, &Api::save>;
+    api.load = Forward<&PlayerGameplay::storageApi, &Api::load, true>;
+    api.remove = Forward<&PlayerGameplay::storageApi, &Api::remove>;
+    api.exists = Forward<&PlayerGameplay::storageApi, &Api::exists, true>;
   }
   void InstallAudioApi() {
     using Api = NexoraGameplayAudioApiV1;
@@ -88,17 +117,19 @@ struct PlayerGameplay final {
 
   bool InitializeServices(runtime::AssetUuid project_id,
                           const std::filesystem::path &save_directory) {
-    services.input = actions.Api();
+    InstallInputApi();
     InstallAudioApi();
     std::string audio_error;
     if (!audio.OpenDefaultOutput(audio_error))
       std::cerr << "ProjectPlayer audio output unavailable: " << audio_error << '\n';
     if (!save_directory.empty()) {
       storage = std::make_unique<runtime::GameplayStorage>(save_directory, project_id.ToString());
-      services.storage.struct_size = sizeof(services.storage);
-      services.storage.abi_version = 1;
-      if (storage->GetApi(services.storage) != NEXORA_GAMEPLAY_OK)
+      NexoraStorageApiV1 api{};
+      api.struct_size = sizeof(api);
+      api.abi_version = NEXORA_STORAGE_ABI_VERSION;
+      if (storage->GetApi(api) != NEXORA_GAMEPLAY_OK)
         return false;
+      InstallStorageApi(api);
     }
     return true;
   }
@@ -167,21 +198,30 @@ struct PlayerGameplay final {
   // Only the owner thread calls module callbacks in the controlled Player.
   // Reject direct writes and new service access even if save_state ignores errors.
   bool probing{}, rejected{};
-  static bool RejectDuringProbe(void *context) {
+  static bool RejectDuringProbe(void *context) noexcept {
     auto &self = *static_cast<PlayerGameplay *>(context);
     if (!self.probing)
       return false;
     self.rejected = true;
     return true;
   }
+  struct CheckpointScope {
+    PlayerGameplay &owner;
+    explicit CheckpointScope(PlayerGameplay &player) noexcept : owner(player) {
+      owner.probing = true;
+      owner.rejected = false;
+    }
+    ~CheckpointScope() { owner.probing = false; }
+    CheckpointScope(const CheckpointScope &) = delete;
+    CheckpointScope &operator=(const CheckpointScope &) = delete;
+  };
+  bool RestoreModule(runtime::GameplayModuleHost &module, const std::vector<std::byte> &state) {
+    CheckpointScope scope(*this);
+    return module.RestoreCheckpoint(state) && !rejected;
+  }
   runtime::GameplayModuleHost::StateProbe Probe(runtime::GameplayModuleHost &module,
                                                 std::vector<std::byte> *output = nullptr) {
-    struct Reset {
-      PlayerGameplay &owner;
-      ~Reset() { owner.probing = false; }
-    } reset{*this};
-    probing = true;
-    rejected = false;
+    CheckpointScope scope(*this);
     auto result = module.CaptureCheckpoint(output);
     return rejected ? runtime::GameplayModuleHost::StateProbe{} : result;
   }

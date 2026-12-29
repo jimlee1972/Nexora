@@ -36,6 +36,10 @@ public:
 #endif
   GameplayBridge(const GameplayBridge &) = delete;
   GameplayBridge &operator=(const GameplayBridge &) = delete;
+  // Optional owner-thread veto runs before synchronization for every cached API entry.
+  // The borrowed context must outlive this bridge. The callback must not reenter the bridge.
+  using ApiVeto = bool (*)(void *) noexcept;
+  [[nodiscard]] bool SetApiVeto(void *context, ApiVeto) noexcept;
   // Caller sets output->struct_size. Failure leaves output unchanged.
   [[nodiscard]] int32_t GetApi(NexoraTwoDApiV1 *output) noexcept;
   [[nodiscard]] int32_t GetSourceApi(NexoraTwoDSourceApiV1 *output) noexcept;

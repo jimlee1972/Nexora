@@ -59,8 +59,13 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     sprite_session =
         std::make_unique<twod::GameSpriteSession>(gameplay.world.InternalWorld(), *sprite_assets);
     gameplay.get_twod = [&](NexoraTwoDApiV1 *api) {
-      gameplay.sprite_api_borrowed = true;
-      return sprite_session->Bridge().GetApi(api);
+      auto &bridge = sprite_session->Bridge();
+      if (!bridge.SetApiVeto(&gameplay, &PlayerGameplay::RejectDuringProbe))
+        return static_cast<std::int32_t>(NEXORA_GAMEPLAY_ERROR_LIFECYCLE);
+      auto status = bridge.GetApi(api);
+      if (status == NEXORA_GAMEPLAY_OK)
+        gameplay.sprite_api_borrowed = true;
+      return status;
     };
     gameplay.save_sprites = [&] {
       if (!gameplay.sprite_api_borrowed) {

@@ -112,11 +112,7 @@ class PlayerControl {
     if (!End(in))
       return false;
     if (size) {
-      gameplay.probing = true;
-      gameplay.rejected = false;
-      const auto restored = module.RestoreCheckpoint(state);
-      gameplay.probing = false;
-      if (!restored || gameplay.rejected)
+      if (!gameplay.RestoreModule(module, state))
         return false;
       std::vector<std::byte> check;
       if (gameplay.Probe(module, &check).status !=

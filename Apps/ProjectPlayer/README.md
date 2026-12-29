@@ -90,10 +90,11 @@ executing the next call. Mixer state and queued scene transitions have
 separate fingerprints. A caller can resume just the verified prefix of
 a recording, then issue new commands while paused.
 
-While `save_state` runs the Player rejects direct World writes, new 2D or
-service table requests and writes through previously cached mixer and scene
-tables. An ignored denial still fails capture. Other cached interfaces,
-private memory and external I/O remain the module's responsibility.
+During a checkpoint probe or direct module import, the Player rejects World
+writes, new host service requests and mutations through cached mixer, scene,
+action binding and storage tables. All cached 2D calls are blocked because
+even a query can synchronize live metadata. An ignored denial still fails the
+operation. Private memory and external I/O remain the module's responsibility.
 Replay re-executes callbacks and discards a divergent candidate. The original
 `progress` and `progress_v2` commands remain for older recordings.
 
