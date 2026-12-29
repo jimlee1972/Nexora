@@ -1330,8 +1330,10 @@ have a whole-batch interval. An inline dispatch contributes to graphics only.
 `computeOverlap` merges the last 32 comparable completed graphics and compute
 intervals per surface, including slots completed out of order. Graphics coverage
 starts no earlier than the end of its own skin dependency. D3D12 maps both
-queue clocks to QPC. Vulkan requires 64-bit counters and an enabled KHR or EXT
-calibrated timestamps extension. Metal uses completed command-buffer GPU times
+queue clocks to QPC. Vulkan uses the common valid counter bits with an enabled
+KHR or EXT calibrated timestamps extension. Native ticks unwrap relative to
+the last completion, including earlier results arriving late. A long pause
+or uncertain wrap clears the overlap window. No CPU offset enters the result. Metal uses completed command-buffer GPU times
 and excludes the dependent graphics interval if its wait cannot be separated.
 The percentage is the intersection divided by compute coverage. Either missing
 lane leaves the window unavailable. This measures queue intervals, which may

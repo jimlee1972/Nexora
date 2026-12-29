@@ -13,7 +13,45 @@ void Require(bool value, const char *message) {
   if (!value)
     throw std::runtime_error(message);
 }
+void TestVulkanClock() {
+  using namespace std::chrono;
+  using nexora::rhi::detail::VulkanClock;
+  const steady_clock::time_point t{};
+  VulkanClock clock;
+  Nexora::Presentation::detail::ComputeWindow window;
+  // One millisecond per tick. Different family widths and garbage high bits
+  // must not split the two related samples across the 8-bit rollover.
+  auto starts = clock.Align(64, 8, 1e6, t, t + 12ms, 511, 0xfafa);
+  Require(!starts.reset && starts.graphics == 0 && starts.compute == -5, "initial clock alignment");
+  auto sample = window.Observe(starts.graphics, 7, starts.compute, 5);
+  Require(sample && sample->computeMilliseconds == 5 && sample->overlapMilliseconds == 0,
+          "negative relative compute interval ending at zero was lost");
+  starts = clock.Align(64, 8, 1e6, t + 2ms, t + 17ms, 518, 0x4f02);
+  Require(!starts.reset && starts.graphics == 7 && starts.compute == 3, "mixed width rollover");
+  sample = window.Observe(starts.graphics, 4, starts.compute, 4);
+  Require(sample && sample->graphicsMilliseconds == 11 && sample->computeMilliseconds == 9 &&
+              sample->overlapMilliseconds == 4,
+          "wrapped overlap coverage");
+  starts = clock.Align(64, 8, 1e6, t, t + 19ms, {}, 246);
+  Require(!starts.reset && !starts.graphics && starts.compute == -9, "out-of-order completion");
+  starts = clock.Align(64, 8, 1e6, t + 200ms, t + 211ms, 199, {});
+  Require(starts.reset && starts.graphics == 0 && !starts.compute,
+          "stale half-wrap window retained");
+  starts = clock.Align(64, 8, 1e6, t + 212ms, t + 220ms, 201, 140);
+  Require(starts.reset && !starts.graphics && !starts.compute, "impossible pair accepted");
+  starts = clock.Align(64, 8, 1e6, t, t + 128ms, 0, 0);
+  Require(starts.reset && !starts.graphics && !starts.compute, "ambiguous completion accepted");
+  starts = clock.Align(0, 64, 1e6, t, t + 1ms, 1, 1);
+  Require(starts.reset && !starts.graphics && !starts.compute, "missing queue counter accepted");
+  starts = clock.Align(64, 64, 1, t, t + 1ms, UINT64_MAX - 31, {});
+  starts = clock.Align(64, 64, 1, t, t + 2ms, 32, {});
+  Require(!starts.reset && starts.graphics && std::abs(*starts.graphics - 0.000064) < 1e-12,
+          "high counter lost low tick precision");
+  starts = clock.Align(64, 64, 1, t + 3ms, t + 4ms, 32, {});
+  Require(starts.reset && starts.graphics == 0, "discontinuous clock linked separate windows");
+}
 void Run() {
+  TestVulkanClock();
   using namespace Nexora::Presentation;
   using detail::SurfaceQueue;
   using detail::SurfaceQueueFamily;

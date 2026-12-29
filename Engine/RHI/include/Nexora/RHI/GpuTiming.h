@@ -40,7 +40,7 @@ class QueueWindow {
 
 public:
   void Add(QueueOverlap &out, bool compute, double begin, double end) noexcept {
-    if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end <= begin)
+    if (!std::isfinite(begin) || !std::isfinite(end) || end <= begin)
       return;
     samples_[next_++ % samples_.size()] = {begin, end, compute};
     struct Event {
@@ -51,7 +51,8 @@ public:
     unsigned n = 0;
     out = {};
     for (auto x : samples_) {
-      if (x.end == 0)
+      // A valid relative interval can end exactly at the first observed timestamp.
+      if (x.end <= x.begin)
         continue;
       if (x.compute)
         ++out.compute_samples;

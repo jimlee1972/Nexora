@@ -7863,7 +7863,8 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > **獨立 Queue 與暫存 Heap 仍待原生驗收**
 > D3D12、Metal、Vulkan 已實作可選用的 Graphics／Compute 獨立排程、緩衝區 Copy、
 > 有容量上限的配置重用，以及不同暫存影像依使用區間共用 Heap 位置。
-> Vulkan 可跨 Queue Family 並行共享緩衝區。僅完成靜態檢查，原生正確性、
+> Vulkan 可跨 Queue Family 並行共享緩衝區。共用裝置時鐘可支援不同位寬的時間戳，
+> 回繞次數不明時清除重疊統計。僅完成靜態檢查，原生正確性、
 > 實機重疊與效能仍待驗收。詳見
 > [RHI 契約](../../Engine/RHI/README.md#independent-queues-and-gpu-memory-reuse)。
 

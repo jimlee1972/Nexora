@@ -38,7 +38,9 @@ Vulkan grow backing in place. Metal replaces a full heap. CLI and MCP separate
 physical backing from logical streaming bytes and report dense fallbacks.
 RHI and Player profiling measure independent compute overlap. Player skinning
 can use a separate GPU queue with inline and CPU fallback. CLI and MCP expose
-comparable lane coverage and the share of compute overlapping graphics. Residency maintenance
+comparable lane coverage and the share of compute overlapping graphics. Vulkan
+uses the common valid timestamp bits and discards ambiguous clock windows.
+Residency maintenance
 includes idle textures and buffers. [Player texture placement](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
 also compacts sampled Sprite and scene textures with graphics-ordered mip copies
 and deferred retirement on D3D12, Vulkan and Metal. Native verification is pending.

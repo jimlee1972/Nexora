@@ -323,8 +323,8 @@ public:
       gpuMemory_.Join(nexora::rhi::SharedGpuBudget(
           nexora::rhi::GpuAdapterKey::Vulkan(id.deviceUUID, id.deviceLUID, id.deviceLUIDValid)));
     }
-    const bool wantClock = gpuTimingEnabled_ && timestampBits_ == 64 &&
-                           computeTimestampBits_ == 64 && selected.compute != selected.graphics;
+    const bool wantClock = gpuTimingEnabled_ && timestampBits_ && computeTimestampBits_ &&
+                           selected.compute != selected.graphics;
     const char *clock = nullptr;
     if ((gpuMemory_.Automatic() || wantClock) &&
         deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
@@ -1890,7 +1890,7 @@ private:
     if (!frame.timingSequence)
       return;
     const auto read = [&](unsigned first, unsigned bits,
-                          std::optional<double> *start = nullptr) -> std::optional<double> {
+                          std::optional<std::uint64_t> *start = nullptr) -> std::optional<double> {
       if (!frame.timestamps || !bits)
         return {};
       std::array<std::uint64_t, 4> values{};
@@ -1900,13 +1900,15 @@ private:
                                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
       if (result != VK_SUCCESS || !values[1] || !values[3])
         return {};
-      if (start && calibratedTimestamps_ && bits == 64)
-        *start = static_cast<double>(values[0]) * timestampPeriodNs_ / 1e6;
-      return detail::TimestampMilliseconds(values[0], values[2], bits, timestampPeriodNs_,
-                                           detail::CompletionWallMilliseconds(frame.submittedAt));
+      const auto measured =
+          detail::TimestampMilliseconds(values[0], values[2], bits, timestampPeriodNs_,
+                                        detail::CompletionWallMilliseconds(frame.submittedAt));
+      if (start && calibratedTimestamps_ && measured)
+        *start = values[0];
+      return measured;
     };
     auto &timing = diagnostics_.gpuTiming;
-    std::optional<double> graphicsStart, computeStart;
+    std::optional<std::uint64_t> graphicsStart, computeStart;
     const auto graphics = read(0, timestampBits_, &graphicsStart);
     const auto compute =
         frame.computing ? read(8, computeTimestampBits_, &computeStart) : std::nullopt;
@@ -1926,7 +1928,15 @@ private:
         timing.copyOverlapMilliseconds = 0.0;
       }
     }
-    timing.computeOverlap = computeWindow_.Observe(graphicsStart, graphics, computeStart, compute);
+    if (calibratedTimestamps_) {
+      const auto starts = queueClock_.Align(
+          timestampBits_, computeTimestampBits_, timestampPeriodNs_, frame.submittedAt,
+          std::chrono::steady_clock::now(), graphicsStart, computeStart);
+      if (starts.reset)
+        computeWindow_ = {};
+      timing.computeOverlap =
+          computeWindow_.Observe(starts.graphics, graphics, starts.compute, compute);
+    }
     frame.copyQuery = frame.copyQuery == 4 ? 6 : 4;
     frame.timingSequence = 0;
   }
@@ -3599,6 +3609,7 @@ private:
   bool calibratedTimestamps_{};
   unsigned timestampBits_{}, copyTimestampBits_{}, computeTimestampBits_{};
   detail::ComputeWindow computeWindow_;
+  nexora::rhi::detail::VulkanClock queueClock_;
   double timestampPeriodNs_{};
   std::uint64_t timingSequence_{};
   VkSurfaceKHR surface_{};

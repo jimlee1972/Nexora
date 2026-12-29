@@ -33,6 +33,7 @@ Metal 可設定初始預留頁數，超出容量時可替換貼圖。
 Metal 可替換已滿的堆積。CLI 與 MCP 會分列實體配置和串流邏輯用量，並回報改用完整貼圖的次數。
 RHI 與 Player 可量測獨立運算佇列的重疊時間。Player 蒙皮可使用獨立運算佇列，
 不支援時可改由繪圖佇列或 CPU 執行。CLI 與 MCP 會回報時鐘可比較的佇列涵蓋時間及運算與繪圖重疊的比例。
+Vulkan 採用兩條佇列共同有效的時間戳位元，無法判定計數器回繞時會清除重疊統計。
 駐留管理會自動整理閒置貼圖與緩衝區。[Player 貼圖配置](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
 也可在 D3D12、Vulkan 與 Metal 自動整理 Sprite 及場景取樣貼圖，由繪圖佇列複製各層 Mip，完成後才釋放舊配置。原生驗收待辦。
 [常駐 Player 工作流程](../../Tools/CLI/README.md#build-and-control-a-player) 加入靜態場景封裝、暫停與連續執行、

@@ -1750,9 +1750,12 @@ With independent queues and GPU timing enabled, `DeviceDiagnostics::queue_overla
 integrates the most recent 32 valid graphics and compute submission intervals.
 `concurrent_compute_percent` divides their intersection by compute coverage
 after merging each lane. Missing lanes leave the percentage unavailable.
-D3D12 calibrates queue clocks against QPC. Vulkan requires 64-bit timestamps on
-both lanes and an enabled KHR or EXT calibrated timestamps extension. Without
-it, supported queues still report durations independently. A transfer family
+D3D12 calibrates queue clocks against QPC. Vulkan requires valid counters on
+both lanes and an enabled KHR or EXT calibrated timestamps extension. The
+shared clock uses the narrower counter width and masks both values before
+subtraction. An ambiguous wrap or discontinuity clears the overlap window.
+Submission and completion bounds only reject impossible offsets. Without
+a shared clock, supported queues still report durations independently. A transfer family
 without timestamps no longer disables graphics timing. Metal uses command buffer
 GPU time. Queue intervals may include waits.
 This diagnostic describes submission overlap and cannot measure shader occupancy.

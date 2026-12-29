@@ -746,7 +746,10 @@ and compute intervals on the device generation, including those between polls.
 It reports each lane's sample count and covered milliseconds. Divide
 `overlap_ms` by `compute_ms` and multiply by 100 to get `concurrent_compute_percent`.
 A zero percentage means measured serialization. Missing comparable clocks or
-an empty lane produce a null window. The calculation excludes the graphics
+an empty lane produce a null window. Vulkan accepts unequal timestamp widths
+on a shared device clock and resets this window after an ambiguous counter
+wrap. Individual submission durations remain available when measurable.
+The calculation excludes the graphics
 wait for its own skin batch. Other waits may remain in the intervals, so this
 metric cannot establish shader occupancy.
 

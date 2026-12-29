@@ -1672,7 +1672,8 @@ The deployment-isolation correction passes full Development224/224,zero failures
 > **Independent queues and transient heaps — native acceptance pending**
 > D3D12, Metal and Vulkan have opt-in independent Graphics/Compute queues, buffer Copy,
 > bounded allocation reuse and distinct transient images sharing nonoverlapping heap slots.
-> Vulkan can select multiple families with concurrent buffer sharing. Static checks only.
+> Vulkan can select multiple families with concurrent buffer sharing. A shared device clock
+> supports mixed timestamp widths. Ambiguous rollovers reset the overlap window. Static checks only.
 > Native correctness, overlap traces and performance remain open. See the
 > [RHI contract](../../Engine/RHI/README.md#independent-queues-and-gpu-memory-reuse).
 

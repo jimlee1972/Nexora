@@ -626,6 +626,7 @@ private:
   std::unordered_map<std::uint64_t, BufferRecord> buffers_;
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
   detail::QueueWindow overlap_;
+  detail::VulkanClock queue_clock_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
   mutable std::uint64_t completed_submission_{};
@@ -1219,7 +1220,7 @@ void VulkanDevice::CreateCoreObjects() {
   }
 #endif
   if (capabilities_.independent_queues_enabled && capabilities_.gpu_timing_enabled &&
-      timestamp_bits_[0] == 64 && timestamp_bits_[1] == 64) {
+      timestamp_bits_[0] && timestamp_bits_[1]) {
     auto enumerate = functions_.EnumerateDeviceExtensionProperties;
     std::uint32_t count{};
     if (enumerate(physical_device_, nullptr, &count, nullptr) == VK_SUCCESS) {
@@ -3093,13 +3094,13 @@ std::uint64_t VulkanDevice::SubmitOwned(std::unique_ptr<CommandList> commands) {
 
 void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t value) {
   std::optional<double> measured;
-  double begin_ms{};
+  std::uint64_t begin_tick{};
   if (value && capabilities_.gpu_timing_enabled && commands.timestamps_ != VK_NULL_HANDLE) {
     std::array<std::uint64_t, 4> values{};
     const auto result = functions_.GetQueryPoolResults(
         device_, commands.timestamps_, 0, 2, sizeof(values), values.data(),
         2 * sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
-    begin_ms = static_cast<double>(values[0]) * timestamp_period_ns_ / 1e6;
+    begin_tick = values[0];
     if (result == VK_SUCCESS && values[1] && values[3])
       measured = detail::TimestampMilliseconds(
           values[0], values[2], timestamp_bits_[static_cast<std::size_t>(commands.queue_type_)],
@@ -3111,9 +3112,20 @@ void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t v
   std::lock_guard lock{mutex_};
   commands.completed_token_ = value;
   if (measured && capabilities_.independent_queues_enabled && calibrated_timestamps_ &&
-      commands.queue_type_ != QueueType::Copy)
-    overlap_.Add(diagnostics_.queue_overlap, commands.queue_type_ == QueueType::Compute, begin_ms,
-                 begin_ms + *measured);
+      commands.queue_type_ != QueueType::Copy) {
+    const bool compute = commands.queue_type_ == QueueType::Compute;
+    const std::optional<std::uint64_t> tick = begin_tick;
+    const auto times =
+        queue_clock_.Align(timestamp_bits_[0], timestamp_bits_[1], timestamp_period_ns_,
+                           commands.submitted_at_, std::chrono::steady_clock::now(),
+                           compute ? std::nullopt : tick, compute ? tick : std::nullopt);
+    if (times.reset) {
+      overlap_ = {};
+      diagnostics_.queue_overlap = {};
+    }
+    if (auto start = compute ? times.compute : times.graphics)
+      overlap_.Add(diagnostics_.queue_overlap, compute, *start, *start + *measured);
+  }
   if (value && capabilities_.gpu_timing_enabled)
     detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::VulkanTimestamps, value,
                              measured);

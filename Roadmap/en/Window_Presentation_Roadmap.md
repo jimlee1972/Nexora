@@ -1,5 +1,7 @@
 # Nexora Window and Native Presentation Roadmap
 
+Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports different counter widths on the graphics and compute families. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
+
 Opt-in [sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases) support filtered multi-region updates on D3D12, Vulkan and Metal. The pixel fixtures cover queued reads, reuse, growth and dense fallback. Only static checks have run. Native acceptance is pending.
 
 ✅ Native device provenance delivery: Vulkan/DX12 reports retain the selected device name, vendor/device IDs and observed raw driver version; Metal retains its selected device name with unavailable IDs/driver. Decimal strings preserve DXGI 64-bit precision. Quality benchmarks retain identity in JSON/Markdown and reject differing observed devices/drivers; historical reports remain explicitly unidentified. Seven policy tests pass in normal and optimized Python. Build 1778 (source `46eac3a50f83`) passes all 18 jobs, Linux 145/145, Windows 128/128 and macOS 127/127, native Shipping gates and three quality measurements with actual llvmpipe/driver observations. Quality-benchmark GPU timestamps and display refresh remain unavailable; VIS stays 5/7 with physical GPU budgets and final art acceptance open. [Acceptance evidence](../../Apps/Showcase/evidence/VIS-M6-Native-Device-Provenance-CI-2026-10-07/acceptance.md).
