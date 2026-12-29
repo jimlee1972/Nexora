@@ -1,5 +1,6 @@
 #pragma once
 #include "ControlMath.h"
+#include <iomanip>
 
 namespace nexora::player::control {
 // Linear velocity and angular momentum are in world space. Inertia is diagonal
@@ -123,6 +124,97 @@ protected:
         }
       }
   }
+  bool ReadJoint(std::istream &in, Id id, bool restoring) {
+    auto axis = [restoring](Point &v) {
+      return restoring ? std::abs(Inner(v, v) - 1) < 1e-12 : Unit(v);
+    };
+    Joint j;
+    if (!(in >> std::setw(9) >> j.kind >> j.a >> j.b) || j.a == j.b || !bodies_.contains(j.a) ||
+        !bodies_.contains(j.b) || (!joints_.contains(id) && joints_.size() >= 128) ||
+        !Read(in, j.anchorA) || !Read(in, j.anchorB))
+      return false;
+    auto &a = bodies_.at(j.a), &b = bodies_.at(j.b);
+    if ((!a.dynamic && !b.dynamic) || a.trigger || b.trigger)
+      return false;
+    if (j.kind == "distance") {
+      if (!(in >> j.distance) || !Bounded(j.distance, 1e6))
+        return false;
+    } else if (j.kind == "hinge") {
+      if (!Read(in, j.axisA) || !Read(in, j.axisB) || !axis(j.axisA) || !axis(j.axisB))
+        return false;
+    } else if (j.kind != "ball")
+      return false;
+    if ((!restoring && !End(in)) || (restoring && joints_.contains(id)))
+      return false;
+    joints_[id] = j;
+    return true;
+  }
+
+  void SaveDynamics(std::ostream &out) const {
+    out << ' ' << bodies_.size();
+    for (const auto &[id, b] : bodies_) {
+      out << ' ' << id << ' ' << b.dynamic << ' ' << b.trigger << ' ' << b.gravity << ' '
+          << b.radius;
+      if (!b.radius)
+        SaveValues(out, b.extent);
+      out << ' ' << b.friction << ' ' << b.restitution;
+      if (b.dynamic) {
+        out << ' ' << b.mass << ' ' << b.damping;
+        SaveValues(out, b.torque);
+      }
+    }
+    out << ' ' << joints_.size();
+    for (const auto &[id, j] : joints_) {
+      out << ' ' << id << ' ' << j.kind << ' ' << j.a << ' ' << j.b;
+      SaveValues(out, j.anchorA);
+      SaveValues(out, j.anchorB);
+      if (j.kind == "distance")
+        out << ' ' << j.distance;
+      if (j.kind == "hinge") {
+        SaveValues(out, j.axisA);
+        SaveValues(out, j.axisB);
+      }
+    }
+  }
+  bool RestoreDynamics(std::istream &in, const runtime::World &world) {
+    unsigned count{};
+    if (!(in >> count) || count > 128)
+      return false;
+    bodies_.clear();
+    joints_.clear();
+    for (unsigned i = 0; i < count; ++i) {
+      Id id{};
+      Body b;
+      if (!(in >> id >> b.dynamic >> b.trigger >> b.gravity >> b.radius) || !id ||
+          !Bounded(std::abs(b.gravity), 1e6) || !Bounded(b.radius, 1e6))
+        return false;
+      auto e = world.FindEntity(id);
+      if (!e || e->parent || bodies_.contains(id))
+        return false;
+      if (b.radius) {
+        if (b.radius < 1e-6)
+          return false;
+      } else if (!Read(in, b.extent) ||
+                 std::ranges::any_of(b.extent, [](double x) { return x <= 0; }))
+        return false;
+      if (!(in >> b.friction >> b.restitution) || !Bounded(b.friction, 4) ||
+          !Bounded(b.restitution, 1))
+        return false;
+      if (b.dynamic && (!(in >> b.mass >> b.damping) || !Bounded(b.mass, 1e6) || b.mass < 0.001 ||
+                        !Bounded(b.damping, 1000) || !Read(in, b.torque)))
+        return false;
+      b.Orient(e->transform);
+      bodies_.emplace(id, b);
+    }
+    if (!(in >> count) || count > 128)
+      return false;
+    for (unsigned i = 0; i < count; ++i) {
+      Id id{};
+      if (!(in >> id) || !id || !ReadJoint(in, id, true))
+        return false;
+    }
+    return true;
+  }
   bool DynamicsCommand(const std::string &op, std::istream &in, std::ostream &out,
                        const runtime::World &world) {
     Id id{};
@@ -140,28 +232,8 @@ protected:
     }
     if (op == "physics3d_joint_remove")
       return End(in) && joints_.erase(id);
-    if (op == "physics3d_joint") {
-      Joint j;
-      if (!(in >> j.kind >> j.a >> j.b) || j.a == j.b || !bodies_.contains(j.a) ||
-          !bodies_.contains(j.b) || (!joints_.contains(id) && joints_.size() >= 128) ||
-          !Read(in, j.anchorA) || !Read(in, j.anchorB))
-        return false;
-      auto &a = bodies_.at(j.a), &b = bodies_.at(j.b);
-      if ((!a.dynamic && !b.dynamic) || a.trigger || b.trigger)
-        return false;
-      if (j.kind == "distance") {
-        if (!(in >> j.distance) || !Bounded(j.distance, 1e6))
-          return false;
-      } else if (j.kind == "hinge") {
-        if (!Read(in, j.axisA) || !Read(in, j.axisB) || !Unit(j.axisA) || !Unit(j.axisB))
-          return false;
-      } else if (j.kind != "ball")
-        return false;
-      if (!End(in))
-        return false;
-      joints_[id] = j;
-      return true;
-    }
+    if (op == "physics3d_joint")
+      return ReadJoint(in, id, false);
     if (op == "physics3d_joint_status") {
       if (!End(in) || !joints_.contains(id))
         return false;

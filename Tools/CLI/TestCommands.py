@@ -55,7 +55,7 @@ class Commands(unittest.TestCase):
             "launch": "a" * 64,
             "replacement": "b" * 64,
             "world": payload.hex(),
-            "state": "3 0",
+            "state": "3 0 0",
             "tick": 3,
             "steps": [],
             "media": [],
@@ -79,6 +79,49 @@ class Commands(unittest.TestCase):
                 session.publish(revision, dict(data, world=damaged.hex()), False)
             with self.assertRaises(ValueError):
                 session.replacement_version(memoryview(damaged))
+        self.assertEqual(session.read()[0], revision)
+
+    def test_session_media_compaction(self):
+        client = runpy.run_path(str(CLIENT))
+        session = client["SessionFile"](self.root / "controls.nxsession")
+
+        def step(name, **args):
+            return {"name": name, "arguments": args}
+
+        media = {"project": "Demo", "asset": "01234567-89ab-cdef-0123-456789abcdef"}
+        changed = dict(media, asset="11234567-89ab-cdef-0123-456789abcdef")
+        steps = [
+            step("audio_source", source="9", **media),
+            step("material_texture", slot=0, **media),
+            step("audio_source", source="4", **media),
+            step("material_reset", slot=0),
+            step("audio_source", source="9", **changed),
+            step("material_texture", slot=2, **changed),
+        ]
+        digests = ["a" * 64, "b" * 64, "c" * 64, None, "d" * 64, "e" * 64]
+        bindings = client["active_session_media"](steps, digests)
+        self.assertEqual(bindings, [(steps[i], digests[i]) for i in (4, 2, 5)])
+        data = {
+            "format": "NexoraSession1",
+            "launch": "a" * 64,
+            "world": "31",
+            "state": "3 0 0",
+            "tick": 3,
+            "compact": True,
+            "steps": [v[0] for v in bindings],
+            "media": [v[1] for v in bindings],
+        }
+        session.publish("0", data, False)
+        revision, record = session.read()
+        self.assertEqual(record, data)
+        for extra in (
+            {"compact": 1},
+            {"steps": steps, "media": digests},
+            {"steps": [steps[0], steps[0]], "media": digests[:2]},
+            {"steps": [steps[3]], "media": [None]},
+        ):
+            with self.assertRaises(ValueError):
+                session.publish(revision, dict(data, **extra), False)
         self.assertEqual(session.read()[0], revision)
 
     def test_large_session_boundary(self):

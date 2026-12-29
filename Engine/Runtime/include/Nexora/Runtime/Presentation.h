@@ -60,6 +60,11 @@ public:
   bool SetSkeleton(Skeleton skeleton);
   bool AddClip(AnimationAsset clip);
   bool Play(ResourceId clip, float blend_seconds = 0.0F);
+  // Borrowed until the skeleton is replaced or the graph is destroyed.
+  [[nodiscard]] const AnimationAsset *FindClip(ResourceId clip) const noexcept;
+  // Restore the clocks of an active clip and optional crossfade without advancing a frame.
+  bool RestorePlayback(ResourceId active, float elapsed, ResourceId previous, float previous_time,
+                       float blend_seconds);
   // Visual clock seek; cancels crossfade and never publishes seek displacement as root motion.
   bool Synchronize(float clip_time);
   [[nodiscard]] AnimationPose Update(float seconds);

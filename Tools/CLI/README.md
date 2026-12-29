@@ -438,14 +438,27 @@ Use `--write` to save. A fixed package example follows.
 Replace `123` with the inspected revision. Inspect returns metadata only. Use
 that revision for replacement or preview with `dryRun`. The launcher verifies
 Player, package, module, backend, script, font and media identity. A fresh
-paused process starts the module once, imports World records and mappings,
-loads module state, reapplies up to 128 setup calls and restores simulation
-progress. It does not execute earlier ticks. An incompatible setup, including
-a reference to an entity that has since been unloaded, aborts restoration.
+paused process starts the module once and restores the World, controller
+bindings, module state and simulation progress without running earlier ticks.
+New snapshots store live body and joint parameters, animation tracks and
+crossfade clocks, skin weights, widgets, Unicode runs, material overrides,
+post-processing settings and the movement script generation. Unloaded entities
+remain absent. Camera and light values come from the saved World.
+A successful movement script reload pins the new revision for subsequent
+saves. Reload a changed script before saving.
+
+The launcher reads only the current WAVE and TGA bindings, up to 64 sources
+and eight texture slots. Replaced or reset media no longer block restore.
+For static projects a bounded setup history remains available for separate
+preset and checkpoint export. Beyond 128 edits or 256 KiB of setup data,
+direct sessions still save and resume. Those compact saves omit the preset
+history, so preset and checkpoint export from that session returns `limit`.
+Fixed packages always use compact saves. Older files still reapply the saved
+setup list and require every referenced entity and asset to match.
 
 The Player allows up to 64 MiB for the World and module section and 64 MiB
 for the optional Sprite section. V3 migration bytes still have a 1 MiB limit.
-Simulation data has a separate 2 MiB limit. The launcher chooses the file
+The numeric tick, input and binding data have a separate 2 MiB limit. The launcher chooses the file
 format automatically. Combined native payloads up to 8 MiB use the existing
 20 MiB JSON envelope. Larger payloads use `NexoraSession3`, with a bounded
 4 MiB JSON header followed by the native bytes in the same file. The checksum

@@ -71,6 +71,12 @@ Eligible snapshots restore a verified hot-reloaded V3 generation at startup.
 New files retain the original migration handoff so only the replacement
 starts. The current state is imported after host bindings are restored.
 Older snapshots retain their original startup migration sequence.
+Direct saves retain the current 3D physics, joints, animation tracks, blend
+clocks, skin weights, canvas, render controls and script generation. Unloaded
+bindings are pruned. Only current WAVE and TGA bindings are rechecked.
+Direct sessions can exceed the 128-call preset history limit. Native cases
+cover scene removal, repeated edits, active media and continued crossfades.
+Execution remains pending.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic Sprite sessions through verified fixed steps. Direct snapshots cover
 authored and runtime animation, Sprite pools, camera, Tilemaps, query indices,

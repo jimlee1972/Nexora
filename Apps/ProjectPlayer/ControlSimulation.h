@@ -49,6 +49,7 @@ class Simulation : private Contacts {
   };
   std::map<Id, Channels> clips_;
   std::vector<runtime::Transform> bind_;
+  std::vector<int> parents_;
   std::array<bool, 32> drivesRotation_{}, drivesScale_{};
   Id previous_{};
   float previousTime_{}, blend_{};
@@ -86,7 +87,9 @@ class Simulation : private Contacts {
       b[i] = std::lerp(a[i], b[i], t);
     return b;
   }
-  template <class T> static bool Keys(std::istream &in, std::vector<Key<T>> &keys, float duration) {
+  template <class T>
+  static bool Keys(std::istream &in, std::vector<Key<T>> &keys, float duration,
+                   [[maybe_unused]] bool restoring) {
     unsigned count{};
     if (!(in >> count) || count > 32)
       return false;
@@ -96,7 +99,7 @@ class Simulation : private Contacts {
           (i && key.time <= keys.back().time) || !Read(in, key.value))
         return false;
       if constexpr (std::is_same_v<T, Rotation>) {
-        if (!Normalize(key.value))
+        if (restoring ? std::abs(Dot(key.value, key.value) - 1) > 1e-12 : !Normalize(key.value))
           return false;
       } else if (!Extent(key.value))
         return false;
@@ -146,7 +149,7 @@ class Simulation : private Contacts {
   float elapsed_{};
   bool paused_{};
   bool Animation(const std::string &op, std::istream &in, std::ostream &out,
-                 const runtime::World &world) {
+                 const runtime::World &world, bool restoring = false) {
     using namespace runtime::presentation;
     if (op == "animation_status") {
       out << R"(,"clip":")" << graph_.ActiveClip() << R"(","elapsed":)" << elapsed_
@@ -159,6 +162,7 @@ class Simulation : private Contacts {
         return false;
       std::vector<runtime::presentation::Joint> joints;
       std::vector<Id> bones;
+      std::vector<int> parents;
       for (unsigned i = 0; i < count; ++i) {
         Id id{};
         if (!(in >> id) || bodies_.contains(id) || std::ranges::find(bones, id) != bones.end())
@@ -166,19 +170,28 @@ class Simulation : private Contacts {
         auto entity = world.FindEntity(id);
         if (!entity)
           return false;
-        auto parent = std::ranges::find(bones, entity->parent);
-        if (entity->parent && parent == bones.end())
-          return false;
-        joints.push_back(
-            {entity->parent ? static_cast<int>(parent - bones.begin()) : -1, std::to_string(id)});
+        int index = -1;
+        if (restoring) {
+          // The entity may have been reparented since the skeleton was bound.
+          if (!(in >> index) || index < -1 || index >= static_cast<int>(i))
+            return false;
+        } else if (entity->parent) {
+          auto parent = std::ranges::find(bones, entity->parent);
+          if (parent == bones.end())
+            return false;
+          index = static_cast<int>(parent - bones.begin());
+        }
+        parents.push_back(index);
+        joints.push_back({index, std::to_string(id)});
         bones.push_back(id);
       }
       Skeleton skeleton;
-      if (!End(in) || !skeleton.Build(std::move(joints)) ||
+      if ((!restoring && !End(in)) || !skeleton.Build(std::move(joints)) ||
           !graph_.SetSkeleton(std::move(skeleton)))
         return false;
       skin_ = {};
       bones_ = std::move(bones);
+      parents_ = std::move(parents);
       bind_.clear();
       drivesRotation_.fill(false);
       drivesScale_.fill(false);
@@ -209,20 +222,21 @@ class Simulation : private Contacts {
           std::array<float, 4> key{};
           if (!Read(in, key))
             return false;
-          track.translations.push_back({key[0], {key[1], key[2], key[3]}});
+          track.translations.push_back({key[0], { key[1], key[2], key[3] }});
         }
         if (track.joint >= n)
           return false;
         auto &extra = channels.tracks[track.joint];
-        if (!Keys(in, extra.rotations, clip.duration) || !Keys(in, extra.scales, clip.duration))
+        if (!Keys(in, extra.rotations, clip.duration, restoring) ||
+            !Keys(in, extra.scales, clip.duration, restoring))
           return false;
         auto &bind = bind_[track.joint];
-        if (!extra.scales.empty() && !Extent({bind.sx, bind.sy, bind.sz}))
+        if (!restoring && !extra.scales.empty() && !Extent({bind.sx, bind.sy, bind.sz}))
           return false;
         clip.tracks.push_back(std::move(track));
       }
       auto id = clip.id;
-      if (!End(in) || !graph_.AddClip(std::move(clip)))
+      if ((!restoring && !End(in)) || !graph_.AddClip(std::move(clip)))
         return false;
       for (std::size_t i = 0; i < channels.tracks.size(); ++i) {
         drivesRotation_[i] |= !channels.tracks[i].rotations.empty();
@@ -243,7 +257,8 @@ class Simulation : private Contacts {
       return false;
     if (op == "animation_transition") {
       Edge edge;
-      if (!(in >> edge.to >> edge.after >> edge.blend) || !End(in) || !clips_.contains(edge.to) ||
+      if (!(in >> edge.to >> edge.after >> edge.blend) ||
+          (restoring ? edges_.contains(id) : !End(in)) || !clips_.contains(edge.to) ||
           !Bounded(edge.after, 3600) || edge.after <= 0 || !Bounded(edge.blend, 60))
         return false;
       edges_[id] = edge;
@@ -258,6 +273,72 @@ class Simulation : private Contacts {
   }
 #endif
 public:
+  bool SaveConfiguration(std::ostream &out) const {
+    SaveDynamics(out);
+    out << ' ' << !bones_.empty();
+#if NEXORA_PRESENTATION_ENABLED
+    if (!bones_.empty()) {
+      out << ' ' << bones_.size();
+      for (std::size_t i = 0; i < bones_.size(); ++i)
+        out << ' ' << bones_[i] << ' ' << parents_[i];
+      out << ' ' << clips_.size();
+      auto channel = [&](const auto &keys) {
+        out << ' ' << keys.size();
+        for (const auto &key : keys) {
+          out << ' ' << key.time;
+          SaveValues(out, key.value);
+        }
+      };
+      for (const auto &[id, channels] : clips_) {
+        const auto *clip = graph_.FindClip(id);
+        if (!clip || clip->tracks.size() != bones_.size())
+          return false;
+        out << ' ' << id << ' ' << clip->duration << ' ' << clip->looping << ' '
+            << clip->tracks.size();
+        for (const auto &track : clip->tracks) {
+          out << ' ' << track.joint << ' ' << track.translations.size();
+          for (const auto &key : track.translations)
+            out << ' ' << key.time << ' ' << key.value.x << ' ' << key.value.y << ' '
+                << key.value.z;
+          const auto &extra = channels.tracks[track.joint];
+          channel(extra.rotations);
+          channel(extra.scales);
+        }
+      }
+      out << ' ' << edges_.size();
+      for (const auto &[from, edge] : edges_)
+        out << ' ' << from << ' ' << edge.to << ' ' << edge.after << ' ' << edge.blend;
+    }
+#endif
+    skin_.SaveWeights(out);
+    return bool(out);
+  }
+  bool RestoreConfiguration(std::istream &in, const runtime::World &world,
+                            std::span<const runtime::StaticRenderItem> items,
+                            const runtime::GameSceneSession *session) {
+    bool skeleton{};
+    if (!RestoreDynamics(in, world) || !(in >> skeleton) || !bones_.empty())
+      return false;
+    if (skeleton) {
+#if NEXORA_PRESENTATION_ENABLED
+      std::ostringstream unused;
+      unsigned count{};
+      if (!Animation("animation_skeleton", in, unused, world, true) || !(in >> count) || count > 64)
+        return false;
+      for (unsigned i = 0; i < count; ++i)
+        if (!Animation("animation_clip", in, unused, world, true))
+          return false;
+      if (!(in >> count) || count > clips_.size())
+        return false;
+      for (unsigned i = 0; i < count; ++i)
+        if (!Animation("animation_transition", in, unused, world, true))
+          return false;
+#else
+      return false;
+#endif
+    }
+    return skin_.RestoreWeights(in, world, bones_, items, session);
+  }
   void Save(std::ostream &out) const {
     out << ' ' << bodies_.size();
     for (auto &[id, b] : bodies_) {
@@ -274,7 +355,7 @@ public:
 #endif
     skin_.Save(out);
   }
-  bool Restore(std::istream &in) {
+  bool Restore(std::istream &in, [[maybe_unused]] bool direct = false) {
     std::size_t count{};
     if (!(in >> count) || count != bodies_.size())
       return false;
@@ -290,25 +371,17 @@ public:
     if (!(in >> count) || count != bones_.size())
       return false;
 #if NEXORA_PRESENTATION_ENABLED
-    for (auto &t : bind_)
-      if (!ReadPose(in, t))
+    for (std::size_t i = 0; i < bind_.size(); ++i) {
+      auto &t = bind_[i];
+      if (!ReadPose(in, t) || (drivesScale_[i] && !Extent({t.sx, t.sy, t.sz})))
         return false;
+    }
     Id active{};
     if (!(in >> active >> elapsed_ >> previous_ >> previousTime_ >> blend_ >> paused_) ||
         !Bounded(elapsed_, 1e9) || !Bounded(previousTime_, 1e9) || !Bounded(blend_, 60) ||
-        bool(active) != bool(graph_.ActiveClip()))
+        (!direct && bool(active) != bool(graph_.ActiveClip())) ||
+        !graph_.RestorePlayback(active, elapsed_, previous_, previousTime_, blend_))
       return false;
-    // Reconstruct the two sampler clocks without replaying any simulation ticks.
-    if (previous_) {
-      if (!active || elapsed_ >= blend_ || previousTime_ < elapsed_ || !graph_.Play(previous_, 0))
-        return false;
-      (void)graph_.Update(previousTime_ - elapsed_);
-    }
-    if (active) {
-      if (!graph_.Play(active, previous_ ? blend_ : 0))
-        return false;
-      (void)graph_.Update(elapsed_);
-    }
 #endif
     return skin_.Restore(in);
   }
@@ -337,7 +410,11 @@ public:
     if (std::ranges::any_of(bones_, [&](Id id) { return !world.FindEntity(id); })) {
       skin_ = {};
       bones_.clear();
+      parents_.clear();
       bind_.clear();
+      drivesRotation_.fill(false);
+      drivesScale_.fill(false);
+      previousTime_ = blend_ = 0;
       previous_ = 0;
       graph_ = {};
       clips_.clear();
@@ -455,7 +532,7 @@ public:
           auto t = RayBox(b, center, origin, v, distance, n);
           if (t && (!hit || *t < hit->distance)) {
             auto p = Add(origin, Mul(v, *t));
-            hit = runtime::PhysicsHit{id, *t, {p[0], p[1], p[2]}, {n[0], n[1], n[2]}};
+            hit = runtime::PhysicsHit{id, *t, {p[0], p[1], p[2]}, { n[0], n[1], n[2] }};
           }
           continue;
         }

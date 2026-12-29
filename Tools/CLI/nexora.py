@@ -1370,6 +1370,24 @@ REPLAY_MEDIA = {"material_texture", "audio_source"}
 REPLAY_BYTES = 2 << 20
 
 
+def update_session_media(active, step, digest):
+    """Preserve the original mixer handle order when rebinding a source."""
+    name = step["name"]
+    args = step["arguments"]
+    if name == "material_reset":
+        active.pop(("material_texture", args["slot"]), None)
+    elif name in REPLAY_MEDIA:
+        key = args["source"] if name == "audio_source" else args["slot"]
+        active[name, key] = (step, digest)
+
+
+def active_session_media(steps, digests):
+    active = {}
+    for step, digest in zip(steps, digests):
+        update_session_media(active, step, digest)
+    return list(active.values())
+
+
 def file_digest(path):
     if not path:
         return None
@@ -1832,6 +1850,9 @@ class SessionFile(ReplayFile):
             )
             return data
         fields = {"format", "launch", "world", "state", "tick", "steps", "media"}
+        if "compact" in data:
+            fields.add("compact")
+            require(data["compact"] is True, "Invalid compact session flag")
         if data.get("format") == "NexoraSession2" or (
             streamed and "replacement" in data
         ):
@@ -1888,6 +1909,14 @@ class SessionFile(ReplayFile):
                 )
             else:
                 require(media is None, "Unexpected session media digest")
+        if data.get("compact"):
+            media = active_session_media(data["steps"], data["media"])
+            require(
+                len(media) == len(data["steps"])
+                and sum(step["name"] == "audio_source" for step, _ in media) <= 64
+                and sum(step["name"] == "material_texture" for step, _ in media) <= 8,
+                "Invalid compact session bindings",
+            )
         require(
             type(data["tick"]) is int
             and 0 <= data["tick"] <= 2**53
@@ -2181,12 +2210,17 @@ class ControlledPlayer:
                 result["result"]["tick"] = recipe["tick"]
         return result
 
-    def replay_identity(self):
+    def launch_files(self):
+        return (
+            file_digest(self.config.executable),
+            file_digest(self.replay_package),
+            file_digest(self.config.module),
+        )
+
+    def replay_identity(self, files=None):
         config = self.config
         identity = [
-            file_digest(config.executable),
-            file_digest(self.replay_package),
-            file_digest(config.module),
+            *(self.launch_files() if files is None else files),
             config.game,
             self.project,
             self.script_revision,
@@ -2604,11 +2638,13 @@ class ControlledPlayer:
                 self.setup = []
                 self.setup_bytes = 0
                 self.session_media = []
+                self.live_media = {}
                 self.replay_package = package
                 self.replay_backend = args.get("backend", "automatic")
                 journal = saved and saved["format"] == "NexoraJournal1"
                 if self.config.session:
                     self.replacement_digest = file_digest(self.config.replacement)
+                    self.session_files = self.launch_files()
                 if (
                     saved
                     and not journal
@@ -2683,7 +2719,13 @@ class ControlledPlayer:
                             "Launch or movement script changed during startup",
                         )
                 if self.config.session and reply["ok"]:
-                    self.session_identity = self.replay_identity()
+                    self.session_identity = self.replay_identity(self.session_files)
+                    if self.session_files != self.launch_files():
+                        self.finish()
+                        return failure(
+                            "conflict",
+                            "Player, package or module changed during startup",
+                        )
                     if saved:
                         if saved["launch"] != self.session_identity:
                             self.finish()
@@ -2731,7 +2773,21 @@ class ControlledPlayer:
                             return failure(
                                 "invalid_checkpoint", "Session preparation rejected"
                             )
-                        for step, digest in zip(saved["steps"], saved["media"]):
+                        direct = reply["result"].get("nativeBindings") is True
+                        if saved.get("compact") and not direct:
+                            self.finish()
+                            return failure(
+                                "invalid_checkpoint",
+                                "Player requires native session bindings",
+                            )
+                        steps = saved["steps"]
+                        digests = saved["media"]
+                        bindings = (
+                            active_session_media(steps, digests)
+                            if direct
+                            else zip(steps, digests)
+                        )
+                        for step, digest in bindings:
                             applied = self.call(
                                 commands, step["name"], step["arguments"]
                             )
@@ -2746,6 +2802,12 @@ class ControlledPlayer:
                                     "invalid_checkpoint",
                                     "Session setup or media changed",
                                 )
+                        if direct:
+                            # Retain a bounded static-project recipe only for preset and
+                            # checkpoint export. Replaying it would overwrite restored state.
+                            self.setup = None if saved.get("compact") else steps
+                            self.setup_bytes = sum(len(encode(step)) for step in steps)
+                            self.session_media = digests
                         state = saved["state"]
                         reply = self.exchange(
                             f"session_restore {len(state)}\n"
@@ -2875,17 +2937,38 @@ class ControlledPlayer:
             if name == "player_session_save":
                 if self.replay_identity() != self.session_identity:
                     return failure("conflict", "Session launch inputs changed")
+                if self.project:
+                    script = commands.call("gameplay_inspect", self.project)
+                    if not script["ok"]:
+                        return script
+                    if (
+                        script["result"].get("scriptRevision", "0")
+                        != self.script_revision
+                    ):
+                        return failure(
+                            "conflict",
+                            "Reload the changed movement script before saving",
+                        )
                 captured = self.exchange("session_save")
                 if captured["ok"]:
-                    if self.setup is None:
-                        return failure("limit", "Session setup exceeded capacity")
+                    direct = captured["result"].pop("nativeBindings", False)
                     data = dict(
                         captured["result"],
                         format="NexoraSession1",
                         launch=self.session_identity,
-                        steps=self.setup,
-                        media=self.session_media,
                     )
+                    if direct and (not self.project or self.setup is None):
+                        data.update(
+                            compact=True,
+                            steps=[step for step, _ in self.live_media.values()],
+                            media=[digest for _, digest in self.live_media.values()],
+                        )
+                    elif self.setup is not None:
+                        data.update(steps=self.setup, media=self.session_media)
+                    else:
+                        return failure(
+                            "limit", "Legacy Player session setup exceeded capacity"
+                        )
                     if data.pop("reloaded", False):
                         if (
                             not self.replacement_digest
@@ -2992,25 +3075,35 @@ class ControlledPlayer:
                     reply["ok"]
                     and (self.project or self.config.session)
                     and name in PRESET_TOOLS
-                    and self.setup is not None
                 ):
                     step = encode({"name": name, "arguments": args})
-                    if (
-                        len(self.setup) >= 128
-                        or self.setup_bytes + len(step) > 256 * 1024
+                    digest = (
+                        self.media_digest
+                        if self.config.session and name in REPLAY_MEDIA
+                        else None
+                    )
+                    if self.config.session and (
+                        name in REPLAY_MEDIA or name == "material_reset"
                     ):
-                        self.setup = None
-                    else:
-                        self.setup.append(parse(step))
-                        self.session_media.append(
-                            self.media_digest
-                            if self.config.session and name in REPLAY_MEDIA
-                            else None
-                        )
-                        self.setup_bytes += len(step)
+                        update_session_media(self.live_media, parse(step), digest)
+                    if self.setup is not None:
+                        if (
+                            len(self.setup) >= 128
+                            or self.setup_bytes + len(step) > 256 * 1024
+                        ):
+                            self.setup = None
+                            self.session_media = []
+                        else:
+                            self.setup.append(parse(step))
+                            self.session_media.append(digest)
+                            self.setup_bytes += len(step)
                 return reply
             if name == "gameplay_reload":
-                return self.load_program(commands)
+                result = self.load_program(commands)
+                if result["ok"] and self.config.session:
+                    # Keep the original binary and package digests across script reloads.
+                    self.session_identity = self.replay_identity(self.session_files)
+                return result
             if name == "gameplay_reload_module":
                 if not self.config.replacement:
                     return failure("unsupported", "No replacement module authorized")

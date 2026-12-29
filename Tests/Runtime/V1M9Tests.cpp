@@ -68,6 +68,22 @@ int RunTests() {
   Require(blended.translations[0].x > 1.0F && blended.translations[0].x < 1.5F,
           "animation graph did not blend states");
 
+  Require(graph.FindClip(1) && graph.FindClip(1)->tracks.front().translations.size() == 2 &&
+              !graph.FindClip(3),
+          "clip inspection lost authored keys");
+  const auto expected = graph.Update(0.125F);
+  Require(graph.Play(1) && graph.RestorePlayback(2, 0.25F, 1, 0.5F, 0.5F) &&
+              !graph.RestorePlayback(1, 0.5F, 2, 1, 0.5F) &&
+              !graph.RestorePlayback(1, 0.25F, 3, 0.5F, 0.5F) &&
+              !graph.RestorePlayback(1, std::numeric_limits<float>::infinity(), 0, 0, 0) &&
+              !graph.RestorePlayback(0, 1, 0, 0, 0),
+          "playback restore accepted invalid clocks");
+  const auto resumed = graph.Update(0.125F);
+  Require(resumed.translations == expected.translations &&
+              resumed.root_motion == expected.root_motion,
+          "crossfade did not resume on the original clocks");
+  Require(graph.RestorePlayback(0, 0, 0, 0, 0) && !graph.ActiveClip(), "stopped pose not restored");
+
   SkinningPalette palette;
   std::array<float, 16> identity{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
   Require(palette.Upload(std::span{&identity, 1}) && palette.MatrixCount() == 1,

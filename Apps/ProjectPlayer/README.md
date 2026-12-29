@@ -59,6 +59,17 @@ restoring controller state. A new World section includes `IN1` so cached input
 tables and the legacy snapshot agree before module import. The Player then
 checks the sequence and held controls against the simulation state. Previous
 saves seed held controls after module import and clear transient edges.
+The optional `CT1` block follows `IN1` inside the World limit. It snapshots
+the active 3D controls after pruning unloaded entities, including shape and
+surface properties, joint anchors, local axes, bone parents, clip tracks,
+crossfade clocks, inverse binds and runs of normalized vertex weights.
+Skin bindings resolve immutable package geometry by live entity mapping.
+The block also holds the movement script generation, canvas, original UTF-8
+labels, texture identifiers, scalar materials, shadow and HDR parameters.
+The launcher supplies the matching font and script before preparation.
+Only active WAVE sources and TGA slots may be rebound between preparation
+and restore. An unexpected texture, missing pixels or mismatched source
+revision aborts the import. A file without this block still uses setup replay.
 The module work gate closes during state transfer.
 A failed candidate exits. This path requires a V3 module that accepts loading
 after startup when a module is present. A direct snapshot from the single

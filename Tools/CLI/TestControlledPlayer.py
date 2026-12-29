@@ -52,7 +52,7 @@ class ControlledPlayer(unittest.TestCase):
                         str(Path(root.name) / "game.nxreplay"),
                     ]
                     if game
-                    else []
+                    else ["--session-file", str(Path(root.name) / "project.nxsession")]
                 ),
                 *(["--font", FONT] if FONT and not game else []),
                 "session",
@@ -182,6 +182,7 @@ class ControlledPlayer(unittest.TestCase):
             checkpointRevision=first["checkpointRevision"],
             error="conflict",
         )
+        call("player_session_save", sessionRevision="0", error="conflict")
         self.assertEqual(call("gameplay_reload")["tick"], 5)
         call("player_step", frames=5)
         self.assertAlmostEqual(call("player_status", id=actor)["position"][0], 0)
@@ -306,8 +307,36 @@ class ControlledPlayer(unittest.TestCase):
         info = call("checkpoint_inspect", **scene)
         self.assertNotIn("state", info)
         self.assertEqual(info["tick"], checkpoint["tick"])
+        direct = call("player_session_save", sessionRevision="0")
         call("player_step", frames=2)
         continued = progress()
+        call("player_stop")
+        resumed = call(
+            "player_start",
+            **scene,
+            backend="vulkan",
+            sessionRevision=direct["sessionRevision"],
+        )
+        self.assertEqual(resumed["scriptGeneration"], 2)
+        self.assertEqual(resumed["scriptTarget"], actor)
+        self.assertEqual(call("player_status", id=camera)["camera"]["verticalFov"], 58)
+        self.assertEqual(
+            call("player_preset_save", presetRevision=token, dryRun=True)["calls"],
+            len(
+                json.loads((Path(root.name) / "project.nxsession").read_text())["steps"]
+            ),
+        )
+        for expected in (before_save, continued):
+            for left, right in zip(progress(), expected, strict=True):
+                if isinstance(left, dict):
+                    self.assertEqual(left, right)
+                else:
+                    for actual, wanted in zip(left, right, strict=True):
+                        self.assertAlmostEqual(actual, wanted, places=5)
+            call("player_step", frames=2)
+        self.exercise_compact_save(
+            call, root, scene, direct["sessionRevision"], token, preset, camera, actor
+        )
         call("player_stop")
         call("player_start", **scene, checkpointRevision=old, error="conflict")
         call(
@@ -516,7 +545,36 @@ class ControlledPlayer(unittest.TestCase):
             "player_start", backend="vulkan", sessionRevision=session_revision
         )
         self.assertEqual((restored["tick"], restored["pendingInputs"]), (1, 1))
-        self.assertEqual(len(call("player_scenes")["instances"]), 2)
+        loaded = call("player_scenes")["instances"]
+        self.assertEqual(len(loaded), 2)
+        # Controls for the retired scene must never be replayed on the remaining one.
+        transient = next(v for v in loaded if v["asset"] == second)
+        targets = [
+            entity
+            for entity in transient["entities"]
+            if call("player_status", id=entity)["parent"] == "0"
+        ]
+        call(
+            "physics3d_sphere",
+            id=targets[0],
+            motion="dynamic",
+            radius=0.25,
+            velocity=[0, 0, 0],
+            gravity=0,
+            trigger=False,
+        )
+        if call("player_scenes")["animation"]:
+            call("animation_skeleton", bones=[targets[1]])
+        call("player_scene_unload", id=transient["id"])
+        call("player_step", frames=1)
+        survivor = call("player_scenes")["instances"]
+        self.assertEqual(len(survivor), 1)
+        detached = call("player_session_save", sessionRevision=session_revision)
+        call("player_stop")
+        session_revision = detached["sessionRevision"]
+        call("player_start", backend="vulkan", sessionRevision=session_revision)
+        self.assertEqual(call("player_scenes")["instances"], survivor)
+        call("physics3d_status", id=targets[0], error="invalid_argument")
         call("player_stop")
         session_path = Path(root.name) / "game.nxsession"
         data = json.loads(session_path.read_text())
@@ -681,6 +739,123 @@ class ControlledPlayer(unittest.TestCase):
         call("project_build", **edit)
         call("entity_rename", **edit, id=actor, name="Changed")
         call("player_start", **scene, error="conflict")
+
+    def exercise_compact_save(
+        self, call, root, scene, revision, preset_token, preset, camera, actor
+    ):
+        audio = next(
+            step["arguments"]
+            for step in preset["steps"]
+            if step["name"] == "audio_source"
+        )
+        texture = next(
+            step["arguments"]
+            for step in preset["steps"]
+            if step["name"] == "material_texture"
+        )
+        call("audio_source", **{**audio, "source": "20"})
+        call("audio_source", **audio)
+        call("material_texture", **texture)
+        call("material_texture", **texture)
+        call(
+            "material_set",
+            slot=0,
+            color=[0.5, 0.25, 0.75],
+            metallic=0.25,
+            roughness=0.125,
+            emission=[0.1, 0.2, 0.3],
+        )
+        materials = call("material_list")
+        zero = [0, 0, 0]
+        call(
+            "physics3d_body",
+            id=actor,
+            motion="static",
+            halfExtent=[0.1, 0.2, 0.3],
+            velocity=zero,
+            gravity=0,
+            trigger=False,
+        )
+        call(
+            "physics3d_joint",
+            id="25",
+            kind="hinge",
+            a=camera,
+            b=actor,
+            anchorA=[0, 0, -5],
+            anchorB=zero,
+            axisA=[0, 0, 2],
+            axisB=[0, 0, 3],
+        )
+        for i in range(130):
+            call("ui_button", id="87", rect=[0, 0, 100, 30], label=f"BTN{i}")
+        if FONT:
+            call(
+                "ui_label",
+                id="88",
+                rect=[20, 45, 300, 36],
+                button=True,
+                fontSize=24,
+                script="Latn",
+                language="fr",
+                rtl=False,
+                text="Entrée 2 CE SP1",
+            )
+        call("player_pointer", position=[10, 10])
+        call("player_input", device=2, control=0, value=1)
+        call("player_step", frames=1)
+        buttons = call("ui_status")
+        self.assertEqual(buttons["buttons"][0], {"id": "87", "clicks": 1})
+        call(
+            "player_preset_save",
+            presetRevision=preset_token,
+            dryRun=True,
+            error="limit",
+        )
+        saved = call("player_session_save", sessionRevision=revision)
+        data = json.loads((Path(root.name) / "project.nxsession").read_text())
+        self.assertTrue(data["compact"])
+        self.assertEqual(
+            [s["name"] for s in data["steps"]],
+            ["audio_source", "audio_source", "material_texture"],
+        )
+        self.assertEqual(
+            [s["arguments"]["source"] for s in data["steps"][:2]], ["10", "20"]
+        )
+
+        def progress():
+            return [
+                call("physics3d_joint_status", id="25"),
+                call("physics3d_status", id=camera),
+            ]
+
+        before = progress()
+        call("player_step", frames=1)
+        after = progress()
+        call("player_stop")
+        call(
+            "player_start",
+            **scene,
+            backend="vulkan",
+            sessionRevision=saved["sessionRevision"],
+        )
+        self.assertEqual(call("material_list"), materials)
+        self.assertEqual(call("ui_status"), buttons)
+        self.assertEqual(progress(), before)
+        call("player_step", frames=1)
+        self.assertEqual(progress(), after)
+        call(
+            "player_preset_save",
+            presetRevision=preset_token,
+            dryRun=True,
+            error="limit",
+        )
+        call("material_reset", slot=0)
+        call("player_session_save", sessionRevision=saved["sessionRevision"])
+        data = json.loads((Path(root.name) / "project.nxsession").read_text())
+        self.assertEqual(
+            [s["name"] for s in data["steps"]], ["audio_source", "audio_source"]
+        )
 
     def exercise_contacts(self, call, camera, light):
         zero = [0, 0, 0]

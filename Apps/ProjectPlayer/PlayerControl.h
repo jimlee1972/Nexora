@@ -65,7 +65,7 @@ class PlayerControl {
     pending_.push_back(event);
     return true;
   }
-  bool prepared_{}, hasInputCheckpoint_{}, resumeReplacement_{};
+  bool prepared_{}, hasInputCheckpoint_{}, resumeReplacement_{}, nativeBindings_{};
   std::vector<std::byte> handoff_;
   static NexoraInputSnapshot LegacyInput(std::uint64_t tick, auto key) {
     return {tick, key(NEXORA_INPUT_KEY_D) - key(NEXORA_INPUT_KEY_A),
@@ -130,6 +130,24 @@ class PlayerControl {
       gameplay.input = LegacyInput(device.sequence, [&](unsigned key) {
         return gameplay.actions.ControlValue(0, NEXORA_INPUT_DEVICE_KEYBOARD, 0, key);
       });
+    }
+    // CT1 replaces setup replay with the configuration that survived all edits
+    // and unloads. Only digest-pinned external media are supplied between phases.
+    if (!in.eof())
+      in >> std::ws;
+    nativeBindings_ = !in.eof() && in.peek() == 'C';
+    if (nativeBindings_) {
+      std::string tag;
+      unsigned generation{};
+      runtime::Id target{};
+      if (!hasInputCheckpoint_ || !(in >> std::setw(4) >> tag >> generation >> target) ||
+          tag != "CT1" || target != script_.target || bool(generation) != bool(scriptGeneration_))
+        return false;
+      scriptGeneration_ = generation;
+      if (!tools.simulation.RestoreConfiguration(in, world, tools.staticItems, session) ||
+          !tools.simulation.Restore(in, true) || !tools.visuals.RestoreConfiguration(in) ||
+          !(in >> std::setw(4) >> tag) || tag != "CE")
+        return false;
     }
     const auto worldBytes = in.eof() ? in.view().size() : static_cast<std::size_t>(in.tellg());
     if (worldBytes > foundation::kCheckpointSectionBytes)
@@ -238,7 +256,14 @@ class PlayerControl {
         header.write(reinterpret_cast<const char *>(native.data()), native.size());
       valid = runtime::GameSceneSession::SaveCheckpoint(header, world, session) &&
               gameplay.actions.SaveCheckpoint(header << ' ') &&
-              header.view().size() <= foundation::kCheckpointSectionBytes;
+              tools.simulation.SaveConfiguration(header << " CT1 " << scriptGeneration_ << ' '
+                                                        << script_.target << std::setprecision(17));
+      if (valid) {
+        tools.simulation.Save(header);
+        tools.visuals.SaveConfiguration(header);
+        header << " CE";
+        valid = bool(header) && header.view().size() <= foundation::kCheckpointSectionBytes;
+      }
       if (valid && sprites) {
         header << " SP1 " << *fingerprint << ' ' << playback->size() << ' ';
         valid = bool(header) && !playback->empty() &&
@@ -288,7 +313,8 @@ class PlayerControl {
         out << ' ' << e.control << ' ' << e.value;
     }
     tools.visuals.canvas.Save(out);
-    tools.simulation.Save(out);
+    if (!full)
+      tools.simulation.Save(out);
     std::optional<std::uint64_t> mixer, transitions;
     if (trace) {
       out << ' ' << world.IdWatermark();
@@ -333,6 +359,7 @@ class PlayerControl {
     }
     std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"state":")" << state << '"';
     if (full) {
+      std::cout << R"(,"nativeBindings":true)";
       if (module->GetReloadStats().successful_reloads)
         std::cout << R"(,"reloaded":true)";
       const auto size =
@@ -408,7 +435,8 @@ class PlayerControl {
     for (std::size_t i = 0; i < count; ++i)
       if (!Queue(in, false))
         return false;
-    if (!tools.visuals.canvas.Restore(in) || !tools.simulation.Restore(in) ||
+    if (!tools.visuals.canvas.Restore(in) || !tools.visuals.TexturesReady() ||
+        (!(prepared_ && nativeBindings_) && !tools.simulation.Restore(in)) ||
         !tools.RestoreAudio(in, gameplay.audio) || !world.SetTransforms(writes))
       return false;
     if (!tools.simulation.HasSkin())
@@ -433,6 +461,8 @@ class PlayerControl {
               << R"(,"moduleGeneration":)" << module.Generation() << R"(,"scriptGeneration":)"
               << scriptGeneration_ << R"(,"scriptTarget":")" << script_.target << '"'
               << R"(,"software_rasterizer":)" << (observed.softwareRasterizer ? "true" : "false");
+    if (prepared_ && nativeBindings_)
+      std::cout << R"(,"nativeBindings":true)";
     if (id) {
       if (auto e = gameplay.world.InternalWorld().FindEntity(id)) {
         const auto &t = e->transform;
@@ -504,7 +534,8 @@ public:
       }
       runtime::Id id{};
       if (op == "tool" || op == "blob") {
-        if (!tools.Handle(input, op == "blob", running_, gameplay, surface, session, project))
+        if (!tools.Handle(input, op == "blob", running_, gameplay, surface, session, project,
+                          prepared_ && nativeBindings_))
           return false;
         if (running_)
           return true;
@@ -601,7 +632,8 @@ public:
         return true;
       } else if (op == "script" && !running_ && allowProgram) {
         PlayerScript candidate;
-        if (!(input >> candidate.target) || !candidate.ReadRules(input) || !End(input) ||
+        if (scriptGeneration_ == std::numeric_limits<unsigned>::max() ||
+            !(input >> candidate.target) || !candidate.ReadRules(input) || !End(input) ||
             (candidate.target && !gameplay.world.InternalWorld().FindEntity(candidate.target))) {
           std::cout << R"({"ok":false,"code":"invalid_script"})" << std::endl;
           continue;
@@ -616,6 +648,7 @@ public:
           std::cout << R"({"ok":false,"code":"reload_failed"})" << std::endl;
           continue;
         }
+        tools.simulation.Reconcile(gameplay.world.InternalWorld());
       } else if (op != "input" || !Queue(input)) {
         std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
         continue;
@@ -669,6 +702,9 @@ public:
 
   void Delivered(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module, Surface &surface,
                  PlayerGpuBudget &budget, GpuInspection &profile) {
+    // Scene publication and module callbacks may have removed control targets
+    // after Step. Keep probes and dry-run saves read-only at the paused boundary.
+    tools.simulation.Reconcile(gameplay.world.InternalWorld());
     if (Advance())
       ++tick_;
     started_ = true;

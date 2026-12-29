@@ -61,6 +61,28 @@ bool AnimationGraph::AddClip(AnimationAsset clip) {
   return clips_.emplace(clip.id, std::move(clip)).second;
 }
 
+const AnimationAsset *AnimationGraph::FindClip(ResourceId clip) const noexcept {
+  const auto it = clips_.find(clip);
+  return it == clips_.end() ? nullptr : &it->second;
+}
+
+bool AnimationGraph::RestorePlayback(ResourceId active, float elapsed, ResourceId previous,
+                                     float previous_time, float blend_seconds) {
+  if (!std::isfinite(elapsed) || elapsed < 0 || !std::isfinite(previous_time) ||
+      previous_time < 0 || !std::isfinite(blend_seconds) || blend_seconds < 0 ||
+      (active ? !clips_.contains(active) : (elapsed != 0 || previous != 0)) ||
+      (previous &&
+       (!clips_.contains(previous) || previous_time < elapsed || elapsed >= blend_seconds)))
+    return false;
+  active_ = active;
+  time_ = elapsed;
+  previous_ = previous;
+  previous_time_ = previous_time;
+  blend_duration_ = previous ? blend_seconds : 0;
+  blend_time_ = previous ? elapsed : 0;
+  return true;
+}
+
 bool AnimationGraph::Play(ResourceId clip, float blend_seconds) {
   if (!clips_.contains(clip) || !std::isfinite(blend_seconds) || blend_seconds < 0.0F)
     return false;

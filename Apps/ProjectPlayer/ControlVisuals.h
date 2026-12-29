@@ -1,6 +1,7 @@
 #pragma once
 #include "ControlSimulation.h"
 #include <cstring>
+#include <iomanip>
 #if defined(NEXORA_PLAYER_TEXT)
 #include "Nexora/RuntimeText/Text.h"
 #endif
@@ -15,29 +16,38 @@ class Canvas {
     Id clicks{};
 #if defined(NEXORA_PLAYER_TEXT)
     std::unique_ptr<runtime::text::TextPacket> run;
+    runtime::text::RunOptions options;
 #endif
   };
   std::map<Id, Widget> widgets_;
+  static constexpr Id firstAtlas = 0x6a00000000000000ULL;
+  Id nextAtlas_ = firstAtlas;
 #if defined(NEXORA_PLAYER_TEXT)
   std::unique_ptr<runtime::text::Font> font_;
-  Id nextAtlas_ = 0x6a00000000000000ULL;
+  bool BuildLabel(Widget &w) {
+    if (!font_)
+      return false;
+    w.options.baseline_y = static_cast<float>(w.options.pixel_height);
+    auto result = font_->Build(w.label, w.options);
+    if (!result.packet || result.packet->View().vertices.empty())
+      return false;
+    w.run = std::move(result.packet);
+    return true;
+  }
   bool Label(std::istream &in, std::span<const std::byte> payload, Widget &w) {
     using namespace runtime::text;
-    RunOptions options;
+    auto &options = w.options;
     bool rtl{};
     if (!font_ || payload.empty() || payload.size() > MaximumTextBytes ||
         !(in >> w.button >> options.pixel_height >> options.script >> options.language >> rtl) ||
         !End(in))
       return false;
     options.direction = rtl ? Direction::RightToLeft : Direction::LeftToRight;
-    options.texture_id = ++nextAtlas_;
-    options.baseline_y = static_cast<float>(options.pixel_height);
-    auto text = std::string_view(reinterpret_cast<const char *>(payload.data()), payload.size());
-    auto result = font_->Build(text, options);
-    if (!result.packet || result.packet->View().vertices.empty())
+    if (nextAtlas_ - firstAtlas >= (1ULL << 53))
       return false;
-    w.run = std::move(result.packet);
-    return true;
+    options.texture_id = ++nextAtlas_;
+    w.label.assign(reinterpret_cast<const char *>(payload.data()), payload.size());
+    return BuildLabel(w);
   }
 #endif
   bool Retire(Id id, [[maybe_unused]] gfx::RenderSurface &surface) {
@@ -68,6 +78,72 @@ class Canvas {
   static_assert(std::size(glyphs) == alphabet.size());
 
 public:
+  void SaveConfiguration(std::ostream &out) const {
+    SaveValues(out, size_);
+    out << ' ' << visible_ << ' ' << nextAtlas_ << ' ' << widgets_.size();
+    for (const auto &[id, w] : widgets_) {
+      out << ' ' << id;
+      SaveValues(out, w.rect);
+      out << ' ' << w.button;
+#if defined(NEXORA_PLAYER_TEXT)
+      if (w.run) {
+        const auto &o = w.options;
+        out << ' ' << o.texture_id << ' ' << o.pixel_height << ' ' << o.script << ' ' << o.language
+            << ' ' << (o.direction == runtime::text::Direction::RightToLeft) << ' '
+            << w.label.size() << ' ' << w.label;
+        continue;
+      }
+#endif
+      out << " 0 " << w.label;
+    }
+  }
+  bool RestoreConfiguration(std::istream &in) {
+    unsigned count{};
+    if (!widgets_.empty() || !Read(in, size_) || size_[0] < 1 || size_[1] < 1 ||
+        !(in >> visible_ >> nextAtlas_ >> count) || nextAtlas_ < firstAtlas ||
+        nextAtlas_ - firstAtlas > (1ULL << 53) || count > 32)
+      return false;
+#if defined(NEXORA_PLAYER_TEXT)
+    std::set<Id> seen;
+    std::size_t atlasBytes{};
+#endif
+    for (unsigned i = 0; i < count; ++i) {
+      Id id{}, texture{};
+      Widget w;
+      if (!(in >> id) || !id || widgets_.contains(id) || !Read(in, w.rect) || w.rect[2] <= 0 ||
+          w.rect[3] <= 0 || !(in >> w.button >> texture))
+        return false;
+      if (!texture) {
+        if (!(in >> std::setw(49) >> w.label) || w.label.size() > 48 ||
+            w.label.find_first_not_of(alphabet) != std::string::npos)
+          return false;
+      } else {
+#if defined(NEXORA_PLAYER_TEXT)
+        auto &o = w.options;
+        std::size_t bytes{};
+        bool rtl{};
+        if (texture <= firstAtlas || texture > nextAtlas_ || !seen.insert(texture).second ||
+            !(in >> o.pixel_height >> std::setw(5) >> o.script >> std::setw(36) >> o.language >>
+              rtl >> bytes) ||
+            !bytes || bytes > runtime::text::MaximumTextBytes || in.get() != ' ')
+          return false;
+        w.label.resize(bytes);
+        o.texture_id = texture;
+        o.direction =
+            rtl ? runtime::text::Direction::RightToLeft : runtime::text::Direction::LeftToRight;
+        if (!in.read(w.label.data(), static_cast<std::streamsize>(bytes)) || !BuildLabel(w))
+          return false;
+        atlasBytes += w.run->AtlasPixels().size();
+        if (atlasBytes > (16u << 20))
+          return false;
+#else
+        return false;
+#endif
+      }
+      widgets_.emplace(id, std::move(w));
+    }
+    return true;
+  }
   void Save(std::ostream &out) const {
     out << ' ' << x_ << ' ' << y_ << ' ' << widgets_.size();
     for (auto &[id, w] : widgets_)
@@ -258,7 +334,8 @@ public:
     flush();
     if (indices.empty())
       return gfx::SurfaceStatus::Ready;
-    return surface.RenderUi({vertices, std::as_bytes(std::span(indices)), commands, uploads, true});
+    return surface.RenderUi({vertices, std::as_bytes(std::span(indices)), commands, uploads, true,
+                             base.spriteInstances, base.atlasPrefetch});
   }
 };
 
@@ -272,7 +349,8 @@ class Visuals {
   std::vector<Material> palette_;
   std::map<unsigned, Material> changes_;
   std::map<unsigned, Texture> textures_;
-  Id next_ = 0x7000000000000000ULL;
+  static constexpr Id firstTexture = 0x7000000000000000ULL;
+  Id next_ = firstTexture;
   std::optional<gfx::SceneDirectionalShadow> shadow_;
   bool hdr_{};
   float exposure_{1}, bloom_{};
@@ -292,6 +370,87 @@ class Visuals {
 
 public:
   Canvas canvas;
+  // Preserve the last visible scalar slots as well as overrides which can outlive
+  // a scene change. External texels are supplied only after digest validation.
+  void SaveConfiguration(std::ostream &out) const {
+    canvas.SaveConfiguration(out);
+    out << ' ' << hdr_ << ' ' << exposure_ << ' ' << bloom_ << ' ' << grade_.contrast << ' '
+        << grade_.saturation << ' ' << bool(shadow_);
+    if (shadow_)
+      SaveValues(out, shadow_->lightViewProjection);
+    auto material = [&](const Material &m) {
+      SaveValues(out, m.baseColor);
+      out << ' ' << m.metallic << ' ' << m.roughness << ' ' << m.occlusion;
+      SaveValues(out, m.emission);
+    };
+    out << ' ' << palette_.size();
+    for (const auto &m : palette_)
+      material(m);
+    out << ' ' << next_ << ' ' << changes_.size();
+    for (const auto &[slot, m] : changes_) {
+      out << ' ' << slot;
+      material(m);
+      out << ' ' << m.textureId;
+      if (auto it = textures_.find(slot); it != textures_.end())
+        out << ' ' << it->second.width << ' ' << it->second.height;
+    }
+  }
+  bool RestoreConfiguration(std::istream &in) {
+    bool shadow{};
+    if (!canvas.RestoreConfiguration(in) ||
+        !(in >> hdr_ >> exposure_ >> bloom_ >> grade_.contrast >> grade_.saturation >> shadow) ||
+        !Bounded(exposure_, 32) || !Bounded(bloom_, 1) || !Bounded(grade_.contrast, 2) ||
+        !Bounded(grade_.saturation, 2))
+      return false;
+    shadow_.reset();
+    if (shadow && !Read(in, shadow_.emplace().lightViewProjection))
+      return false;
+    auto material = [&](Material &m) {
+      return Read(in, m.baseColor) && (in >> m.metallic >> m.roughness >> m.occlusion) &&
+             Read(in, m.emission) && gfx::ValidateSceneMaterials({&m, 1}, {});
+    };
+    unsigned count{};
+    if (!(in >> count) || count > 64 || !textures_.empty() || !changes_.empty())
+      return false;
+    palette_.assign(count, Material{});
+    for (auto &m : palette_)
+      if (!material(m))
+        return false;
+    if (!(in >> next_ >> count) || next_ < firstTexture || next_ - firstTexture > (1ULL << 53) ||
+        count > 64)
+      return false;
+    std::set<Id> ids;
+    for (unsigned i = 0; i < count; ++i) {
+      Material m;
+      unsigned slot{};
+      if (!(in >> slot) || slot >= 64 || changes_.contains(slot) || !material(m) ||
+          !(in >> m.textureId))
+        return false;
+      if (m.textureId) {
+        unsigned w{}, h{};
+        if (m.textureId <= firstTexture || m.textureId > next_ || !ids.insert(m.textureId).second ||
+            textures_.size() >= 8 || !(in >> w >> h) || !w || !h || w > 1024 || h > 1024)
+          return false;
+        textures_[slot] = {m.textureId, w, h, {}};
+      }
+      changes_[slot] = m;
+    }
+    return true;
+  }
+  bool RestoreTexture(std::istream &in, std::vector<std::byte> bytes) {
+    unsigned slot{}, w{}, h{};
+    if (!(in >> slot >> w >> h) || !End(in) || !textures_.contains(slot))
+      return false;
+    auto &t = textures_.at(slot);
+    if (!t.pixels.empty() || w != t.width || h != t.height || bytes.size() != w * h * 4)
+      return false;
+    t.pixels = std::move(bytes);
+    return true;
+  }
+  bool TexturesReady() const {
+    return std::ranges::all_of(textures_,
+                               [](const auto &entry) { return !entry.second.pixels.empty(); });
+  }
   bool Command(const std::string &op, std::istream &in, std::ostream &out, game::GameWorld &world,
                gfx::RenderSurface &surface, std::vector<std::byte> bytes) {
     if (op.starts_with("ui_"))
@@ -369,8 +528,8 @@ public:
     } else if (op == "material_texture") {
       unsigned w{}, h{};
       if (!(in >> w >> h) || !End(in) || !w || !h || w > 1024 || h > 1024 ||
-          bytes.size() != w * h * 4 || (!textures_.contains(slot) && textures_.size() >= 8) ||
-          !Release(surface, slot))
+          bytes.size() != w * h * 4 || next_ - firstTexture >= (1ULL << 53) ||
+          (!textures_.contains(slot) && textures_.size() >= 8) || !Release(surface, slot))
         return false;
       m.textureId = ++next_;
       textures_[slot] = {m.textureId, w, h, std::move(bytes)};

@@ -264,7 +264,7 @@ public:
   Visuals visuals;
   bool Handle(std::istream &in, bool blob, bool running, PlayerGameplay &gameplay,
               gfx::RenderSurface &surface, runtime::GameSceneSession *session,
-              const runtime::LoadedGameProject *project) {
+              const runtime::LoadedGameProject *project, bool restoringBindings) {
     std::vector<std::byte> bytes;
     if (blob && !Payload(in, bytes))
       return false;
@@ -276,6 +276,14 @@ public:
     std::string_view code = "invalid_argument";
     if (running)
       code = "invalid_state";
+    else if (restoringBindings) {
+      if (blob && op == "audio_source")
+        ok = Audio(op, in, out, gameplay.audio, bytes);
+      else if (blob && op == "material_texture")
+        ok = visuals.RestoreTexture(in, std::move(bytes));
+      else
+        code = "invalid_checkpoint";
+    }
 #if !defined(NEXORA_PLAYER_TEXT)
     else if (op == "ui_font" || op == "ui_label")
       code = "unsupported";

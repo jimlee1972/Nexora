@@ -196,7 +196,11 @@ and a 10,000-item spatial performance baseline.
 validates an acyclic parent-before-child skeleton, samples translation tracks, blends graph state
 transitions, extracts root motion, and publishes a validated matrix palette for a renderer's GPU
 vertex-skinning or baked-animation-texture backend. The graph and palette are synchronous and
-caller-owned; production clip compression and GPU upload remain backend responsibilities.
+caller-owned. Production clip compression and GPU upload remain backend responsibilities.
+`AnimationGraph::FindClip` borrows the stored asset until graph destruction or skeleton replacement.
+`RestorePlayback` installs validated active and previous sample clocks without emitting root
+motion. Invalid references or crossfade times leave the current graph unchanged. The Player
+supplies the saved tracks and clocks during paused session restore.
 
 V2-M8's optional [`NexoraPoseSearch`](../PoseSearch/README.md) supplies a translation-only feature
 extractor and deterministic weighted pose database/search through a separate Foundation-only

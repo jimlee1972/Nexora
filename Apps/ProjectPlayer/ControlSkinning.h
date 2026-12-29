@@ -1,5 +1,6 @@
 #pragma once
 #include "ControlMath.h"
+#include "Nexora/Runtime/GameSceneSession.h"
 #include <set>
 
 namespace nexora::player::control {
@@ -7,6 +8,7 @@ class Skinning {
   struct Influence {
     unsigned joint{};
     double weight{};
+    bool operator==(const Influence &) const = default;
   };
   using Weights = std::array<Influence, 4>;
   struct Binding {
@@ -271,8 +273,11 @@ public:
     }
     if (!End(in))
       return false;
-    for (auto &entry : weights)
+    for (auto &entry : weights) {
+      if (entry.weight && entry.weight / sum == 0)
+        return false;
       entry.weight /= sum;
+    }
     if (!bindings_.contains(id)) {
       auto mesh = world.WorldMatrix(id);
       if (!mesh || !Inverse(*mesh) || !Fits(items, id))
@@ -298,6 +303,99 @@ public:
     gpuPalette_.clear();
     gpuWeights_.clear();
     return true;
+  }
+  // Store the final vertex ranges. A later edit may split or replace an earlier range.
+  void SaveWeights(std::ostream &out) const {
+    out << ' ' << bindings_.size();
+    for (const auto &[id, binding] : bindings_) {
+      const auto &vertices = binding.weights;
+      out << ' ' << id << ' ' << vertices.size();
+      for (std::size_t first = 0; first < vertices.size();) {
+        std::size_t end = first + 1;
+        const auto &weights = vertices[first];
+        while (end < vertices.size() && vertices[end] == weights)
+          ++end;
+        unsigned used = 0;
+        while (used < weights.size() && weights[used].weight > 0)
+          ++used;
+        out << ' ' << end - first << ' ' << used;
+        for (unsigned i = 0; i < used; ++i)
+          out << ' ' << weights[i].joint << ' ' << weights[i].weight;
+        first = end;
+      }
+    }
+  }
+  bool RestoreWeights(std::istream &in, const runtime::World &world, std::span<const Id> bones,
+                      std::span<const runtime::StaticRenderItem> items,
+                      const runtime::GameSceneSession *session) {
+    std::size_t count{};
+    if (!(in >> count) || count > 65535 || (count && bones.empty()))
+      return false;
+    bindings_.clear();
+    gpuPalette_.clear();
+    gpuWeights_.clear();
+    if (!count)
+      return true;
+    std::map<Id, const runtime::StaticRenderItem *> sources;
+    if (session) {
+      // A live entity can temporarily have no renderer. Recover its bound rest mesh
+      // from the immutable instance mapping, not the current visible draw list.
+      for (const auto &instance : session->View().instances) {
+        for (const auto &item : instance.source->RenderItems()) {
+          auto it = instance.entities.find(item.entity);
+          if (it == instance.entities.end() || !sources.emplace(it->second, &item).second)
+            return false;
+        }
+      }
+    } else {
+      for (const auto &item : items)
+        sources.emplace(item.entity, &item);
+    }
+    if (count > sources.size())
+      return false;
+    std::size_t remaining = 65535;
+    for (std::size_t i = 0; i < count; ++i) {
+      Id id{};
+      std::size_t vertices{};
+      if (!(in >> id >> vertices) || !vertices || vertices > remaining || !world.FindEntity(id) ||
+          !sources.contains(id) || bindings_.contains(id))
+        return false;
+      auto &binding = bindings_[id];
+      binding.source = sources.at(id)->mesh;
+      if (!binding.source || binding.source->vertices.size() != vertices)
+        return false;
+      remaining -= vertices;
+      binding.bind.resize(bones.size());
+      binding.weights.reserve(vertices);
+      bool bound = false;
+      while (binding.weights.size() < vertices) {
+        unsigned run{}, used{};
+        Weights weights{};
+        if (!(in >> run >> used) || !run || run > vertices - binding.weights.size() ||
+            used > weights.size())
+          return false;
+        double sum{};
+        for (unsigned j = 0; j < used; ++j) {
+          auto &[index, w] = weights[j];
+          if (!(in >> index >> w) || index >= bones.size() || !Bounded(w, 1) || !w)
+            return false;
+          for (unsigned k = 0; k < j; ++k)
+            if (weights[k].joint == index)
+              return false;
+          sum += w;
+        }
+        if (used && std::abs(sum - 1) > 1e-12)
+          return false;
+        bound |= used != 0;
+        binding.weights.insert(binding.weights.end(), run, weights);
+      }
+      if (!bound)
+        return false;
+    }
+    if (!session)
+      return Fits(items, 0);
+    auto live = runtime::CaptureGameSceneRenderItems(session->View());
+    return live && Fits(*live, 0);
   }
   void Save(std::ostream &out) const {
     out << ' ' << bindings_.size();
