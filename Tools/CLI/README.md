@@ -444,12 +444,28 @@ For a CLI build, supply the same project and scene on both starts.
 
 #### Inspecting and resuming a recorded step
 
-New recordings use `NexoraReplay3`. Every successful `player_step` records one
-state check after its last tick. For example, two calls of 60 frames each
-give `replayStep` 1 at tick 60 and 2 at tick 120. Use smaller calls to narrow
-down a divergence. The check may call the trusted module's `save_state`.
-If recording fails after a committed step, its successful reply contains
-`replayError`. Do not repeat that step. Saving is disabled for this run.
+New recordings use `NexoraReplay3`. By default a successful `player_step`
+records one state check at its last tick. Set `checkEvery` to 1 for per-tick
+checks or any integer up to 600 for a wider interval. For example, starting
+at tick zero, 5 frames with an interval of 2 records ticks 2, 4 and 5.
+Each interval runs as a separate native step and counts toward the 4,096
+recorded calls. The host checks recording capacity before advancing.
+Short intervals increase runtime and may invoke `save_state` more often.
+
+```jsonl
+{"name":"player_start","arguments":{"backend":"vulkan"}}
+{"name":"player_step","arguments":{"frames":30,"checkEvery":1}}
+{"name":"player_replay_save","arguments":{"replayRevision":"0"}}
+{"name":"player_stop"}
+{"name":"player_start","arguments":{"backend":"vulkan","replayRevision":"123","replayTick":17}}
+{"name":"player_replay_verify","arguments":{"replayRevision":"123","replayTick":17}}
+```
+
+Use the returned revision in place of "123". With `checkEvery`, a successful
+reply reports `advancedFrames` and `remainingFrames`. A `replayError` stops
+the batch after the committed interval and disables saving. Do not repeat the
+committed ticks. If stepping itself fails, `confirmedFrames` counts only
+acknowledged intervals. Check Player status before issuing further commands.
 
 `player_replay_inspect` returns `stepCount` and a page of `boundaries` with
 one-based `replayStep`, cumulative `tick` and recorded call count `calls`.
@@ -468,7 +484,9 @@ position and preview a different continuation.
 
 Later calls, including inputs queued at the same tick, are excluded from
 the resumed history. The file changes only on an explicit save without
-`dryRun`. Omit `replayStep` to include all calls. Version 1 and 2 files
+`dryRun`. Select by one-based `replayStep` or exact recorded `replayTick`
+with the matching revision. The two selectors are mutually exclusive.
+Missing ticks are rejected without rounding. Omit both to include all calls. Version 1 and 2 files
 retain their original final-state checks and require the matching executable.
 They have no intermediate checks and reject a requested step number.
 
@@ -492,7 +510,8 @@ Inspect `matches`, `tickMatches`, `stepsMatch`, `progressMatches` and
 `moduleMatches`. A difference is a successful comparison with `matches: false`.
 `stepsMatch` compares commands. `traceMatches` compares intermediate state
 checks, with `firstMismatchStep` identifying the first different or missing
-check. `mixerMatches` and `transitionsMatch` isolate current audio and scene
+check. `firstMismatchRecordedTick` and `firstMismatchLiveTick` give the tick
+on each side, or null when absent. Use the same intervals on both runs. `mixerMatches` and `transitionsMatch` isolate current audio and scene
 transition differences. These new checks are null on legacy recordings.
 A stale revision or a different launch returns `conflict`.
 

@@ -473,12 +473,51 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(len(call("player_scenes")["instances"]), 2)
         full = call("player_replay_verify", replayRevision=revision)
         self.assertEqual(full["firstMismatchStep"], 2)
+        self.assertEqual(full["firstMismatchRecordedTick"], 2)
+        self.assertIsNone(full["firstMismatchLiveTick"])
         self.assertFalse(full["matches"])
         self.assertEqual(call("player_step", frames=3)["replayStep"], 2)
         branch = call("player_replay_save", replayRevision=revision, dryRun=True)
         self.assertEqual((branch["tick"], branch["stepCount"]), (4, 2))
         self.assertEqual(call("player_replay_inspect")["replayRevision"], revision)
         call("player_stop")
+        call("player_start", backend="vulkan", replayTick=1, error="invalid_argument")
+        call(
+            "player_start",
+            backend="vulkan",
+            replayTick=1,
+            **prefix,
+            error="invalid_argument",
+        )
+        call("player_start", backend="vulkan", replayTick=1, replayRevision=revision)
+        traced = call("player_step", frames=5, checkEvery=2)
+        self.assertEqual(
+            (traced["advancedFrames"], traced["remainingFrames"], traced["replayStep"]),
+            (5, 0, 4),
+        )
+        traced = call("player_step", frames=3, checkEvery=1)
+        self.assertEqual((traced["tick"], traced["replayStep"]), (9, 7))
+        recorded = call("player_replay_save", replayRevision=revision)
+        call("player_stop")
+        ticks = [point["tick"] for point in call("player_replay_inspect")["boundaries"]]
+        self.assertEqual(ticks, [1, 3, 5, 6, 7, 8, 9])
+        target = {"replayRevision": recorded["replayRevision"], "replayTick": 8}
+        call(
+            "player_start",
+            backend="vulkan",
+            replayRevision=target["replayRevision"],
+            replayTick=2,
+            error="invalid_argument",
+        )
+        resumed = call("player_start", backend="vulkan", **target)
+        self.assertEqual((resumed["tick"], resumed["replayStep"]), (8, 6))
+        self.assertTrue(call("player_replay_verify", **target)["matches"])
+        call("player_replay_verify", **target, replayStep=6, error="invalid_argument")
+        call("player_stop")
+        invalid = json.loads(saved_path.read_text())
+        invalid["steps"][1]["arguments"]["checkEvery"] = 1
+        saved_path.write_text(json.dumps(invalid))
+        call("player_replay_inspect", error="invalid_replay")
         # Keep the final state intact and change only an intermediate mixer check.
         point = payload["steps"][1]["check"]
         original = point["mixer"]

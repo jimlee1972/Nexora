@@ -91,7 +91,7 @@ def inspect_module_replay(args, package, environment, root):
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
     ]
     calls = [("player_start", {"backend": "vulkan", **revision}),
-             ("player_replay_verify", revision), ("player_step", {"frames": 2}),
+             ("player_replay_verify", revision), ("player_step", {"frames": 2, "checkEvery": 1}),
              ("player_replay_verify", revision), ("player_stop", {}), ("player_logs", {})]
     for index, (name, arguments) in enumerate(calls, 3):
         requests.append({"jsonrpc": "2.0", "id": index, "method": "tools/call",
@@ -116,10 +116,11 @@ def inspect_module_replay(args, package, environment, root):
     # The fixture tries a write through a cached audio table during save_state.
     # A failed check must not turn a successful step into a retryable command.
     denied = session(("player_start", {"backend": "vulkan"}),
-                     ("player_step", {"frames": 7}), ("player_status", {}),
+                     ("player_step", {"frames": 10, "checkEvery": 1}), ("player_status", {}),
                      ("player_replay_save", revision), ("player_stop", {}),
                      failures=[None, None, None, "unsupported", None])
-    require(denied[1].get("replayError") == "module_capture_failed" and denied[2]["tick"] == 7,
+    require(denied[1].get("replayError") == "module_capture_failed" and denied[2]["tick"] == 7
+            and denied[1]["advancedFrames"] == 7 and denied[1]["remainingFrames"] == 3,
             "rejected cached write did not preserve the committed tick")
 
     # Change only the private state fingerprint. The scene and ticks still match.
@@ -127,7 +128,8 @@ def inspect_module_replay(args, package, environment, root):
     data = json.loads(path.read_text())
     require(data["moduleBytes"] == 16 and data["format"] == "NexoraReplay3", "module metadata")
     require(data["steps"][0]["check"]["tick"] == 3 and restored[1]["traceMatches"]
-            and restored[3]["firstMismatchStep"] == 2, "MCP step verification")
+            and restored[3]["firstMismatchStep"] == 2 and restored[3]["firstMismatchLiveTick"] == 4
+            and restored[2]["advancedFrames"] == 2, "MCP step verification")
     data["moduleState"] = str(int(data["moduleState"]) ^ 1)
     path.write_text(json.dumps(data))
     changed = session(("player_replay_inspect", {}))[0]["replayRevision"]

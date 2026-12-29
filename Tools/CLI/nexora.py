@@ -745,15 +745,19 @@ def validate_preset(data, project, checkpoint=False):
     require(media <= 16, "Limit presets to 16 media bindings")
 
 
-REPLAY_STEP = {"type": "integer", "minimum": 1, "maximum": 4096}
+REPLAY_TICKS = 36000
+REPLAY_CALLS = 4096
+REPLAY_STEP = {"type": "integer", "minimum": 1, "maximum": REPLAY_CALLS}
+REPLAY_TICK = {"type": "integer", "minimum": 1, "maximum": REPLAY_TICKS}
+STEP_FRAMES = {"type": "integer", "minimum": 1, "maximum": 600}
 CONTROL = {
     "player_replay_inspect": (
         "Inspect the launcher's fixed replay revision and page through verified step boundaries.",
         obj({}, **PAGE),
     ),
     "player_replay_verify": (
-        "Compare the paused Player to a saved revision or its prefix through a one-based replayStep without restarting it. May call the trusted module's save_state.",
-        obj({"replayRevision": TOKEN}, replayStep=REPLAY_STEP),
+        "Compare the paused Player to a saved revision or its prefix through a one-based replayStep or exact recorded replayTick without restarting it. May call the trusted module's save_state.",
+        obj({"replayRevision": TOKEN}, replayStep=REPLAY_STEP, replayTick=REPLAY_TICK),
     ),
     "player_replay_save": (
         "Save bounded fixed-step commands to the launcher's replay file. Use replayRevision 0 for creation.",
@@ -768,7 +772,7 @@ CONTROL = {
         obj({"presetRevision": TOKEN}, dryRun=DRY),
     ),
     "player_start": (
-        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Optional replayStep stops after that one-based player_step call.",
+        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Choose either a one-based replayStep or an exact recorded replayTick to stop early.",
         obj(
             {},
             **SCENE,
@@ -777,6 +781,7 @@ CONTROL = {
             checkpointRevision=ID,
             replayRevision=ID,
             replayStep=REPLAY_STEP,
+            replayTick=REPLAY_TICK,
         ),
     ),
     "player_status": (
@@ -784,8 +789,8 @@ CONTROL = {
         obj({}, id=ID),
     ),
     "player_step": (
-        "Advance the paused Player a relative number of fixed 60 Hz ticks. With replay recording, this may call save_state. A replayError on success means the ticks already ran.",
-        obj({"frames": {"type": "integer", "minimum": 1, "maximum": 600}}),
+        "Advance fixed 60 Hz ticks. In a V3 recording, checkEvery splits the call into recorded steps of that many ticks, including a final remainder. Use 1 for every tick. May call save_state. On replayError inspect advancedFrames before continuing.",
+        obj({"frames": STEP_FRAMES}, checkEvery=STEP_FRAMES),
     ),
     "player_pause": ("Pause before the next simulation tick.", obj({})),
     "player_resume": ("Resume continuous native Player simulation.", obj({})),
@@ -1149,8 +1154,6 @@ REPLAY_COMMANDS = {
 }
 REPLAY_MEDIA = {"material_texture", "audio_source"}
 REPLAY_BYTES = 2 << 20
-REPLAY_TICKS = 36000
-REPLAY_CALLS = 4096
 
 
 def file_digest(path):
@@ -1207,13 +1210,15 @@ def validate_trace(check, tick):
     return module_coverage(check)
 
 
-def replay_prefix(data, index):
-    if index is None:
+def replay_prefix(data, args):
+    index, tick = args.get("replayStep"), args.get("replayTick")
+    if index is None and tick is None:
         return data
+    number = 0
     for count, step in enumerate(data["steps"], 1):
         if "check" in step:
-            index -= 1
-            if not index:
+            number += 1
+            if number == index or step["check"]["tick"] == tick:
                 return {**data, "steps": data["steps"][:count], **step["check"]}
     return None
 
@@ -1223,10 +1228,15 @@ def compare_trace(saved, live):
     actual = [step["check"] for step in live if "check" in step]
     for i, (left, right) in enumerate(zip(expected, actual), 1):
         if left != right:
-            return i
+            return i, left["tick"], right["tick"]
+    n = min(len(expected), len(actual))
     if len(expected) != len(actual):
-        return min(len(expected), len(actual)) + 1
-    return None
+        return (
+            n + 1,
+            (expected[n]["tick"] if n < len(expected) else None),
+            (actual[n]["tick"] if n < len(actual) else None),
+        )
+    return None, None, None
 
 
 def same_commands(saved, live):
@@ -1352,6 +1362,9 @@ class ReplayFile:
             require(set(step) == fields, "Invalid replay fields")
             validate(step["arguments"], CONTROL[name][1])
             if name == "player_step":
+                # A recording only contains resolved steps. A file must never
+                # expand a command into additional probes during playback.
+                require("checkEvery" not in step["arguments"], "Nested step interval")
                 tick += step["arguments"]["frames"]
                 if traced:
                     require(
@@ -1698,7 +1711,7 @@ class ControlledPlayer:
             token, saved = target.read()
             if not saved or args["replayRevision"] != token:
                 return failure("conflict", "Replay changed")
-            saved = replay_prefix(saved, args.get("replayStep"))
+            saved = replay_prefix(saved, args)
             if saved is None:
                 return failure(
                     "invalid_argument", "No such recorded player_step boundary"
@@ -1744,7 +1757,11 @@ class ControlledPlayer:
             checks = replay_comparison(saved, live)
             checks["stepsMatch"] = same_commands(saved["steps"], self.timeline)
             traced = version == "NexoraReplay3"
-            mismatch = compare_trace(saved["steps"], self.timeline) if traced else None
+            mismatch, expected_tick, live_tick = (
+                compare_trace(saved["steps"], self.timeline)
+                if traced
+                else (None, None, None)
+            )
             checks["traceMatches"] = mismatch is None if traced else None
             return {
                 "ok": True,
@@ -1752,6 +1769,8 @@ class ControlledPlayer:
                     "replayRevision": token,
                     "moduleCoverage": module_coverage(saved),
                     "firstMismatchStep": mismatch,
+                    "firstMismatchRecordedTick": expected_tick,
+                    "firstMismatchLiveTick": live_tick,
                     "matches": all(value is not False for value in checks.values())
                     and module_coverage(saved) == module_coverage(live),
                     **checks,
@@ -1771,8 +1790,44 @@ class ControlledPlayer:
             return failure("conflict", "Module state coverage changed during recording")
         return target.publish(args["replayRevision"], data, args.get("dryRun"))
 
+    def checked_steps(self, commands, frames, interval):
+        if not self.process:
+            return failure("not_running", "Start a Player first")
+        if self.timeline is None or self.timeline_format != "NexoraReplay3":
+            return failure("unsupported", "checkEvery requires an active V3 recording")
+        count = (frames + interval - 1) // interval
+        # Reserve for the largest encoded check and final envelope before
+        # mutating the Player. Each resolved step counts toward the call limit.
+        if (
+            self.timeline_ticks + frames > REPLAY_TICKS
+            or len(self.timeline) + count > REPLAY_CALLS
+            or self.timeline_bytes + count * 320 + 512 > REPLAY_BYTES
+        ):
+            return failure("limit", "Requested checks exceed the replay budget")
+        advanced = 0
+        while advanced < frames:
+            size = min(interval, frames - advanced)
+            reply = self.call(commands, "player_step", {"frames": size})
+            if not reply["ok"]:
+                # Only acknowledged steps are known to have committed.
+                return {**reply, "confirmedFrames": advanced}
+            advanced += size
+            result = reply["result"]
+            result.update(advancedFrames=advanced, remainingFrames=frames - advanced)
+            if "replayError" in result:
+                break
+        return reply
+
     def call(self, commands, name, args):
         try:
+            if (
+                name in ("player_start", "player_replay_verify")
+                and "replayStep" in args
+                and "replayTick" in args
+            ):
+                return failure("invalid_argument", "Choose replayStep or replayTick")
+            if name == "player_step" and "checkEvery" in args:
+                return self.checked_steps(commands, args["frames"], args["checkEvery"])
             if name in REPLAY_COMMANDS:
                 return self.replay_command(name, args)
             result = self.dispatch(commands, name, args)
@@ -1847,9 +1902,12 @@ class ControlledPlayer:
                     return failure("conflict", "Stop the current Player first")
                 self.timeline = None
                 replay = None
-                if "replayStep" in args and "replayRevision" not in args:
+                if (
+                    "replayStep" in args or "replayTick" in args
+                ) and "replayRevision" not in args:
                     return failure(
-                        "invalid_argument", "replayStep needs replayRevision"
+                        "invalid_argument",
+                        "replayStep and replayTick require replayRevision",
                     )
                 if "replayRevision" in args:
                     if (
@@ -1880,7 +1938,7 @@ class ControlledPlayer:
                         return failure(
                             "unsupported", "Replay lacks a module fingerprint"
                         )
-                    replay = replay_prefix(replay, args.get("replayStep"))
+                    replay = replay_prefix(replay, args)
                     if replay is None:
                         return failure(
                             "invalid_argument", "No such recorded player_step boundary"
@@ -2046,8 +2104,9 @@ class ControlledPlayer:
                     reply = self.exchange("status 0")
                     if reply["ok"]:
                         reply["result"]["replayRevision"] = revision
-                        if "replayStep" in args:
-                            reply["result"]["replayStep"] = args["replayStep"]
+                        if "replayStep" in args or "replayTick" in args:
+                            reply["result"]["replayStep"] = self.boundary_count
+                            reply["result"]["replayTick"] = replay["tick"]
                         reply["result"]["moduleCoverage"] = module_coverage(replay)
                 if recipe and reply["ok"]:
                     if checkpoint and self.script_revision != recipe["scriptRevision"]:

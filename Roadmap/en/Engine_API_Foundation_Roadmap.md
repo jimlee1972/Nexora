@@ -49,7 +49,8 @@ with migration support also contribute a bounded state fingerprint. The host can
 require this check. `player_replay_verify` compares a paused session without a
 restart. New recordings check each completed step call, including queued
 scene operations and mixer state. They support resuming a verified prefix
-and locating the first divergent step. Unserialized fields and external
+and locating the first divergent step. Optional recording intervals support
+per-tick verification and exact recorded tick selection. Unserialized fields and external
 effects remain outside verification.
 The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
