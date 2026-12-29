@@ -1,11 +1,17 @@
 # Standalone 2D gameplay Player
 
 Native presentation enables the automatic [adapter budget](../../Engine/RHI/README.md#shared-adapter-admission).
-A refused acquire suspends presentation and releases up to eight least recently used
+A refused acquire suspends presentation and releases up to eight low-priority
 streamed Atlases between frames. The streaming plan can reload them on demand. A refused
 draw completes the current image and retries the same packet once. The retry and the next
 119 successful packets use the basic Sprite pass without optional linear lighting and
-bloom. Upload warmup still hides partial generations. A second refusal is reported as a
+bloom. At 90% of either local or adapter allowance the same cooldown starts.
+Recovery requires both to return to 75% or below. With project Atlas streaming enabled,
+the next between-frame transition releases cached generations before changing resolution.
+Tightly packed even RGBA8 pages from 4 to 4096 pixels per axis use one lower mip
+(nearest or alpha-weighted). The reduced cache target halves while protecting visible
+pages. Recently reused pages get priority over cold pages for 30 planning ticks.
+Full detail reloads from the original pixels. Upload warmup still hides partial generations. A second refusal is reported as a
 draw error. The report includes adapter budget and reservations plus surface recovery
 passes and bytes. Native pressure and visual recovery acceptance are pending.
 
@@ -269,7 +275,7 @@ Oversized sets fail explicitly. Split large pages before export or increase the 
 The Player keeps at most 256 immutable world Atlas generations per surface and charges tightly
 packed RGBA bytes. The budget excludes UI, masks stored in separate UI resources, CPU content,
 alignment, staging and driver allocations. Each frame protects its extracted Atlases, selects
-missing pages within the upload allowance and evicts up to eight least recently used unprotected
+missing pages within the upload allowance and evicts up to eight low-priority unprotected
 generations when space is needed. Eviction runs after presentation, before reusing capacity.
 A later draw can reload an evicted generation from CPU content. Texture release can wait for GPU
 completion. While warming up, only the background and UI are drawn. Gameplay continues. An exact

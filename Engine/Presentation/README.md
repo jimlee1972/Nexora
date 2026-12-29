@@ -26,10 +26,26 @@ Only replay a complete draw packet with valid borrowed data. Never replay simula
 publication side effects. Offscreen work requiring an explicit composite must finish it
 before presentation.
 
+On the render thread, capture `ProfileGpuMemory().checkpoint` before a load cycle.
+After draining, `ProfileGpuMemory(checkpoint)` lists remaining newer resource leases
+with allocation ID, size, native allocation source line and locality. Shared ownership
+counts until final release. Compare equivalent idle points to identify leak candidates.
+Fixed reserves and swapchain images appear separately in usage.
+
+For manual native acceptance on a desktop with a display, the Actions build with native
+backends can run `NexoraGpuMemorySoak 3600` (duration in seconds, 1 through 86400).
+This opt-in target repeatedly opens and closes a second surface, uploads and releases
+textures on both, forces refusal under 12 MiB caps and checks frame restart and balances.
+It is outside default CTest. Vulkan swapchain tests separately inject device loss during
+acquire. Real driver loss and long native runs remain pending.
+
 Read `Diagnostics().gpuMemory` on the render thread. The byte counts include the following.
 
 - `driverReserveBytes` and `pipelineReserveBytes` each default to 1 MiB for the entire
-  surface. They cover estimated private storage including lazy pipeline creation.
+  surface. On automatic surfaces, the first positive sample replaces these defaults
+  with 1/512 and 1/1024 of the capped allowance after headroom, up to 16 and 8 MiB
+  respectively. Set `calibrateReserves=false` to preserve the exact defaults.
+  They cover estimated private storage including lazy pipeline creation.
   Tune them for the target driver. The API cannot attribute arbitrary private allocations.
 - `swapchainBytes` estimates four bytes per pixel per image. Vulkan reconciles the request
   with the returned image count. Metal uses the configured drawable capacity.
@@ -493,7 +509,7 @@ and counts the admitted buffer's `allocatedSize`. Every adapter shares duplicate
 and legacy fallback. DX12 retains fresh palette/shadow constants before the instance region;
 Metal waits only submitted command buffers, preserving retirements used by the current UI recording.
 
-LRU planning preserves old ownership until allocation/copy succeeds and prior GPU users complete.
+Eviction favors retaining recently reused geometry. Hit priority expires after 30 frames, with last use breaking ties. Planning preserves old ownership until allocation/copy succeeds and prior GPU users complete.
 Current unsubmitted draw leases exclude victims. Resize retains the immutable cache after draining
 frame resources; shutdown releases every CPU key/native buffer. A wholly resident draw writes only
 fresh frame parameters/instances and clears the old geometry-prefix key before any later legacy

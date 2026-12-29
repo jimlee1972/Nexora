@@ -12,7 +12,11 @@ Both native project and packaged game modes enable the automatic
 [adapter budget](../../Engine/RHI/README.md#shared-adapter-admission). Acquisition can
 suspend during pressure. A refused direct draw gets one retry after completing the image
 and reclaiming idle allocations. The retry and the next 119 successful render packets
-skip retained mesh geometry. Scene and Sprite data are recorded together. Input,
+skip retained mesh geometry. The same mode starts at 90% of either surface or adapter
+budget and persists until both fall to 75% or less and the cooldown expires.
+Static batches with at least 128 vertices can use a cached, clustered mesh LOD.
+It preserves instance and material ranges and falls back on excessive triangle loss.
+Full detail uses the original CPU geometry. Inspect silhouettes and UV seams on hardware. Scene and Sprite data are recorded together. Input,
 gameplay and scene publication run once. A second refusal follows the existing draw error
 path. Device loss never triggers a budget retry. Native pressure acceptance is pending.
 

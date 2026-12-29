@@ -46,6 +46,23 @@ void Streaming() {
     rejected = true;
   }
   Check(rejected && cache.ResidentBytes() == 8, "oversized working set");
+  Check(!cache.SetReduced(true, [](const auto &) { return false; }) && !cache.Reduced() &&
+            cache.ResidentBytes() == 8,
+        "failed retirement changed mip");
+  Check(cache.SetReduced(true, [](const auto &ids) { return ids.size() == 2; }), "mip transition");
+  std::array<std::byte, 64> atlas{};
+  atlas[0] = std::byte{127};
+  atlas[3] = std::byte{255};
+  const std::array visible{Upload{7, 4, 4, 16, atlas, false, true}};
+  plan = cache.Prepare(visible, 64, 64);
+  Check(plan.bytes == 16 && plan.uploads.front().width == 2 &&
+            plan.uploads.front().pixels[0] == std::byte{127} &&
+            plan.uploads.front().pixels[3] == std::byte{64},
+        "reduced mip lost alpha or exceeded cache");
+  cache.Recorded(plan);
+  Check(cache.SetReduced(false, [](const auto &ids) { return ids.size() == 1 && ids[0] == 7; }) &&
+            cache.Prepare(visible, 64, 64).bytes == 64,
+        "full-resolution reload");
 }
 void Run(const std::filesystem::path &root) {
   Streaming();

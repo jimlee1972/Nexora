@@ -80,14 +80,15 @@ class Dx12Surface final : public detail::BudgetedSurface {
   };
   HRESULT CreateResource(const D3D12_HEAP_PROPERTIES *heap, D3D12_HEAP_FLAGS flags,
                          const D3D12_RESOURCE_DESC *desc, D3D12_RESOURCE_STATES state,
-                         const D3D12_CLEAR_VALUE *clear, REFIID iid, void **out) {
+                         const D3D12_CLEAR_VALUE *clear, REFIID iid, void **out,
+                         std::source_location site = std::source_location::current()) {
     if (!gpuMemory_.Enabled())
       return device_->CreateCommittedResource(heap, flags, desc, state, clear, iid, out);
     *out = nullptr;
     detail::SurfaceMemory::Lease lease;
     const auto bytes = device_->GetResourceAllocationInfo(0, 1, desc).SizeInBytes;
     if (bytes == UINT64_MAX ||
-        !gpuMemory_.Reserve(bytes, lease, heap->Type == D3D12_HEAP_TYPE_DEFAULT))
+        !gpuMemory_.Reserve(bytes, lease, heap->Type == D3D12_HEAP_TYPE_DEFAULT, site))
       return E_OUTOFMEMORY;
     ComPtr<IUnknown> token;
     token.Attach(new Charge(std::move(lease)));

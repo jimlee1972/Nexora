@@ -151,20 +151,29 @@ public:
     std::size_t allocationBytes{};
     std::uint64_t age{};
     bool leased{};
+    std::uint8_t heat{};
+    std::uint64_t lastFrame{};
   };
   struct Admission final {
     std::size_t slot{};
     std::bitset<kEntries> retire;
   };
   void BeginFrame() noexcept {
-    for (auto &entry : entries_)
+    ++frame_;
+    for (auto &entry : entries_) {
       entry.leased = false;
+      if (frame_ - entry.lastFrame > 30)
+        entry.heat = 0;
+    }
   }
   std::optional<std::size_t> Find(const MeshGeometryView &view,
                                   SceneGeometryResidencyDiagnostics &stats) noexcept {
     for (std::size_t slot = 0; slot < kEntries; ++slot) {
       auto &entry = entries_[slot];
       if (entry.resource && entry.key.Matches(view)) {
+        if (entry.lastFrame != frame_ && entry.heat < 3)
+          ++entry.heat;
+        entry.lastFrame = frame_;
         entry.leased = true;
         entry.age = NextAge();
         stats.available = true;
@@ -190,7 +199,8 @@ public:
       for (std::size_t slot = 0; slot < kEntries; ++slot) {
         const auto &entry = entries_[slot];
         if (entry.resource && !entry.leased && !plan.retire[slot] &&
-            (!oldest || entry.age < entries_[*oldest].age))
+            (!oldest || entry.heat < entries_[*oldest].heat ||
+             (entry.heat == entries_[*oldest].heat && entry.age < entries_[*oldest].age)))
           oldest = slot;
       }
       if (!oldest)
@@ -219,6 +229,8 @@ public:
     entry.resource = std::move(resource);
     entry.allocationBytes = allocationBytes;
     entry.age = NextAge();
+    entry.lastFrame = frame_;
+    entry.heat = 0;
     entry.leased = true;
     stats.available = true;
     ++stats.uploads;
@@ -235,6 +247,7 @@ public:
   }
 
 private:
+  std::uint64_t frame_{};
   std::uint64_t NextAge() noexcept {
     if (age_ == UINT64_MAX) {
       for (auto &entry : entries_)

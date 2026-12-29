@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Common/PlayerGpuBudget.h"
+#include "../Common/PlayerMeshLod.h"
 #include "GameplayPlayer.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "StaticView.h"
@@ -50,6 +51,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   } unload_before_surface{module};
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
+  PlayerMeshLod meshLod;
   std::uint64_t frames{};
   bool failed{};
   auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
@@ -135,7 +137,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
     const auto drawn = gpuBudget.Record(surface, [&](bool reduced) {
       draw->retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
-      return surface.DrawScene(*draw);
+      return surface.DrawScene(meshLod.Select(*draw, reduced));
     });
     if (drawn != SurfaceStatus::Ready) {
       std::cerr << "Native ProjectPlayer draw failed: " << ToString(drawn) << '\n';

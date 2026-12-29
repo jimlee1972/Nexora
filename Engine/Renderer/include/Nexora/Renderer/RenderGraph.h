@@ -150,6 +150,8 @@ public:
     bool reuse_transient_lifetimes{};
     // Distinct graphics images on shared native heap slots. Mutually exclusive with pooling.
     bool alias_transient_heaps{};
+    // Opt in only when the coordinator observes pending handles before their next use.
+    rhi::GpuMemoryMaintenance memory_maintenance{};
   };
   struct Statistics final {
     std::size_t pass_count{};

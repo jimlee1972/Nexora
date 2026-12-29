@@ -225,6 +225,10 @@ Window::WindowError RenderSurface::SetImeCandidatePosition(std::int32_t x, std::
              : Window::WindowError::InvalidHandle;
 }
 
+SurfaceMemoryProfile RenderSurface::ProfileGpuMemory(std::uint64_t since) const {
+  return state_ && state_->surface ? state_->surface->ProfileGpuMemory(since)
+                                   : SurfaceMemoryProfile{};
+}
 SurfaceDiagnostics RenderSurface::Diagnostics() const noexcept {
   return state_ && state_->surface ? state_->surface->Diagnostics() : SurfaceDiagnostics{};
 }

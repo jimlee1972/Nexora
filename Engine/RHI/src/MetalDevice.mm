@@ -390,7 +390,7 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
       pages_.Join(SharedGpuBudget({}));
       RefreshGpuMemoryBudget();
     }
-    driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
+    driver_reserve_ = pages_.InitializeReserves(options);
     if (pages_.Enabled()) {
       relocation_queue_ = [device_ newCommandQueue];
       if (!relocation_queue_)

@@ -85,6 +85,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   } shutdown{session, module};
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
+  PlayerMeshLod meshLod;
   std::shared_ptr<StaticView> published;
   bool started{}, failed{}, module_loaded{};
   std::uint64_t frames{}, transitions{}, rejected{};
@@ -173,7 +174,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       return gpuBudget.Record(surface, [&](bool reduced) {
         data.retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
         if (hasScene) {
-          const auto result = surface.DrawScene(data);
+          const auto result = surface.DrawScene(meshLod.Select(data, reduced));
           if (result != SurfaceStatus::Ready)
             return result;
         }

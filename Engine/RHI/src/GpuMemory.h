@@ -4,9 +4,11 @@
 #include "Nexora/RHI/GpuBudget.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <list>
 #include <map>
 #include <mutex>
+#include <source_location>
 #include <vector>
 
 namespace nexora::rhi::detail {
@@ -25,12 +27,20 @@ struct BudgetSample {
 // holes without allocating, so reclamation also works under memory pressure.
 class GpuPages final {
   using Size = std::uint64_t;
+  using Site = std::source_location;
+  struct Allocation {
+    Size bytes, id;
+    GpuAllocationKind category;
+    Site site;
+    bool relocating;
+  };
+  Size allocation_id_{};
   struct Page final {
     Size id, bytes, kind;
     std::size_t heap;
     std::unique_ptr<GpuBudgetDomain::Reservation> admission;
     std::shared_ptr<void> native;
-    std::map<Size, Size> occupied;
+    std::map<Size, Allocation> occupied;
   };
   std::shared_ptr<GpuBudgetDomain> domain_;
   Size last_refusals_{};
@@ -72,17 +82,17 @@ class GpuPages final {
 
   template <class F> static void Gaps(const Page &page, F visit) {
     Size cursor{};
-    for (auto [offset, size] : page.occupied) {
+    for (const auto &[offset, allocation] : page.occupied) {
       if (cursor < offset)
         visit(cursor, offset);
-      cursor = offset + size;
+      cursor = offset + allocation.bytes;
     }
     if (cursor < page.bytes)
       visit(cursor, page.bytes);
   }
 
 public:
-  enum class Category { Resource, Auxiliary, Pipeline, Driver };
+  using Category = GpuAllocationKind;
   struct Range final {
     GpuPages *pool{};
     Page *page{};
@@ -127,7 +137,7 @@ public:
   template <class Factory>
   Lease Allocate(Size bytes, Size alignment, Size kind, Factory create,
                  const Range *before = nullptr, std::size_t heap = 0,
-                 Category category = Category::Resource) {
+                 Category category = Category::Resource, Site site = Site::current()) {
     if (before)
       heap = before->page->heap;
     if (heap >= heaps_.size() || !Enabled() || !bytes || !alignment ||
@@ -189,7 +199,12 @@ public:
       best = &pages_.back();
     }
     try {
-      if (!best->occupied.emplace(start, bytes).second)
+      Allocation allocation{bytes, ++allocation_id_, category, site, false};
+      if (before) {
+        allocation = before->page->occupied.at(before->offset);
+        allocation.relocating = true;
+      }
+      if (!best->occupied.emplace(start, allocation).second)
         throw std::logic_error("GPU page overlap");
     } catch (...) {
       if (fresh)
@@ -218,25 +233,42 @@ public:
     return result;
   }
 
-  Lease Charge(Size bytes, std::size_t heap = 0) {
+  Lease Charge(Size bytes, std::size_t heap = 0, Site site = Site::current()) {
     if (!Enabled())
       return {};
-    return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap);
+    return Allocate(
+        bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap,
+        Category::Resource, site);
   }
-  Lease Auxiliary(Size bytes, std::size_t heap = 0) {
+  Lease Auxiliary(Size bytes, std::size_t heap = 0, Site site = Site::current()) {
     if (!Enabled())
       return {};
     if (bytes == UINT64_MAX)
       throw GpuBudgetExceeded{};
     return Allocate(
         bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap,
-        Category::Auxiliary);
+        Category::Auxiliary, site);
   }
-  Lease ReservePipeline() { return ReserveInternal(Category::Pipeline, pipeline_bytes_); }
-  Lease ReserveDriver(Size bytes) { return ReserveInternal(Category::Driver, bytes); }
+  Lease InitializeReserves(const DeviceCreationOptions &options, Site site = Site::current()) {
+    auto driver = options.gpu_driver_reserve_bytes;
+    if (Automatic() && options.calibrate_gpu_reserves) {
+      const auto estimate = GpuReserveEstimate::From(stats_.budget_bytes);
+      if (!driver)
+        driver = estimate.driver;
+      if (pipeline_bytes_ == (64ULL << 10))
+        pipeline_bytes_ = estimate.pipeline;
+    }
+    return ReserveDriver(driver, site);
+  }
+  Lease ReservePipeline(Site site = Site::current()) {
+    return ReserveInternal(Category::Pipeline, pipeline_bytes_, site);
+  }
+  Lease ReserveDriver(Size bytes, Site site = Site::current()) {
+    return ReserveInternal(Category::Driver, bytes, site);
+  }
 
 private:
-  Lease ReserveInternal(Category category, Size bytes) {
+  Lease ReserveInternal(Category category, Size bytes, Site site) {
     if (!Enabled() || !bytes)
       return {};
     std::size_t heap;
@@ -245,7 +277,7 @@ private:
       heap = primary_heap_;
     }
     return Allocate(
-        bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap, category);
+        bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap, category, site);
   }
 
 public:
@@ -301,6 +333,42 @@ public:
   Size Trim() {
     std::lock_guard lock{mutex_};
     return TrimLocked(0);
+  }
+  GpuMemoryProfile Profile(Size since) const {
+    std::lock_guard lock{mutex_};
+    GpuMemoryProfile profile;
+    profile.checkpoint = allocation_id_;
+    for (const auto &page : pages_) {
+      auto &info = profile.pages.emplace_back();
+      info.id = page.id;
+      info.heap = page.heap;
+      info.memory_class = page.kind;
+      info.capacity = page.bytes;
+      Gaps(page, [&](Size begin, Size end) {
+        info.free_bytes += end - begin;
+        info.largest_gap = (std::max)(info.largest_gap, end - begin);
+      });
+      for (const auto &[offset, allocation] : page.occupied) {
+        std::string_view file = allocation.site.file_name();
+        file.remove_prefix(file.find_last_of("/\\") + 1);
+        info.allocations.push_back({allocation.id, offset, allocation.bytes, allocation.category,
+                                    std::string(file), allocation.site.line(),
+                                    allocation.relocating});
+        if (!allocation.relocating && allocation.id > since) {
+          ++profile.outstanding_count;
+          profile.outstanding_bytes += allocation.bytes;
+        }
+      }
+    }
+    return profile;
+  }
+  void RecordMaintenance(Size elapsed, bool skipped) {
+    std::lock_guard lock{mutex_};
+    stats_.maintenance_us = elapsed;
+    if (skipped)
+      ++stats_.maintenance_skips;
+    else
+      ++stats_.maintenance_steps;
   }
   GpuMemoryStatistics Usage() const {
     std::lock_guard lock{mutex_};
@@ -426,6 +494,7 @@ public:
     ++record.revision;
     record.last_use = 0;
     std::lock_guard lock{mutex_};
+    record.slice->page->occupied.at(record.slice->offset).relocating = false;
     ++stats_.relocations;
     if (stats_.pending_alias_count)
       ++stats_.alias_group_moves;
@@ -470,6 +539,7 @@ private:
 class ManagedDevice : public Device {
 protected:
   GpuPages pages_;
+  std::uint64_t estimated_us_{};
   GpuPages::Lease driver_reserve_;
   std::shared_ptr<int> recording_pin_;
   void ConfigureMemory(const DeviceCreationOptions &options) {
@@ -653,6 +723,48 @@ public:
     if (!pages_.Automatic())
       throw std::logic_error("automatic budget disabled");
     pages_.Refresh(SampleBudget());
+  }
+  GpuMemoryProfile ProfileGpuMemory(std::uint64_t since = 0) const override {
+    return pages_.Profile(since);
+  }
+  GpuMemoryStep MaintainGpuMemory(GpuMemoryMaintenance policy) override {
+    if (!pages_.Enabled())
+      return GpuMemoryStep::Idle;
+    if (policy.fragmentation_percent > 100)
+      throw std::invalid_argument("invalid GPU fragmentation threshold");
+    const auto start = std::chrono::steady_clock::now();
+    auto elapsed = [&] {
+      return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                            std::chrono::steady_clock::now() - start)
+                                            .count());
+    };
+    // Completion and retirement must progress even when the caller has no time for new work.
+    const bool pending = moving_ || HasRetirements();
+    if (!pending) {
+      if (pages_.Automatic())
+        RefreshGpuMemoryBudget();
+      const auto usage = pages_.Usage();
+      const auto available = usage.reserved_bytes - usage.live_bytes;
+      const auto fragmented =
+          available && usage.fragmented_bytes &&
+          static_cast<long double>(usage.fragmented_bytes) * 100 >=
+              static_cast<long double>(available) * policy.fragmentation_percent;
+      const bool pressure = usage.over_budget_bytes || usage.heap_over_budget_bytes ||
+                            usage.adapter_reserved_bytes > usage.adapter_budget_bytes;
+      const auto spent = elapsed();
+      if ((!pressure && !fragmented && policy.fragmentation_percent != 0) ||
+          spent >= policy.microseconds || estimated_us_ > policy.microseconds - spent) {
+        estimated_us_ /= 2;
+        pages_.RecordMaintenance(elapsed(), true);
+        return GpuMemoryStep::Idle;
+      }
+    }
+    const auto result = Progress(false);
+    const auto cost = elapsed();
+    if (!pending)
+      estimated_us_ = cost;
+    pages_.RecordMaintenance(cost, false);
+    return result;
   }
   GpuMemoryStep PumpGpuMemory() override {
     if (!moving_ && !HasRetirements() && pages_.Automatic())

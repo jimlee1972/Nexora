@@ -1,4 +1,5 @@
 #include "../../Apps/Common/PlayerGpuBudget.h"
+#include "../../Apps/Common/PlayerMeshLod.h"
 #include "../../Engine/RHI/src/GpuMemory.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "SurfaceMemory.h"
@@ -73,6 +74,35 @@ void SharedBudget() {
   }
   Require(RecoveryAction(SurfaceStatus::BudgetExceeded) == SurfaceAction::Suspend);
 }
+void Detail() {
+  using namespace Nexora::Presentation;
+  std::array<SceneVertex, 1024> vertices{};
+  std::vector<std::uint16_t> indices;
+  for (unsigned i = 0; i < vertices.size(); ++i) {
+    vertices[i].position[0] = float(i % 32);
+    vertices[i].position[1] = float(i / 32);
+    vertices[i].normal[2] = 1;
+    if (i % 32 && i >= 32)
+      for (auto index : {i - 33, i - 32, i, i - 33, i, i - 1})
+        indices.push_back(static_cast<std::uint16_t>(index));
+  }
+  std::array<SceneInstance, 2> instances{};
+  const auto count = static_cast<unsigned>(indices.size());
+  std::array<SceneMeshBatch, 2> batches{{{0, count, 0, 1, 0}, {0, count, 1, 1, 1}}};
+  SceneDrawData draw{};
+  draw.vertices = vertices;
+  draw.indices = indices;
+  draw.instances = instances;
+  draw.batches = batches;
+  nexora::player::PlayerMeshLod lod;
+  const auto low = lod.Select(draw, true);
+  Require(low.vertices.size() < vertices.size() && low.indices.size() < indices.size());
+  Require(*std::max_element(low.indices.begin(), low.indices.end()) < low.vertices.size());
+  Require(low.batches[1].indexCount == low.indices.size() && low.batches[1].materialIndex == 1);
+  Require(lod.Select(draw, false).vertices.data() == vertices.data());
+  indices[0] = 65535;
+  Require(lod.Select(draw, true).indices.data() == indices.data());
+}
 void Retry() {
   using Nexora::Presentation::SurfaceStatus;
   struct FakeSurface {
@@ -100,11 +130,39 @@ void Retry() {
   Require(budget.Record(surface, [](bool) { return SurfaceStatus::BudgetExceeded; }) ==
           SurfaceStatus::BudgetExceeded);
   Require(surface.retries == 2);
+  for (bool local : {false, true}) {
+    nexora::player::PlayerGpuBudget policy;
+    Nexora::Presentation::SurfaceMemoryUsage usage{};
+    usage.adapterBudgetBytes = 1000;
+    usage.budgetBytes = 100;
+    usage.adapterReservedBytes = local ? 100 : 900;
+    usage.reservedBytes = local ? 90 : 10;
+    Require(policy.Observe(usage));
+    usage.adapterReservedBytes = 800;
+    usage.reservedBytes = 10;
+    for (unsigned i = 0; i < 125; ++i) {
+      Require(policy.Observe(usage));
+      Require(policy.Record(surface, [](bool reduced) {
+        Require(reduced);
+        return SurfaceStatus::Ready;
+      }) == SurfaceStatus::Ready);
+    }
+    usage.adapterReservedBytes = 750;
+    Require(policy.Record(surface, [](bool) { return SurfaceStatus::Ready; }) ==
+            SurfaceStatus::Ready);
+    Require(!policy.Observe(usage));
+  }
 }
 } // namespace
 int main() {
   SharedBudget();
   Retry();
+  Detail();
+  const auto small = nexora::rhi::GpuReserveEstimate::From(1ULL << 30);
+  const auto large = nexora::rhi::GpuReserveEstimate::From(UINT64_MAX);
+  Require(small.driver == (2ULL << 20) && small.pipeline == (32ULL << 10));
+  Require(large.driver == (16ULL << 20) && large.pipeline == (512ULL << 10) &&
+          large.surfacePipelines == (8ULL << 20));
   using namespace Nexora::Presentation;
   using detail::SurfaceMemory;
   SurfaceMemory disabled;
@@ -121,7 +179,13 @@ int main() {
     Require(!surface.Images(16, 16, 2));
     Require(surface.Usage().swapchainBytes == 512);
     SurfaceMemory::Lease upload;
+    const auto base = surface.Profile(0).checkpoint;
     Require(surface.Reserve(384, upload));
+    const auto snapshot = surface.Profile(base);
+    Require(snapshot.outstandingBytes == 384 && snapshot.outstanding.size() == 1 &&
+            snapshot.outstanding.front().source == "SurfaceMemoryTests.cpp" &&
+            snapshot.outstanding.front().line != 0 &&
+            surface.Profile(snapshot.checkpoint).outstanding.empty());
     shared = upload;
     upload.reset();
     Require(surface.Usage().resourceBytes == 384 && surface.Usage().reservedBytes == 1024);
@@ -134,7 +198,9 @@ int main() {
     Require(!surface.Usage().usageAvailable && surface.Usage().budgetBytes == 1024);
     surface.ReleaseImages();
     Require(surface.Usage().reservedBytes == 512 && surface.Usage().peakBytes == 1024);
+    Require(surface.Profile(base).outstandingBytes == 384);
     shared.reset();
+    Require(surface.Profile(base).outstanding.empty());
     Require(surface.Usage().reservedBytes == 128);
     Require(surface.Reserve(64, upload, false));
     surface.Refresh(2048, 192, true);

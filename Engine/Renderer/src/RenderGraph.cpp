@@ -538,13 +538,18 @@ void RenderGraph::Execute(rhi::Device &device) { Execute(device, {}); }
 
 void RenderGraph::Execute(rhi::Device &device, const ExecutionOptions &options) {
   (void)ExecuteImpl(device, options, false);
+  if (options.memory_maintenance.microseconds)
+    (void)device.MaintainGpuMemory(options.memory_maintenance);
 }
 RenderGraphExecution RenderGraph::ExecuteDeferred(rhi::Device &device) {
   return ExecuteDeferred(device, {});
 }
 RenderGraphExecution RenderGraph::ExecuteDeferred(rhi::Device &device,
                                                   const ExecutionOptions &options) {
-  return ExecuteImpl(device, options, true);
+  auto execution = ExecuteImpl(device, options, true);
+  if (options.memory_maintenance.microseconds)
+    (void)device.MaintainGpuMemory(options.memory_maintenance);
+  return execution;
 }
 RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const ExecutionOptions &options,
                                               bool deferred_submission) {
@@ -554,6 +559,9 @@ RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const Executi
       std::ranges::any_of(
           passes_, [](const auto &pass) { return static_cast<bool>(pass.external_execute); }))
     throw std::logic_error("external graph requires its owner executor");
+  if (options.memory_maintenance.microseconds &&
+      options.memory_maintenance.fragmentation_percent > 100)
+    throw std::invalid_argument("invalid GPU fragmentation threshold");
   if (options.recording_mode != RecordingMode::Serial &&
       options.recording_mode != RecordingMode::Parallel)
     throw std::invalid_argument("invalid command recording mode");

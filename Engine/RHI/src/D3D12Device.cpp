@@ -545,7 +545,7 @@ public:
       pages_.Join(SharedGpuBudget(GpuAdapterKey::Luid(&luid)));
       RefreshGpuMemoryBudget();
     }
-    driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
+    driver_reserve_ = pages_.InitializeReserves(options);
     capabilities_ = QueryCapabilities(*device_.Get(), *selected.Get());
 #if NEXORA_ENABLE_D3D12_PREVIEW
     capabilities_.d3d12_preview_runtime_enabled = options.enable_d3d12_preview_runtime;

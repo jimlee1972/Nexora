@@ -753,7 +753,7 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
       InitializeBudgetQuery();
       RefreshGpuMemoryBudget();
     }
-    driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
+    driver_reserve_ = pages_.InitializeReserves(options);
   } catch (...) {
     const auto destroy =
         functions_.DestroyInstance

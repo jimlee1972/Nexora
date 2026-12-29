@@ -74,17 +74,19 @@ class MetalSurface final : public detail::BudgetedSurface {
     objc_setAssociatedObject(resource, &key, owner, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return resource;
   }
-  id<MTLBuffer> NewBuffer(NSUInteger bytes, MTLResourceOptions options) {
+  id<MTLBuffer> NewBuffer(NSUInteger bytes, MTLResourceOptions options,
+                          std::source_location site = std::source_location::current()) {
     detail::SurfaceMemory::Lease charge;
-    if (!gpuMemory_.Reserve(bytes, charge))
+    if (!gpuMemory_.Reserve(bytes, charge, true, site))
       return nil;
     return Attach([device_ newBufferWithLength:bytes options:options], std::move(charge));
   }
-  id<MTLTexture> NewTexture(MTLTextureDescriptor *descriptor) {
+  id<MTLTexture> NewTexture(MTLTextureDescriptor *descriptor,
+                            std::source_location site = std::source_location::current()) {
     detail::SurfaceMemory::Lease charge;
     if (gpuMemory_.Enabled() &&
-        !gpuMemory_.Reserve([device_ heapTextureSizeAndAlignWithDescriptor:descriptor].size,
-                            charge))
+        !gpuMemory_.Reserve([device_ heapTextureSizeAndAlignWithDescriptor:descriptor].size, charge,
+                            true, site))
       return nil;
     return Attach([device_ newTextureWithDescriptor:descriptor], std::move(charge));
   }

@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -30,6 +31,7 @@ struct SurfaceMemoryOptions final {
   bool automatic{};
   std::uint64_t driverReserveBytes{1ULL << 20};
   std::uint64_t pipelineReserveBytes{1ULL << 20};
+  bool calibrateReserves{true};
 };
 
 struct SurfaceMemoryUsage final {
@@ -39,6 +41,18 @@ struct SurfaceMemoryUsage final {
   bool usageAvailable{}, creationRefused{};
   std::uint64_t adapterBudgetBytes{}, adapterReservedBytes{}, adapterRefusals{};
   std::uint64_t recoveryPasses{}, recoveredBytes{};
+};
+
+struct SurfaceAllocation {
+  std::uint64_t id{}, bytes{};
+  std::string source;
+  std::uint32_t line{};
+  bool local{};
+};
+struct SurfaceMemoryProfile {
+  SurfaceMemoryUsage usage;
+  std::uint64_t checkpoint{}, outstandingBytes{};
+  std::vector<SurfaceAllocation> outstanding;
 };
 
 struct SurfaceDescriptor final {
@@ -721,6 +735,9 @@ public:
   // modes retain one submission per frame. Each view owns distinct fence-protected uploads.
   [[nodiscard]] virtual bool SupportsBoundedSceneViews() const noexcept { return false; }
   virtual ~ISurface() = default;
+  [[nodiscard]] virtual SurfaceMemoryProfile ProfileGpuMemory(std::uint64_t = 0) const {
+    return {};
+  }
   [[nodiscard]] virtual std::thread::id RenderThread() const noexcept = 0;
   virtual SurfaceStatus NotifyWindowExtent(std::uint32_t width, std::uint32_t height) noexcept = 0;
   virtual SurfaceStatus Acquire() = 0;

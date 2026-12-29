@@ -95,12 +95,14 @@ class VulkanSurface final : public detail::BudgetedSurface {
   bool budgetExtension_{};
   std::array<bool, VK_MAX_MEMORY_TYPES> sampledTypes_{};
   VkResult AllocateMemory(VkDevice device, const VkMemoryAllocateInfo *info,
-                          const VkAllocationCallbacks *callbacks, VkDeviceMemory *memory) {
+                          const VkAllocationCallbacks *callbacks, VkDeviceMemory *memory,
+                          std::source_location site = std::source_location::current()) {
     *memory = VK_NULL_HANDLE;
     if (info->memoryTypeIndex >= sampledTypes_.size())
       return VK_ERROR_FEATURE_NOT_PRESENT;
     detail::SurfaceMemory::Lease charge;
-    if (!gpuMemory_.Reserve(info->allocationSize, charge, sampledTypes_[info->memoryTypeIndex]))
+    if (!gpuMemory_.Reserve(info->allocationSize, charge, sampledTypes_[info->memoryTypeIndex],
+                            site))
       return VK_ERROR_OUT_OF_DEVICE_MEMORY;
     auto result = vkAllocateMemory(device, info, callbacks, memory);
     if (result == VK_SUCCESS && charge) {

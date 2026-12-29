@@ -203,6 +203,13 @@ if(NEXORA_ENABLE_SLANG AND NEXORA_SLANGC_EXECUTABLE)
       --compiler "${NEXORA_SLANGC_EXECUTABLE}" --check)
 endif()
 
+# Long native soak is a manual acceptance target, never part of default CTest.
+if(NEXORA_ENABLE_NATIVE_BACKENDS)
+  add_executable(NexoraGpuMemorySoak GpuMemorySoak.cpp)
+  target_link_libraries(NexoraGpuMemorySoak PRIVATE Nexora::Presentation)
+  nexora_apply_defaults(NexoraGpuMemorySoak)
+endif()
+
 add_executable(NexoraSurfaceMemoryTests SurfaceMemoryTests.cpp)
 target_include_directories(NexoraSurfaceMemoryTests PRIVATE "${CMAKE_SOURCE_DIR}/Engine/Presentation/src")
 target_link_libraries(NexoraSurfaceMemoryTests PRIVATE Nexora::Presentation)

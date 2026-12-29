@@ -226,6 +226,26 @@ public:
   DeviceDiagnostics Diagnostics() const noexcept override { return {}; }
 };
 void RetirementModel() {
+  MoveDevice scheduled(true);
+  const auto initial = scheduled.ProfileGpuMemory();
+  Require(initial.outstanding_count == 1 && initial.pages.size() == 1 &&
+              initial.pages.front().largest_gap == 32768 &&
+              initial.pages.front().allocations.front().source == "OwnedSubmissionTests.cpp",
+          "missing GPU site or gap profile");
+  Require(scheduled.MaintainGpuMemory({0, 0}) == GpuMemoryStep::Idle && !scheduled.starts,
+          "new work started without a time budget");
+  Require(scheduled.MaintainGpuMemory({1000000, 20}) == GpuMemoryStep::Idle && !scheduled.starts,
+          "contiguous free space counted as fragmentation");
+  Require(scheduled.MaintainGpuMemory({1000000, 0}) == GpuMemoryStep::Pending,
+          "maintenance did not start a move");
+  Require(!scheduled.ProfileGpuMemory(initial.checkpoint).outstanding_count,
+          "pending copy reported as a leak");
+  scheduled.complete = true;
+  Require(scheduled.MaintainGpuMemory({0, 20}) == GpuMemoryStep::Moved &&
+              !scheduled.ProfileGpuMemory(initial.checkpoint).outstanding_count,
+          "budget exhausted before completion or allocation identity changed");
+  scheduled.DestroyTexture({3, 7});
+  Require(!scheduled.ProfileGpuMemory().outstanding_count, "profile retained a dead texture");
   MoveDevice aliases(true);
   aliases.Group();
   Require(aliases.PumpGpuMemory() == GpuMemoryStep::Busy, "moved an in-flight alias group");

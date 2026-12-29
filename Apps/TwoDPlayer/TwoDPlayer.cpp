@@ -865,6 +865,18 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         std::cerr << "rumble stop pending retry\n";
       uiInput.pointer_pressed = uiInput.pointer_released = false;
       if (native) {
+        if (project && project->uploadBytes) {
+          const auto reduced = gpuBudget.Observe(surface.surface->Diagnostics().gpuMemory);
+          Check(streaming.SetReduced(reduced,
+                                     [&](const auto &ids) {
+                                       if (surface.surface->ReleaseSpriteTextures(ids) !=
+                                           Nexora::Presentation::SurfaceStatus::Ready)
+                                         return false;
+                                       atlasEvictions += ids.size();
+                                       return true;
+                                     }),
+                "Atlas mip retirement");
+        }
         const auto status = surface.surface->BeginFrame();
         if (surface.surface->CloseRequested()) {
           interruptedBatch = true;
@@ -1247,6 +1259,11 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
             warmup.textureUploads = streamPlan.uploads;
             visible = 0;
             return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
+          } else if (streaming.Reduced()) {
+            return surface.surface->DrawSprites({extracted->vertices,
+                                                 std::as_bytes(std::span(extracted->indices)),
+                                                 extracted->batches, streamPlan.uploads, true},
+                                                overlay.DrawData(), true, background);
           } else if (effectsState->enabled && !reduced) {
             const auto lighting = twod::PrepareLighting(*effectsState, camera, uint32_t(viewport.x),
                                                         uint32_t(viewport.y));

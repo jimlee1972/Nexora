@@ -28,6 +28,16 @@ struct GpuAdapterKey {
   }
 };
 
+// Estimate opaque storage once from the adapter allowance. Keep small explicit caps usable.
+struct GpuReserveEstimate {
+  std::uint64_t driver, pipeline, surfacePipelines;
+  static GpuReserveEstimate From(std::uint64_t allowance) {
+    using Size = std::uint64_t;
+    return {(std::min<Size>)(allowance / 512, 16ULL << 20),
+            (std::min<Size>)(allowance / 32768, 512ULL << 10),
+            (std::min<Size>)(allowance / 1024, 8ULL << 20)};
+  }
+};
 class GpuBudgetDomain final {
   using Size = std::uint64_t;
 

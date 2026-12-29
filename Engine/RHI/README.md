@@ -1573,11 +1573,32 @@ The driver reserve and all live pipeline reserves occupy the primary heap and co
 live and reserved totals. Inspect `driver_reserve_bytes` and `pipeline_reserve_bytes` separately.
 
 The native APIs do not consistently expose private allocation sizes or ownership.
-Calibrate both estimates on target hardware. Automatic sampling reports
+Automatic devices with `calibrate_gpu_reserves` enabled replace the two default values once
+at startup. The driver estimate uses 1/512 of the sampled allowance (up to 16 MiB).
+Each pipeline uses 1/32768 (up to 512 KiB). Nondefault overrides survive calibration.
+Disable calibration to request the exact defaults. These are capacity heuristics.
+Measure private costs on target hardware before selecting production overrides. Automatic sampling reports
 `unassigned_usage_bytes` for usage beyond the reservations credited to the sampled heap.
 It can include driver caches, other devices and presentation. This residual already reduces
 the automatic limit. Capacity-only samples cannot identify extra usage. A manual ceiling
 alone covers explicit charges and estimates. Sampling can lag asynchronous driver work.
+
+### Allocation profiles and frame maintenance
+
+On the device owner thread, save `device.ProfileGpuMemory().checkpoint` before loading
+content. After unloading, draining and trimming, pass the checkpoint to
+`ProfileGpuMemory(checkpoint)` on the same device. Inspect outstanding counts and bytes
+for surviving new allocations. The page snapshot includes all occupied offsets, allocation
+IDs, categories, source filenames and lines, heap, free bytes and largest gap. A pending
+destination shares its source ID and does not inflate the outstanding count. Retained caches
+can survive intentionally. Repeated growth at equivalent idle points warrants investigation.
+
+Call `MaintainGpuMemory({250, 20})` once per frame to allow one nonblocking step under
+pressure or when fragmented bytes reach 20% of unused capacity. A zero threshold forces
+consideration. The CPU time allowance in microseconds accounts for sampling and the previous
+step cost. It cannot preempt a driver call. Zero time still polls pending work on direct calls.
+Observe moving handles before reuse and keep pumping through retirement. Inspect
+`maintenance_us`, `maintenance_steps` and `maintenance_skips` with `GpuMemoryUsage()`.
 
 ### Shared adapter admission
 

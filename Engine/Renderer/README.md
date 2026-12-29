@@ -905,6 +905,13 @@ and the final occupants' pixels against independent targets. Native acceptance i
 
 ## Texture pool pressure
 
+Set `RenderGraph::ExecutionOptions::memory_maintenance` to e.g. `{250, 20}` to
+[maintain RHI pages](../RHI/README.md#allocation-profiles-and-frame-maintenance)
+after successful immediate or deferred submission. Enable this on one graph per frame
+only when its owner checks moving handles before recording subsequent work. Zero
+microseconds disables the graph hook. Pump outstanding moves directly when skipping it.
+Dedicated presentation surfaces manage their own caches separately.
+
 With a [managed GPU budget](../RHI/README.md#gpu-memory-budgets-and-compaction), the transient
 texture pool discards idle entries in least-recently-returned order on acquisition when over
 budget or out of local capacity. On `GpuBudgetExceeded` it releases one idle entry per retry.

@@ -12,7 +12,9 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace nexora::rhi {
 enum class D3D12AdapterPolicy : std::uint8_t { Default, Software, PreferHardware, RequireHardware };
@@ -31,7 +33,28 @@ enum class GpuBudgetSource {
   MetalWorkingSet,
   SystemEstimate
 };
+enum class GpuAllocationKind { Resource, Auxiliary, Pipeline, Driver };
+struct GpuAllocationSite {
+  std::uint64_t id{}, offset{}, bytes{};
+  GpuAllocationKind kind{};
+  std::string source;
+  std::uint32_t line{};
+  bool relocating{};
+};
+struct GpuPageProfile {
+  std::uint64_t id{}, heap{}, memory_class{}, capacity{}, free_bytes{}, largest_gap{};
+  std::vector<GpuAllocationSite> allocations;
+};
+struct GpuMemoryProfile {
+  std::uint64_t checkpoint{}, outstanding_count{}, outstanding_bytes{};
+  std::vector<GpuPageProfile> pages;
+};
+struct GpuMemoryMaintenance {
+  std::uint32_t microseconds{};
+  std::uint32_t fragmentation_percent{20};
+};
 struct GpuMemoryStatistics final {
+  std::uint64_t maintenance_us{}, maintenance_steps{}, maintenance_skips{};
   GpuBudgetSource budget_source{};
   // The residual is a sample, not another allocation. It may include other clients.
   std::uint64_t adapter_budget_bytes{}, adapter_reserved_bytes{}, adapter_refusals{};
@@ -85,6 +108,7 @@ struct DeviceCreationOptions final {
   // Policy estimates for opaque native storage on budgeted devices.
   std::uint64_t gpu_driver_reserve_bytes{};
   std::uint64_t gpu_pipeline_reserve_bytes{64ULL << 10};
+  bool calibrate_gpu_reserves{true};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -333,6 +357,8 @@ public:
   virtual void RetireBuffer(BufferHandle buffer) { DestroyBuffer(buffer); }
   // Moved and Retired both complete a move. Retired releases surrendered handles only.
   // Other members of the group remain valid.
+  [[nodiscard]] virtual GpuMemoryProfile ProfileGpuMemory(std::uint64_t = 0) const { return {}; }
+  virtual GpuMemoryStep MaintainGpuMemory(GpuMemoryMaintenance) { return GpuMemoryStep::Idle; }
   virtual GpuMemoryStep PumpGpuMemory() { throw std::logic_error("GPU compaction disabled"); }
   virtual void SetGpuMemoryBudget(std::uint64_t) { throw std::logic_error("GPU budget disabled"); }
   virtual std::uint64_t TrimGpuMemory() { return 0; }

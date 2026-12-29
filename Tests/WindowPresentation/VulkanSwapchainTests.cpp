@@ -19,7 +19,7 @@ std::unordered_set<VkFence> fences;
 std::unordered_set<VkSwapchainKHR> swapchains;
 std::size_t violations{}, submits{}, presents{}, creations{}, failAt{};
 std::size_t fenceCreations{}, failFenceAt{};
-bool drained = true, failAcquire{}, suboptimalPresent{};
+bool drained = true, failAcquire{}, loseDevice{}, suboptimalPresent{};
 VkFence acquiredFence{};
 bool imageReady{};
 VkPresentModeKHR mode{};
@@ -90,6 +90,8 @@ void DestroySwapchain(VkDevice device, VkSwapchainKHR swapchain,
 }
 VkResult Acquire(VkDevice device, VkSwapchainKHR swapchain, std::uint64_t timeout,
                  VkSemaphore semaphore, VkFence fence, std::uint32_t *index) {
+  if (std::exchange(loseDevice, false))
+    return VK_ERROR_DEVICE_LOST;
   if (std::exchange(failAcquire, false))
     return VK_ERROR_OUT_OF_DATE_KHR;
   const auto result = vkAcquireNextImageKHR(device, swapchain, timeout, semaphore, fence, index);
@@ -274,6 +276,14 @@ void Run(PresentMode mode, std::uint8_t slots) {
               surface.DrainAndDestroy() == SurfaceStatus::Ready,
           "swapchain drain is not idempotent");
   Clean();
+  {
+    VulkanSurface lost(
+        {window.handle, 320, 240, slots, mode, ColorSpace::Srgb, SurfaceBackend::Vulkan}, *windows);
+    SyncTrace::loseDevice = true;
+    Require(lost.Acquire() == SurfaceStatus::DeviceLost, "device loss became a quota retry");
+    Require(lost.DrainAndDestroy() == SurfaceStatus::Ready, "loss injection cleanup");
+    Clean();
+  }
   // Both partially allocated image semaphores and partially allocated frame slots must unwind.
   for (const auto failure : {1U, 2U, SyncTrace::actualImages + 1}) {
     SyncTrace::failAt = SyncTrace::creations + failure;

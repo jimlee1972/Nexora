@@ -4,19 +4,29 @@
 #include <algorithm>
 #include <atomic>
 #include <memory>
+#include <mutex>
+#include <source_location>
 
 namespace Nexora::Presentation::detail {
 // Only the render thread admits allocations. Native final releases may run on any thread.
 class SurfaceMemory final {
   using Size = std::uint64_t;
   struct Counter {
+    struct Entry {
+      Size bytes;
+      bool local;
+      std::source_location site;
+    };
+    std::mutex mutex;
+    Size sequence{};
+    std::map<Size, Entry> live;
     std::atomic<Size> total{}, local{};
   };
   using Domain = nexora::rhi::GpuBudgetDomain;
   std::shared_ptr<Domain> domain_;
   Domain::Reservation fixed_;
   Size observedRefusals_{}, observedShared_{};
-  bool pressure_{};
+  bool pressure_{}, calibrated_{};
   SurfaceMemoryOptions options_;
   SurfaceMemoryUsage stats_;
   std::shared_ptr<Counter> resources_;
@@ -36,10 +46,12 @@ public:
   struct Charge final {
     Domain::Reservation admission;
     std::shared_ptr<Counter> counter;
-    Size bytes{};
+    Size bytes{}, id{};
     bool local{};
     ~Charge() {
       if (counter) {
+        std::lock_guard lock(counter->mutex);
+        counter->live.erase(id);
         if (local)
           counter->local.fetch_sub(bytes);
         counter->total.fetch_sub(bytes);
@@ -56,9 +68,12 @@ public:
     options_ = options;
     if (!options.budgetBytes && !options.automatic)
       return true;
-    resources_ = std::make_shared<Counter>(0);
+    resources_ = std::make_shared<Counter>();
     stats_.budgetBytes = Cap();
-    if (!Fits(options.driverReserveBytes, options.pipelineReserveBytes))
+    if (options.pipelineReserveBytes > UINT64_MAX - options.driverReserveBytes)
+      return Refuse();
+    if ((!options.automatic || !options.calibrateReserves) &&
+        !Fits(options.driverReserveBytes, options.pipelineReserveBytes))
       return false;
     stats_.driverReserveBytes = options.driverReserveBytes;
     stats_.pipelineReserveBytes = options.pipelineReserveBytes;
@@ -87,6 +102,17 @@ public:
   void Refresh(Size budget, Size usage, bool available) {
     if (!Automatic())
       return;
+    if (!calibrated_ && options_.calibrateReserves && budget) {
+      const auto estimate =
+          nexora::rhi::GpuReserveEstimate::From((std::min)(Cap(), budget - budget / 5));
+      if (options_.driverReserveBytes == (1ULL << 20) &&
+          estimate.driver <= UINT64_MAX - stats_.pipelineReserveBytes)
+        stats_.driverReserveBytes = estimate.driver;
+      if (options_.pipelineReserveBytes == (1ULL << 20) &&
+          estimate.surfacePipelines <= UINT64_MAX - stats_.driverReserveBytes)
+        stats_.pipelineReserveBytes = estimate.surfacePipelines;
+      calibrated_ = true;
+    }
     stats_.reportedBudgetBytes = budget;
     stats_.reportedUsageBytes = available ? usage : 0;
     stats_.usageAvailable = available;
@@ -154,7 +180,26 @@ public:
     stats_.recoveredBytes += before.reservedBytes - (std::min)(before.reservedBytes, after);
     return true;
   }
-  bool Reserve(Size bytes, Lease &lease, bool local = true) {
+  SurfaceMemoryProfile Profile(Size since) const {
+    SurfaceMemoryProfile result;
+    if (!resources_)
+      return result;
+    std::lock_guard lock(resources_->mutex);
+    result.usage = Usage();
+    result.checkpoint = resources_->sequence;
+    for (const auto &[id, allocation] : resources_->live) {
+      if (id <= since)
+        continue;
+      std::string_view source = allocation.site.file_name();
+      source.remove_prefix(source.find_last_of("/\\") + 1);
+      result.outstanding.push_back(
+          {id, allocation.bytes, std::string(source), allocation.site.line(), allocation.local});
+      result.outstandingBytes += allocation.bytes;
+    }
+    return result;
+  }
+  bool Reserve(Size bytes, Lease &lease, bool local = true,
+               std::source_location site = std::source_location::current()) {
     if (!Enabled())
       return true;
     if (!bytes)
@@ -164,12 +209,17 @@ public:
     auto next = std::make_shared<Charge>();
     if (!next->admission.Acquire(domain_, bytes, local))
       return Refuse();
-    next->counter = resources_;
-    next->bytes = bytes;
-    next->local = local;
-    resources_->total.fetch_add(bytes);
-    if (local)
-      resources_->local.fetch_add(bytes);
+    {
+      std::lock_guard lock(resources_->mutex);
+      next->id = ++resources_->sequence;
+      resources_->live.emplace(next->id, Counter::Entry{bytes, local, site});
+      next->counter = resources_;
+      next->bytes = bytes;
+      next->local = local;
+      resources_->total.fetch_add(bytes);
+      if (local)
+        resources_->local.fetch_add(bytes);
+    }
     lease = std::move(next);
     return true;
   }
@@ -198,6 +248,9 @@ protected:
   }
 
 public:
+  SurfaceMemoryProfile ProfileGpuMemory(std::uint64_t since = 0) const final {
+    return gpuMemory_.Profile(since);
+  }
   SurfaceStatus RenderUi(const UiDrawData &data) final {
     return Record([&] { return RecordUi(data); });
   }
