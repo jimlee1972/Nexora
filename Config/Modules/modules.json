@@ -255,6 +255,8 @@
       "name": "CommandHost",
       "feature": "NEXORA_BUILD_COMMAND_HOST",
       "dependencies": [
+        "Physics2D",
+        "TwoD",
         "Editor",
         "Runtime",
         "Foundation"

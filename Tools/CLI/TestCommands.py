@@ -1,14 +1,19 @@
 """Subprocess contract checks against the actual authoring library."""
 
+import base64
 import json
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 HOST = Path(sys.argv.pop(1)).resolve()
 CLIENT = Path(__file__).with_name("nexora.py")
+PHYSICS = "--physics" in sys.argv
+if PHYSICS:
+    sys.argv.remove("--physics")
 
 
 class Commands(unittest.TestCase):
@@ -110,6 +115,150 @@ class Commands(unittest.TestCase):
             self.skipTest("Creating symlinks requires platform permission")
         self.cli("scene inspect Game Other", error="unsafe_path")
 
+    def test_assets_and_play(self):
+        self.cli("project create Game")
+        start = self.cli("scene create Game Main")
+        created = self.cli(
+            "entity create Game Main",
+            {"revision": start["revision"], "name": "Triangle"},
+        )
+        entity = created["affectedIds"][0]
+        mesh = {
+            "name": "Triangle",
+            "vertices": [[-1, -1, 0], [1, -1, 0], [0, 1, 0]],
+            "triangles": [[0, 1, 2]],
+        }
+        material = {"name": "Red", "baseColor": [1, 0, 0]}
+        self.cli(
+            "mesh create Game", dict(mesh, triangles=[[0, 1, 3]]), error="invalid_mesh"
+        )
+        self.cli("mesh create Game", mesh)
+        self.cli("material create Game --dry-run", material)
+        self.assertFalse((self.root / "Game/Content/Red.nmaterial").exists())
+        self.cli("material create Game", material)
+        self.cli("material create Game", material, error="conflict")
+        scan = self.cli("asset scan Game", writable=False)
+        self.assertEqual(scan["total"], 2)
+        self.assertFalse(scan["persistent"])
+        self.cli("asset import Game", writable=False, error="read_only")
+        self.cli("asset import Game --dry-run")
+        self.assertFalse(list((self.root / "Game/Content").glob("*.meta")))
+        index = self.cli("asset import Game")
+        self.assertTrue(index["persistent"])
+        assets = {item["path"]: item["uuid"] for item in index["assets"]}
+        self.assertEqual(self.cli("asset list Game", {"query": "Red"})["total"], 1)
+        edits = [
+            {"op": "mesh", "id": entity, "asset": assets["Triangle.obj"]},
+            {"op": "material", "id": entity, "asset": assets["Red.nmaterial"]},
+        ]
+        original = (self.root / "Game/Main.scene").read_bytes()
+        self.cli(
+            "scene edit Game Main",
+            {"revision": created["revision"], "operations": list(reversed(edits))},
+            error="invalid_material",
+        )
+        self.assertEqual((self.root / "Game/Main.scene").read_bytes(), original)
+        linked = self.cli(
+            "scene edit Game Main",
+            {"revision": created["revision"], "operations": edits},
+        )
+        saved = (self.root / "Game/Main.scene").read_bytes()
+        deps = self.cli("scene dependencies Game Main", writable=False)
+        self.assertEqual(
+            deps["dependencies"],
+            [
+                {
+                    "id": entity,
+                    "mesh": assets["Triangle.obj"],
+                    "material": assets["Red.nmaterial"],
+                }
+            ],
+        )
+        profile = self.cli("profiler memory Game Main", writable=False)
+        self.assertGreater(profile["meshBytes"], 0)
+        self.assertIn("hostResidentBytes", profile)
+        image = self.cli("capture screenshot Game Main", writable=False)
+        self.assertTrue(
+            base64.b64decode(image["pngBase64"]).startswith(
+                bytes.fromhex("89504e470d0a1a0a")
+            )
+        )
+        # PNG has a single unfiltered RGB data chunk. Prove the material hit the center.
+        raw = base64.b64decode(image["pngBase64"])
+        self.assertEqual(raw[37:41], b"IDAT")
+        rgb = zlib.decompress(raw[41 : 41 + int.from_bytes(raw[33:37], "big")])
+        center = 128 * (256 * 3 + 1) + 1 + 128 * 3
+        self.assertEqual(rgb[center : center + 3], bytes([255, 0, 0]))
+        self.assertEqual((self.root / "Game/Main.scene").read_bytes(), saved)
+        self.cli("runtime step Game Main", {"frames": 601}, error="invalid_argument")
+        self.cli("scene undo Game Main", {"revision": linked["revision"]})
+        self.assertEqual(self.cli("scene dependencies Game Main")["dependencies"], [])
+        self.assertEqual(self.cli("asset list Game")["assets"], index["assets"])
+
+    def test_physics(self):
+        self.cli("project create Game")
+        start = self.cli("scene create Game Main")
+        created = self.cli(
+            "entity create Game Main",
+            {"revision": start["revision"], "name": "Falling"},
+        )
+        entity = created["affectedIds"][0]
+        body = {"revision": created["revision"], "id": entity, "halfExtent": [0.5, 0.5]}
+        if not PHYSICS:
+            self.cli("physics box Game Main", body, error="unsupported")
+            return
+        result = self.cli("physics box Game Main", body)
+        self.assertIn("Body2D", result["entities"][0]["components"])
+        self.assertEqual(result["entities"][0]["body2D"]["halfExtent"], [0.5, 0.5])
+        ray = self.cli(
+            "physics raycast Game Main",
+            {"origin": [-2, 0], "end": [2, 0]},
+            writable=False,
+        )
+        self.assertEqual(ray["hits"][0]["id"], entity)
+        stepped = self.cli("runtime step Game Main", {"frames": 30}, writable=False)
+        self.assertLess(stepped["poses"][0]["position"][1], -0.5)
+        requests = [
+            ("runtime_start", {"project": "Game", "scene": "Main"}),
+            ("runtime_advance", {"frames": 10}),
+            ("runtime_status", {}),
+            ("runtime_advance", {"frames": 20}),
+            ("runtime_profile", {}),
+            ("runtime_stop", {}),
+            ("runtime_status", {}),
+        ]
+        payload = "".join(
+            json.dumps({"name": name, "arguments": args}) + "\n"
+            for name, args in requests
+        )
+        stream = subprocess.run(
+            self.base + ["session"],
+            input=payload.encode(),
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        replies = [json.loads(line) for line in stream.stdout.splitlines()]
+        self.assertEqual(
+            [reply["result"]["tick"] for reply in replies[:5]], [0, 10, 10, 30, 30]
+        )
+        self.assertEqual(replies[1]["result"]["poses"], replies[2]["result"]["poses"])
+        self.assertAlmostEqual(
+            replies[3]["result"]["poses"][0]["position"][1],
+            stepped["poses"][0]["position"][1],
+            places=4,
+        )
+        self.assertEqual(replies[4]["result"]["simulationFrames"], 20)
+        self.assertTrue(replies[5]["result"]["stopped"])
+        self.assertEqual(replies[6]["code"], "not_running")
+        self.assertEqual(
+            self.cli("scene inspect Game Main")["entities"][0]["position"], [0, 0, 0]
+        )
+        self.cli(
+            "physics remove Game Main", {"id": entity, "revision": result["revision"]}
+        )
+        self.assertEqual(self.cli("runtime step Game Main", {"frames": 1})["bodies"], 0)
+
     def test_mcp(self):
         def request(method, number, **params):
             return {"jsonrpc": "2.0", "method": method, "id": number, "params": params}
@@ -136,6 +285,20 @@ class Commands(unittest.TestCase):
                 arguments={"project": "../Game"},
             ),
             request("ping", 6),
+            request(
+                "tools/call",
+                7,
+                name="scene_create",
+                arguments={"project": "Game", "scene": "Main"},
+            ),
+            request(
+                "tools/call",
+                8,
+                name="runtime_start",
+                arguments={"project": "Game", "scene": "Main"},
+            ),
+            request("tools/call", 9, name="runtime_capture", arguments={}),
+            request("tools/call", 10, name="runtime_stop", arguments={}),
         ]
         for writable in (False, True):
             options = self.base + (["--write"] if writable else [])
@@ -148,7 +311,7 @@ class Commands(unittest.TestCase):
                 timeout=30,
             )
             rows = [json.loads(line) for line in run.stdout.splitlines()]
-            self.assertEqual([row["id"] for row in rows], list(range(7)))
+            self.assertEqual([row["id"] for row in rows], list(range(11)))
             self.assertEqual(rows[0]["error"]["code"], -32002)
             self.assertIn("tools", rows[1]["result"]["capabilities"])
             self.assertEqual(
@@ -157,6 +320,15 @@ class Commands(unittest.TestCase):
             )
             if writable:
                 self.assertFalse(rows[3]["result"]["isError"])
+                self.assertFalse(rows[7]["result"]["isError"])
+                self.assertFalse(rows[8]["result"]["isError"])
+                self.assertEqual(
+                    rows[9]["result"]["content"][1]["mimeType"], "image/png"
+                )
+                self.assertNotIn(
+                    "pngBase64", rows[9]["result"]["structuredContent"]["result"]
+                )
+                self.assertFalse(rows[10]["result"]["isError"])
             else:
                 self.assertIn("error", rows[3])
             projects = rows[4]["result"]["structuredContent"]["result"]["projects"]

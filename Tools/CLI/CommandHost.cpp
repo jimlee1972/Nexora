@@ -1,13 +1,25 @@
+#include "Nexora/Editor/MaterialAssetCatalog.h"
+#include "Nexora/Editor/MeshAssetCatalog.h"
 #include "Nexora/Editor/SceneFiles.h"
-
+#include "Nexora/Runtime/GamePhysics2DComponent.h"
+#if defined(NEXORA_HAS_PHYSICS_2D)
+#include "Nexora/Editor/SpriteSourceCatalog.h"
+#include "Nexora/Physics2D/Codec.h"
+#include "Nexora/TwoD/PhysicsSession.h"
+#endif
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
+#include <map>
+#include <optional>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -48,7 +60,7 @@ std::string Json(std::string_view value) {
   out << '"';
   return out.str();
 }
-// Private, single-request transport. Strings never become shell arguments.
+// Private line transport for single commands and retained Play sessions.
 std::string Field() {
   std::array<char, 4098> line{};
   Check(bool(std::cin.getline(line.data(), line.size())) && !std::cin.eof());
@@ -128,6 +140,219 @@ std::vector<std::string> Scenes(const fs::path &root) {
   std::sort(names.begin(), names.end());
   return names;
 }
+template <class T, std::size_t N> std::string Array(const std::array<T, N> &values) {
+  std::ostringstream out;
+  out << std::setprecision(17) << '[';
+  for (std::size_t i = 0; i < N; ++i) {
+    Check(std::isfinite(values[i]), "invalid_scene", "Non-finite value");
+    if (i)
+      out << ',';
+    out << values[i];
+  }
+  return out.str() + "]";
+}
+
+struct Content {
+  fs::path root;
+  AssetWorkspace assets;
+  MeshAssetCatalog meshes;
+  bool ready{};
+  explicit Content(const fs::path &project) : root(project / "Content") {}
+
+  void Load(AssetIdentityMode policy = AssetIdentityMode::PersistentReadOnly) {
+    if (ready)
+      return;
+    Check(Plain(root, true), "not_found", "Missing Content directory");
+    std::uintmax_t total{};
+    unsigned count{};
+    for (auto &entry : fs::recursive_directory_iterator(root)) {
+      const bool dir = fs::is_directory(entry.symlink_status());
+      Check(Plain(entry.path(), dir), "unsafe_path", "Content changed during scan");
+      if (!dir)
+        total += fs::file_size(entry.path());
+      Check(++count <= 16384 && total <= (512ULL << 20), "limit",
+            "Content exceeds command scan budget");
+    }
+    std::string error;
+    if (!assets.ImportTree(root, {}, {}, policy, &error, {4096, 1024}))
+      throw Failure{"import_failed", error.empty() ? "Content import failed" : error};
+    for (const auto &item : assets.Entries())
+      Check(item.state == ImportState::Imported, "import_failed",
+            item.relative_path + ": " + item.error);
+    if (!meshes.Publish(assets.Entries(), 1, &error))
+      throw Failure{"import_failed", error};
+    ready = true;
+  }
+  const AssetEntry &Get(runtime::AssetUuid id) {
+    Load();
+    auto entry = assets.Find(id);
+    Check(entry != nullptr, "not_found", "Asset UUID is not in the project");
+    return *entry;
+  }
+  std::string List(const std::string &op, const std::string &mode) {
+    const auto offset = Number<unsigned>(), limit = Number<unsigned>();
+    Check(limit > 0 && limit <= 128);
+    const auto query = Field();
+    const bool scan = op == "asset_import" || op == "asset_scan";
+    if (scan)
+      Load(AssetIdentityMode::DerivedFromPath);
+    if (op == "asset_import" && mode == "apply") {
+      // Release scan-only geometry before loading persistent identities.
+      assets = AssetWorkspace{};
+      meshes.Clear();
+      ready = false;
+      Load(AssetIdentityMode::PersistentReadWrite);
+    }
+    if (!scan)
+      Load();
+    auto rows = assets.Search(query);
+    std::ostringstream out;
+    out << std::setprecision(9) << R"({"persistent":)"
+        << (assets.PersistentIdentities() ? "true" : "false") << R"(,"total":)" << rows.size()
+        << R"(,"assets":[)";
+    for (std::size_t i = offset; i < rows.size() && i - offset < limit; ++i) {
+      auto &item = *rows[i];
+      if (i != offset)
+        out << ',';
+      out << R"({"path":)" << Json(item.relative_path) << R"(,"type":)" << Json(item.type)
+          << R"(,"hash":)" << Json(item.artifact_hash);
+      if (assets.PersistentIdentities())
+        out << R"(,"uuid":)" << Json(item.id.ToString());
+      if (item.mesh) {
+        out << R"(,"vertices":)" << item.mesh->vertices.size() << R"(,"triangles":)"
+            << item.mesh->indices.size() / 3;
+        if (assets.PersistentIdentities())
+          out << R"(,"resource":)" << Json(std::to_string(runtime::MeshResourceId(item.id)));
+      }
+      if (auto m = item.material)
+        out << R"(,"baseColor":)" << Array(m->base_color) << R"(,"metallic":)" << m->metallic
+            << R"(,"roughness":)" << m->roughness << R"(,"occlusion":)" << m->occlusion
+            << R"(,"emission":)" << Array(m->emission);
+      out << '}';
+    }
+    return out.str() + "]}";
+  }
+
+  std::string Create(bool material, bool write) {
+    const auto name = Field();
+    Check(Portable(name) && Plain(root, true));
+    auto filename = name + (material ? ".nmaterial" : ".obj");
+    auto path = root / filename;
+    Check(!Plain(path) && !Plain(AssetWorkspace::IdentitySidecar(path)), "conflict",
+          "Source or identity already exists");
+    std::ostringstream text;
+    text << std::setprecision(9);
+    if (material) {
+      text << "NEXORA_MATERIAL 1\nbase_color ";
+      for (int i = 0; i < 3; ++i)
+        text << Number<float>() << ' ';
+      text << "\nmetallic " << Number<float>() << "\nroughness " << Number<float>()
+           << "\nocclusion " << Number<float>() << "\nemission ";
+      for (int i = 0; i < 3; ++i)
+        text << Number<float>() << ' ';
+      auto parsed = ImportMaterial(text.str());
+      Check(parsed.material.has_value(), "invalid_material", parsed.error);
+      auto exported = ExportMaterial(*parsed.material);
+      Check(exported.source.has_value(), "invalid_material", exported.error);
+      text.str(*exported.source);
+    } else {
+      auto vertices = Number<unsigned>();
+      Check(vertices >= 3 && vertices <= 4096);
+      for (unsigned i = 0; i < vertices; ++i)
+        text << "v " << Number<float>() << ' ' << Number<float>() << ' ' << Number<float>() << '\n';
+      auto triangles = Number<unsigned>();
+      Check(triangles && triangles <= 4096);
+      for (unsigned i = 0; i < triangles; ++i) {
+        text << "f";
+        for (int j = 0; j < 3; ++j) {
+          auto index = Number<unsigned>();
+          Check(index < vertices, "invalid_mesh", "Index outside vertex array");
+          text << ' ' << index + 1;
+        }
+        text << '\n';
+      }
+      auto parsed = ImportObjMesh(text.str());
+      Check(parsed.geometry.has_value(), "invalid_mesh", parsed.error);
+    }
+    if (write) {
+      auto temp = path;
+      temp += ".cli-tmp";
+      Check(!Plain(temp), "conflict", "Source staging path occupied");
+      std::ofstream stream(temp, std::ios::binary);
+      stream << text.str();
+      stream.close();
+      if (!stream) {
+        fs::remove(temp);
+        throw Failure{"io", "Source write failed"};
+      }
+      std::error_code ec;
+      // A link publishes a fully written file without replacing another writer's output.
+      fs::create_hard_link(temp, path, ec);
+      fs::remove(temp);
+      Check(!ec, "io", "Source publication requires a free destination and hard link support");
+    }
+    return R"({"source":)" + Json(filename) + R"(,"requiresImport":true})";
+  }
+};
+
+bool BindAsset(SceneDocument &doc, SceneDocument::NodeKey key, Content &content, bool mesh) {
+  auto uuid = runtime::AssetUuid::Parse(Field());
+  Check(uuid.has_value());
+  const auto &asset = content.Get(*uuid);
+  if (mesh) {
+    Check(bool(asset.mesh), "invalid_mesh", "Expected an imported OBJ");
+    auto value = doc.MeshRenderer(key).value_or(runtime::MeshComponent{});
+    value.mesh = runtime::MeshResourceId(*uuid);
+    return doc.SetMeshRenderer(key, value);
+  }
+  Check(asset.material && doc.MeshRenderer(key), "invalid_material",
+        "Assign a mesh first and supply a material UUID");
+  auto records = doc.InspectOpaqueComponents(key);
+  Check(records.has_value());
+  for (const auto &record : *records)
+    if (record.type == kMaterialAssetReferenceType ||
+        record.type_name == kMaterialAssetReferenceName)
+      Check(ReadMaterialAssetReference(record).has_value(), "invalid_material",
+            "Unsupported material reference");
+  return doc.SetOpaqueComponent(key, MaterialAssetReference(*uuid));
+}
+
+#if defined(NEXORA_HAS_PHYSICS_2D)
+bool BodyEdit(SceneDocument &doc, SceneDocument::NodeKey key, bool remove) {
+  auto records = doc.InspectOpaqueComponents(runtime::kGameBody2DType, runtime::kGameBody2DName);
+  Check(records.has_value());
+  const bool exists =
+      std::ranges::any_of(*records, [&](const auto &record) { return record.entity == key.id; });
+  Check(!exists || ReadSceneBody2D(doc, key).has_value(), "invalid_body",
+        "Unsupported Body2D record");
+  if (remove)
+    return exists && doc.RemoveOpaqueComponents(std::span{&key, 1}, runtime::kGameBody2DType);
+  Check(exists || records->size() < 4096, "limit", "Body count exceeds project limit");
+  physics2d::BodyDef body;
+  auto type = Field(), shape = Field();
+  Check(type == "static" || type == "dynamic" || type == "kinematic");
+  body.type = type == "static"    ? physics2d::BodyType::Static
+              : type == "dynamic" ? physics2d::BodyType::Dynamic
+                                  : physics2d::BodyType::Kinematic;
+  body.velocity = {Number<float>(), Number<float>()};
+  auto &fixture = body.fixtures.front();
+  if (shape == "circle") {
+    fixture.kind = physics2d::ShapeKind::Circle;
+    fixture.radius = Number<float>();
+  } else {
+    Check(shape == "box");
+    fixture.halfExtent = {Number<float>(), Number<float>()};
+  }
+  Check(physics2d::ValidateBody(body), "invalid_body", "Invalid Body2D geometry or velocity");
+  auto bytes = physics2d::EncodeBody(body);
+  Check(!bytes.empty());
+  OpaqueComponent record{runtime::kGameBody2DType, std::string(runtime::kGameBody2DName), {}};
+  for (auto b : bytes)
+    record.data.push_back(std::to_integer<std::uint8_t>(b));
+  return doc.SetOpaqueComponent(key, std::move(record));
+}
+#endif
+
 struct Scene {
   runtime::World world;
   SceneDocument doc;
@@ -165,7 +390,41 @@ std::string Inspect(const SceneDocument &doc, unsigned offset, unsigned limit) {
       out << R"(,"Light")";
     if (doc.MeshRenderer(node.Key()))
       out << R"(,"MeshRenderer")";
-    out << "]}";
+    auto bodyRecords = doc.InspectOpaqueComponents(node.Key());
+    Check(bodyRecords.has_value());
+    for (auto &record : *bodyRecords)
+      if (record.type == runtime::kGameBody2DType)
+        out << R"(,"Body2D")";
+    out << "]";
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    if (std::ranges::any_of(*bodyRecords, [](const auto &record) {
+          return record.type == runtime::kGameBody2DType;
+        })) {
+      auto body = ReadSceneBody2D(doc, node.Key());
+      if (body) {
+        const auto motion = body->type == physics2d::BodyType::Dynamic  ? "dynamic"
+                            : body->type == physics2d::BodyType::Static ? "static"
+                                                                        : "kinematic";
+        out << R"(,"body2D":{"motion":)" << Json(motion) << R"(,"velocity":)"
+            << Array(std::array{body->velocity.x, body->velocity.y}) << R"(,"fixtureCount":)"
+            << body->fixtures.size();
+        if (body->fixtures.size() == 1) {
+          const auto &fixture = body->fixtures.front();
+          if (fixture.kind == physics2d::ShapeKind::Box)
+            out << R"(,"shape":"box","halfExtent":)"
+                << Array(std::array{fixture.halfExtent.x, fixture.halfExtent.y});
+          else if (fixture.kind == physics2d::ShapeKind::Circle)
+            out << R"(,"shape":"circle","radius":)" << fixture.radius;
+        }
+        out << '}';
+      }
+    }
+#endif
+    if (auto mesh = doc.MeshRenderer(node.Key()))
+      out << R"(,"meshResource":)" << Json(std::to_string(mesh->mesh));
+    if (auto material = ReadMaterialAssetReference(doc, node.Key()))
+      out << R"(,"material":)" << Json(material->ToString());
+    out << '}';
   }
   out << ']';
   return out.str();
@@ -176,7 +435,7 @@ std::string Name() {
         std::none_of(text.begin(), text.end(), [](unsigned char c) { return c < 32 || c == 127; }));
   return text;
 }
-runtime::Id Edit(SceneDocument &doc) {
+runtime::Id Edit(SceneDocument &doc, Content &content) {
   auto op = Field();
   auto id = Number<runtime::Id>();
   if (op == "create") {
@@ -191,7 +450,15 @@ runtime::Id Edit(SceneDocument &doc) {
   auto key = doc.Key(id);
   Check(key.has_value(), "not_found", "Entity not found");
   bool ok = false;
-  if (op == "rename")
+  if (op == "mesh" || op == "material")
+    ok = BindAsset(doc, *key, content, op == "mesh");
+  else if (op == "body" || op == "unbody") {
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    ok = BodyEdit(doc, *key, op == "unbody");
+#else
+    throw Failure{"unsupported", "Build with TwoD and Physics2D enabled"};
+#endif
+  } else if (op == "rename")
     ok = doc.Rename(*key, Name());
   else if (op == "delete")
     ok = doc.Select(std::span{&id, 1}) && doc.DeleteSelection();
@@ -278,6 +545,268 @@ std::string Checkpoint(const fs::path &root, const std::string &stem, const std:
   return {};
 }
 
+// Orthographic inspection of the actual Play poses. No window, shader or graphics context.
+class Preview {
+  static constexpr int Side = 256;
+  using Point = std::array<double, 3>;
+  std::vector<double> depth =
+      std::vector<double>(Side * Side, -std::numeric_limits<double>::infinity());
+  std::vector<unsigned> colors = std::vector<unsigned>(Side * Side, 0x161922);
+  double cx = Number<double>(), cy = Number<double>(), height = Number<double>();
+  unsigned triangles{}, samples{};
+  static double Edge(Point a, Point b, double x, double y) {
+    return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  }
+  void Triangle(Point a, Point b, Point c, unsigned color) {
+    double area = Edge(a, b, c[0], c[1]);
+    if (std::abs(area) < 1e-9)
+      return;
+    auto clip = [](double v) { return int(std::clamp(v, 0., double(Side))); };
+    int left = clip(std::min({a[0], b[0], c[0]})), right = clip(std::max({a[0], b[0], c[0]}) + 1);
+    int top = clip(std::min({a[1], b[1], c[1]})), bottom = clip(std::max({a[1], b[1], c[1]}) + 1);
+    samples += unsigned((right - left) * (bottom - top));
+    Check(samples <= 32000000, "limit", "Preview exceeds raster work budget");
+    for (int y = top; y < bottom; ++y)
+      for (int x = left; x < right; ++x) {
+        double u = Edge(b, c, x + .5, y + .5) / area, v = Edge(c, a, x + .5, y + .5) / area,
+               w = 1 - u - v;
+        if (u < 0 || v < 0 || w < 0)
+          continue;
+        double z = u * a[2] + v * b[2] + w * c[2];
+        auto i = y * Side + x;
+        if (z > depth[i]) {
+          depth[i] = z;
+          colors[i] = color;
+        }
+      }
+  }
+
+public:
+  Preview() { Check(height > 0 && height <= 1e9); }
+  void Draw(const MeshGeometry &geometry, const runtime::TransformMatrix &m,
+            const MaterialAsset *material) {
+    Check(geometry.indices.size() / 3 <= 200000 - triangles, "limit", "Too many preview triangles");
+    triangles += static_cast<unsigned>(geometry.indices.size() / 3);
+    unsigned color = 0xb7c0d0;
+    if (material) {
+      color = 0;
+      for (auto channel : material->base_color)
+        color = (color << 8) | unsigned(std::round(255 * std::pow(double(channel), 1. / 2.2)));
+    }
+    auto point = [&](unsigned index) {
+      auto p = geometry.vertices.at(index).position;
+      Point result{};
+      for (int k = 0; k < 3; ++k)
+        result[k] = m[k] * p[0] + m[k + 4] * p[1] + m[k + 8] * p[2] + m[k + 12];
+      result[0] = Side * (.5 + (result[0] - cx) / height);
+      result[1] = Side * (.5 - (result[1] - cy) / height);
+      for (auto v : result)
+        Check(std::abs(v) <= 1e12, "limit", "Position outside preview range");
+      return result;
+    };
+    for (std::size_t i = 0; i < geometry.indices.size(); i += 3)
+      Triangle(point(geometry.indices[i]), point(geometry.indices[i + 1]),
+               point(geometry.indices[i + 2]), color);
+  }
+  std::string Image() const {
+    std::ostringstream out;
+    out << R"(,"renderer":"cpu-orthographic","width":)" << Side << R"(,"height":)" << Side
+        << R"(,"rgb":")" << std::hex << std::setfill('0');
+    for (auto value : colors)
+      out << std::setw(6) << value;
+    return out.str() + "\"";
+  }
+};
+
+std::string Play(const std::string &command, const SceneDocument &doc, Content &content,
+                 const std::string &revision) {
+  using Clock = std::chrono::steady_clock;
+  const auto start = Clock::now();
+  const bool live = command == "runtime_start";
+  auto capture = doc.CaptureRuntimeScene();
+  Check(bool(capture), "invalid_scene", "Cannot capture the authoring scene");
+  runtime::World world(runtime::WorldKind::Play);
+  auto scene = world.LoadSceneSnapshot(capture->runtime_snapshot);
+  Check(scene && world.Activate(*scene), "invalid_scene", "Cannot activate Play world");
+  const auto entityCount = world.FindScene(*scene)->entities.size();
+  Check(entityCount <= 10000, "limit", "Play preview exceeds entity budget");
+  std::size_t bodyCount{};
+  std::uint64_t tick{};
+  double lastAdvanceMs{};
+  unsigned lastAdvanceFrames{};
+#if defined(NEXORA_HAS_PHYSICS_2D)
+  twod::SpriteScene sprites(world, *scene);
+  twod::PhysicsSession physics(world);
+  const twod::PhysicsSceneView views[]{{&sprites, nullptr, 0}};
+#endif
+  std::map<runtime::Id, runtime::AssetUuid> materials;
+  for (auto &node : capture->nodes) {
+    for (const auto &record : node.opaque) {
+      if (record.type == kMaterialAssetReferenceType ||
+          record.type_name == kMaterialAssetReferenceName) {
+        auto uuid = ReadMaterialAssetReference(doc, node.key);
+        Check(uuid && materials.emplace(node.key.id, *uuid).second, "invalid_material",
+              "Invalid scene material binding");
+      }
+      if (record.type != runtime::kGameBody2DType && record.type_name != runtime::kGameBody2DName)
+        continue;
+#if defined(NEXORA_HAS_PHYSICS_2D)
+      auto bytes = std::as_bytes(std::span(record.data));
+      auto definition = physics2d::DecodeBody(bytes);
+      Check(runtime::IsGameBody2DComponent(record.type, record.type_name, bytes) && definition &&
+                sprites.SetBody(node.key.id, *definition),
+            "invalid_body", "Invalid Body2D component");
+      ++bodyCount;
+#else
+      throw Failure{"unsupported", "This scene requires Physics2D"};
+#endif
+    }
+  }
+  if (live && std::ranges::any_of(world.FindScene(*scene)->entities,
+                                  [](const auto &entity) { return entity.mesh_renderer; }))
+    content.Load();
+  const auto prepared = Clock::now();
+  auto observe = [&](const std::string &op) {
+    auto frames = Number<unsigned>();
+    Check(frames <= 600 && entityCount * (frames + 1) <= 1000000, "limit",
+          "Play step exceeds work budget");
+    std::size_t events{};
+    std::ostringstream result;
+    result << std::setprecision(17) << R"({"revision":)" << Json(revision) << R"(,"frames":)"
+           << frames << R"(,"entities":)" << entityCount;
+    const auto stepping = Clock::now();
+#if defined(NEXORA_HAS_PHYSICS_2D)
+    std::string error;
+    if (!physics.Synchronize(world, views, &error))
+      throw Failure{"physics", error};
+    for (unsigned i = 0; i < frames; ++i) {
+      if (!physics.Advance(1. / 60, views, &error))
+        throw Failure{"physics", error};
+      if (auto *solver = physics.Solver())
+        events += solver->Events().size();
+      world.EndFrame();
+    }
+    if (op == "physics_raycast") {
+      const physics2d::Vec2 a{Number<float>(), Number<float>()},
+          b{Number<float>(), Number<float>()};
+      Check(a != b);
+      result << R"(,"hits":[)";
+      if (auto *solver = physics.Solver()) {
+        auto hits = solver->Raycast(a, b);
+        Check(hits && hits->size() <= 1024, "physics", "Invalid ray or too many hits");
+        bool comma = false;
+        for (auto &hit : *hits) {
+          auto owner = physics.Describe(hit.body);
+          Check(owner.has_value());
+          if (comma)
+            result << ',';
+          comma = true;
+          result << R"({"id":)" << Json(std::to_string(owner->entity)) << R"(,"fraction":)"
+                 << hit.fraction << R"(,"point":)" << Array(std::array{hit.point.x, hit.point.y})
+                 << R"(,"normal":)" << Array(std::array{hit.normal.x, hit.normal.y}) << '}';
+        }
+      }
+      result << ']';
+    }
+#else
+    Check(!frames && op != "physics_raycast", "unsupported",
+          "Enable TwoD and Physics2D to advance the solver");
+#endif
+    tick += frames;
+    result << R"(,"tick":)" << tick;
+    const auto end = Clock::now();
+    if (frames) {
+      lastAdvanceMs = std::chrono::duration<double, std::milli>(end - stepping).count();
+      lastAdvanceFrames = frames;
+    }
+    const auto poses = world.SceneWorldPoses(*scene);
+    Check(poses && poses->size() == entityCount, "invalid_scene", "Cannot resolve Play transforms");
+    result << R"(,"bodies":)" << bodyCount << R"(,"events":)" << events;
+    if (op == "runtime_step") {
+      auto offset = Number<unsigned>(), limit = Number<unsigned>();
+      Check(limit && limit <= 128);
+      result << R"(,"poses":[)";
+      for (std::size_t i = offset; i < poses->size() && i - offset < limit; ++i) {
+        if (i != offset)
+          result << ',';
+        const auto &pose = (*poses)[i];
+        auto t = pose.transform;
+        result << R"({"id":)" << Json(std::to_string(pose.id)) << R"(,"position":)"
+               << Array(std::array{t.x, t.y, t.z}) << R"(,"rotation":)"
+               << Array(std::array{t.qx, t.qy, t.qz, t.qw}) << '}';
+      }
+      result << ']';
+    }
+    if (op == "capture_screenshot" || op == "profiler_memory" || op == "scene_dependencies") {
+      std::optional<Preview> preview;
+      if (op == "capture_screenshot")
+        preview.emplace();
+      std::size_t instances{}, meshBytes{};
+      std::map<std::uint64_t, std::string> resources;
+      result << R"(,"dependencies":[)";
+      std::map<runtime::Id, runtime::TransformMatrix> matrices;
+      for (auto &pose : *poses)
+        matrices.emplace(pose.id, pose.matrix);
+      for (auto &entity : world.FindScene(*scene)->entities) {
+        if (!entity.mesh_renderer)
+          continue;
+        content.Load();
+        auto resource = entity.mesh_data.mesh;
+        auto mesh = content.meshes.ResolveResource(resource, 1);
+        Check(mesh.has_value(), "missing_mesh", "Unresolved scene mesh");
+        if (resources.emplace(resource, mesh->asset.ToString()).second)
+          meshBytes += mesh->geometry->vertices.size() * sizeof(MeshVertex) +
+                       mesh->geometry->indices.size() * sizeof(std::uint16_t);
+        const MaterialAsset *material = nullptr;
+        if (instances++)
+          result << ',';
+        Check(instances <= 2048, "limit", "Too many mesh instances");
+        result << R"({"id":)" << Json(std::to_string(entity.id)) << R"(,"mesh":)"
+               << Json(mesh->asset.ToString());
+        if (auto it = materials.find(entity.id); it != materials.end()) {
+          material = content.Get(it->second).material.get();
+          Check(material != nullptr, "missing_material", "Unresolved scene material");
+          result << R"(,"material":)" << Json(it->second.ToString());
+        } else
+          Check(!entity.mesh_data.material.shader, "unsupported",
+                "Legacy shader requires a scalar material override");
+        result << '}';
+        if (preview)
+          preview->Draw(*mesh->geometry, matrices.at(entity.id), material);
+      }
+      result << R"(],"meshBytes":)" << meshBytes;
+      if (preview)
+        result << preview->Image();
+    }
+    if (op == "profiler_memory") {
+      ProfileSession profile;
+      profile.SampleProcessMemory(Clock::now());
+      auto rss = profile.ProcessMemory().resident_bytes;
+      result << R"(,"hostResidentBytes":)" << (rss ? std::to_string(*rss) : "null")
+             << R"(,"snapshotBytes":)" << capture->runtime_snapshot.size() << R"(,"prepareMs":)"
+             << std::chrono::duration<double, std::milli>(prepared - start).count()
+             << R"(,"simulationMs":)" << lastAdvanceMs << R"(,"simulationFrames":)"
+             << lastAdvanceFrames;
+    }
+    return result.str() + "}";
+  };
+  if (!live)
+    return observe(command);
+
+  // Keep this Play world and its solver on the owning thread. Time advances only
+  // on explicit requests. EOF retires the process and all snapshot ownership.
+  std::string operation = "runtime_step";
+  for (;;) {
+    Check(operation == "runtime_step" || operation == "physics_raycast" ||
+          operation == "profiler_memory" || operation == "capture_screenshot");
+    auto value = observe(operation);
+    std::cout << R"({"ok":true,"result":)" << value << "}\n" << std::flush;
+    if (!std::cout || std::cin.peek() == EOF)
+      return {};
+    operation = Field();
+  }
+}
+
 std::string Execute() {
   const auto text = Field();
   const auto root = fs::canonical(fs::path(std::u8string(text.begin(), text.end())));
@@ -347,6 +876,13 @@ std::string Execute() {
     }
     return result + "]}";
   }
+  Content content(path);
+  if (op == "asset_scan" || op == "asset_import" || op == "asset_list")
+    return content.List(op, mode);
+  if (op == "material_create" || op == "mesh_create") {
+    Check(mode != "read");
+    return content.Create(op == "material_create", write);
+  }
   auto scene = Field();
   Check(Portable(scene));
   auto relative = scene + ".scene";
@@ -362,6 +898,9 @@ std::string Execute() {
     state.Open(relative);
     Check(Read(source) == before, "conflict", "Scene changed during open");
   }
+  if (op == "runtime_start" || op == "runtime_step" || op == "physics_raycast" ||
+      op == "capture_screenshot" || op == "profiler_memory" || op == "scene_dependencies")
+    return Play(op, state.doc, content, Revision(before));
   if (op == "scene_inspect") {
     auto offset = Number<unsigned>(), limit = Number<unsigned>();
     Check(limit && limit <= 128);
@@ -385,7 +924,7 @@ std::string Execute() {
         if (i)
           ids += ',';
         try {
-          ids += Json(std::to_string(Edit(state.doc)));
+          ids += Json(std::to_string(Edit(state.doc, content)));
         } catch (Failure &fail) {
           fail.message = "Edit " + std::to_string(i + 1) + ": " + fail.message;
           throw;
@@ -415,6 +954,8 @@ std::string Execute() {
 int main() {
   try {
     auto result = Execute();
+    if (result.empty())
+      return 0;
     std::cout << R"({"ok":true,"result":)" << result << "}\n";
     return 0;
   } catch (const Failure &failure) {

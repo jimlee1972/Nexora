@@ -2,14 +2,18 @@
 """Nexora headless commands and MCP stdio transport. Python 3.10+, standard library."""
 
 import argparse
+import base64
+import concurrent.futures
 import json
 import math
 import re
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
-VERSION = "1.0"
+VERSION = "1.1"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE = 1024 * 1024
 
@@ -78,7 +82,35 @@ DRY = {"type": "boolean", "default": False, "description": "Preview without savi
 PROJECT = {"project": STEM}
 SCENE = {**PROJECT, "scene": STEM}
 EDIT = {**SCENE, "revision": TOKEN}
+UUID = {
+    "type": "string",
+    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+}
+NUMBER = {"type": "number"}
+PAGE = {
+    "offset": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 128},
+}
+FRAMES = {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 600,
+    "description": "Fixed steps from the saved scene at 60 Hz. Each call starts fresh.",
+}
 ACTIONS = {
+    "mesh": obj({"id": ID, "asset": UUID}),
+    "material": obj({"id": ID, "asset": UUID}),
+    "box": obj(
+        {"id": ID, "halfExtent": vector(2)},
+        motion=choice("dynamic", "static", "kinematic"),
+        velocity=vector(2),
+    ),
+    "circle": obj(
+        {"id": ID, "radius": NUMBER},
+        motion=choice("dynamic", "static", "kinematic"),
+        velocity=vector(2),
+    ),
+    "unbody": obj({"id": ID}),
     "create": obj(
         {"name": NAME}, parent=TOKEN, kind=choice("Entity", "Camera", "Light")
     ),
@@ -154,12 +186,142 @@ register(
     "Restore the matching pre-edit checkpoint for this revision.",
     obj(EDIT, dryRun=DRY),
 )
+FILTER = {**PAGE, "query": {"type": "string", "maxLength": 256}}
+register(
+    "asset_scan",
+    "Validate Content sources without allocating identities.",
+    obj(PROJECT, **FILTER),
+)
+register(
+    "asset_import",
+    "Import the Content tree and persist missing UUID sidecars. Query only filters output.",
+    obj(PROJECT, dryRun=DRY, **FILTER),
+)
+register(
+    "asset_list",
+    "List indexed assets with persistent UUIDs. Run asset_import after adding sources.",
+    obj(PROJECT, **FILTER),
+)
+register(
+    "mesh_create",
+    "Create a triangulated OBJ in Content. Triangle indices are zero based.",
+    obj(
+        {
+            **PROJECT,
+            "name": STEM,
+            "vertices": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 4096,
+                "items": vector(3),
+            },
+            "triangles": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4096,
+                "items": {
+                    "type": "array",
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "items": {"type": "integer", "minimum": 0, "maximum": 4095},
+                },
+            },
+        },
+        dryRun=DRY,
+    ),
+)
+register(
+    "material_create",
+    "Create a scalar PBR .nmaterial with linear RGB values in Content.",
+    obj(
+        {**PROJECT, "name": STEM, "baseColor": vector(3)},
+        metallic=NUMBER,
+        roughness=NUMBER,
+        occlusion=NUMBER,
+        emission=vector(3),
+        dryRun=DRY,
+    ),
+)
+register(
+    "scene_dependencies",
+    "Resolve the scene's mesh and material UUIDs against Content.",
+    obj(SCENE),
+)
+register(
+    "runtime_step",
+    "Read world poses after isolated 60 Hz Body2D simulation without gameplay scripts.",
+    obj({**SCENE, "frames": FRAMES}, **PAGE),
+)
+register(
+    "physics_raycast",
+    "Query Body2D fixtures from origin to end in world XY at the requested frame.",
+    obj({**SCENE, "origin": vector(2), "end": vector(2)}, frames=FRAMES),
+)
+register(
+    "profiler_memory",
+    "Sample command host RSS, scene snapshot, referenced CPU geometry bytes and Play timing.",
+    obj(SCENE, frames=FRAMES),
+)
+register(
+    "capture_screenshot",
+    "CPU orthographic mesh preview, looking down -Z. Center is world XY and span is visible height.",
+    obj(SCENE, frames=FRAMES, center=vector(2), span=NUMBER),
+)
+LIVE = {
+    "runtime_start": "runtime_step",
+    "runtime_status": "runtime_step",
+    "runtime_advance": "runtime_step",
+    "runtime_raycast": "physics_raycast",
+    "runtime_capture": "capture_screenshot",
+    "runtime_profile": "profiler_memory",
+    "runtime_stop": None,
+}
+register(
+    "runtime_start",
+    "Open one paused Play snapshot in this MCP or CLI session.",
+    obj(SCENE, **PAGE),
+)
+register(
+    "runtime_status",
+    "Read current Play tick and world poses without advancing.",
+    obj({}, **PAGE),
+)
+register(
+    "runtime_advance",
+    "Advance the retained Play world by a relative number of 60 Hz steps, then pause.",
+    obj({"frames": {"type": "integer", "minimum": 1, "maximum": 600}}, **PAGE),
+)
+register(
+    "runtime_raycast",
+    "Query the retained Body2D solver at the current tick.",
+    obj({"origin": vector(2), "end": vector(2)}),
+)
+register(
+    "runtime_capture",
+    "Render the current Play tick in an orthographic CPU mesh preview.",
+    obj({}, center=vector(2), span=NUMBER),
+)
+register("runtime_profile", "Measure memory of the retained Play host.", obj({}))
+register(
+    "runtime_stop", "Release the retained snapshot and solver without saving.", obj({})
+)
+SPECIAL = {
+    "mesh": "mesh_assign",
+    "material": "material_assign",
+    "box": "physics_box",
+    "circle": "physics_circle",
+    "unbody": "physics_remove",
+}
 for action, spec in ACTIONS.items():
     prefix = "component" if action in ("add", "remove") else "entity"
     register(
-        f"{prefix}_{action}",
-        f"Scene edit: {action}. Supply the scene_inspect revision. "
-        "Transforms are local, quaternion XYZW. Deleting a node can delete descendants.",
+        SPECIAL.get(action, f"{prefix}_{action}"),
+        (
+            f"Replace the entire Body2D with one {action} fixture. Requires Physics2D. Supply the scene_inspect revision."
+            if action in ("box", "circle")
+            else f"Scene edit: {action}. Supply the scene_inspect revision. "
+            "Transforms are local, quaternion XYZW. Deleting a node can delete descendants."
+        ),
         obj(
             {**EDIT, **{key: spec["properties"][key] for key in spec["required"]}},
             dryRun=DRY,
@@ -226,6 +388,18 @@ def validate(value, schema, key="arguments"):
 
 def fields(edit):
     op = edit["op"]
+    if op in ("mesh", "material"):
+        return [op, edit["id"], edit["asset"]]
+    if op in ("box", "circle"):
+        dimensions = edit["halfExtent"] if op == "box" else [edit["radius"]]
+        return [
+            "body",
+            edit["id"],
+            edit.get("motion", "dynamic"),
+            op,
+            *edit.get("velocity", [0, 0]),
+            *dimensions,
+        ]
     if op == "create":
         return [op, edit.get("parent", "0"), edit.get("kind", "Entity"), edit["name"]]
     return [
@@ -234,6 +408,64 @@ def fields(edit):
         *[edit[k] for k in ("name", "parent", "component") if k in edit],
         *edit.get("value", []),
     ]
+
+
+def png(data):
+    """Pack the host's top-down RGB8 frame using unfiltered PNG scanlines."""
+
+    def chunk(tag, value):
+        return (
+            struct.pack(">I", len(value))
+            + tag
+            + value
+            + struct.pack(">I", zlib.crc32(tag + value))
+        )
+
+    pixels = bytes.fromhex(data)
+    require(len(pixels) == 256 * 256 * 3, "Invalid RGB frame size")
+    rows = b"".join(
+        bytes([0]) + pixels[i : i + 768] for i in range(0, len(pixels), 768)
+    )
+    header = struct.pack(">IIBBBBB", 256, 256, 8, 2, 0, 0, 0)
+    image = (
+        bytes.fromhex("89504e470d0a1a0a")
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
+    return base64.b64encode(image).decode("ascii")
+
+
+def extra_fields(verb, args):
+    page = [args.get("offset", 0), args.get("limit", 64)]
+    if verb in ("asset_scan", "asset_list", "asset_import"):
+        return [*page, args.get("query", "")]
+    if verb == "material_create":
+        return [
+            args["name"],
+            *args["baseColor"],
+            args.get("metallic", 0),
+            args.get("roughness", 0.5),
+            args.get("occlusion", 1),
+            *args.get("emission", [0, 0, 0]),
+        ]
+    if verb == "mesh_create":
+        result = [args["name"]]
+        for key in ("vertices", "triangles"):
+            result.append(len(args[key]))
+            for triple in args[key]:
+                result.extend(triple)
+        return result
+    frames = args.get("frames", 0)
+    if verb == "runtime_step":
+        return [frames, *page]
+    if verb == "physics_raycast":
+        return [frames, *args["origin"], *args["end"]]
+    if verb == "capture_screenshot":
+        return [frames, *args.get("center", [0, 0]), args.get("span", 10)]
+    if verb in ("profiler_memory", "scene_dependencies"):
+        return [frames]
+    return []
 
 
 def failure(code, message):
@@ -247,10 +479,78 @@ class Commands:
         self.root = Path(root).resolve(strict=True)
         self.host = Path(host).resolve()
         self.writable = writable
+        self.child = None
         require(
             self.root.is_dir() and not re.search(r"[\x00-\x1f]", str(self.root)),
             "Expected a workspace directory",
         )
+
+    def close(self):
+        proc, self.child = self.child, None
+        if proc is None:
+            return
+        try:
+            proc.stdin.close()
+            proc.wait(timeout=3)
+        except (subprocess.TimeoutExpired, OSError):
+            proc.kill()
+            proc.wait()
+        finally:
+            proc.stdout.close()
+
+    def live(self, name, args, lines):
+        if name == "runtime_start":
+            if self.child is not None:
+                return failure("conflict", "Stop the active Play snapshot first")
+            try:
+                self.child = subprocess.Popen(
+                    [str(self.host)],
+                    cwd=self.host.parent,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                )
+            except OSError:
+                return failure("host_unavailable", "Cannot start the native Play host")
+        elif self.child is None:
+            return failure("not_running", "Use runtime_start in the same session first")
+        elif name == "runtime_stop":
+            self.close()
+            return {"ok": True, "command": name, "result": {"stopped": True}}
+        else:
+            lines = [LIVE[name]]
+        lines.extend(extra_fields(LIVE[name], args))
+        proc = self.child
+
+        def exchange():
+            proc.stdin.write(("\n".join(map(str, lines)) + "\n").encode())
+            proc.stdin.flush()
+            return proc.stdout.readline(MAX_LINE + 1)
+
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                try:
+                    response = pool.submit(exchange).result(timeout=60)
+                except concurrent.futures.TimeoutError:
+                    proc.kill()
+                    raise
+            require(response.endswith(b"\n"), "Truncated Play response")
+            report = parse(response.decode())
+            if not report["ok"]:
+                self.close()
+            elif name == "runtime_capture":
+                frame = report["result"]
+                frame["pngBase64"] = png(frame.pop("rgb"))
+            return {"command": name, "mode": "session", **report}
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            concurrent.futures.TimeoutError,
+        ):
+            self.close()
+            return failure("host_error", "Play session ended without a valid reply")
 
     def tools(self):
         for name, (description, schema, _, _) in COMMANDS.items():
@@ -260,7 +560,12 @@ class Commands:
                     "name": name,
                     "description": description,
                     "inputSchema": schema,
-                    "annotations": {"readOnlyHint": not writes, "openWorldHint": False},
+                    "annotations": {
+                        "readOnlyHint": not writes
+                        and name
+                        not in ("runtime_start", "runtime_advance", "runtime_stop"),
+                        "openWorldHint": False,
+                    },
                 }
 
     def call(self, name, args):
@@ -278,6 +583,9 @@ class Commands:
                 lines.append(args["project"])
             if "scene" in args:
                 lines.append(args["scene"])
+            if verb in LIVE:
+                return self.live(verb, args, lines)
+            lines.extend(extra_fields(verb, args))
             if verb == "scene_inspect":
                 lines.extend([args.get("offset", 0), args.get("limit", 64)])
             if "revision" in args:
@@ -310,6 +618,9 @@ class Commands:
                 )
             ):
                 raise Invalid("Invalid native response")
+            if verb == "capture_screenshot" and report["ok"]:
+                frame = report["result"]
+                frame["pngBase64"] = png(frame.pop("rgb"))
         except subprocess.TimeoutExpired:
             return failure(
                 "timeout", "Host timed out. Inspect the scene before retrying."
@@ -389,10 +700,15 @@ class Session:
             }:
                 return rpc_error(identifier, -32602, "Unknown or disabled tool")
             report = self.commands.call(name, params.get("arguments", {}))
+            image = report.get("result", {}).pop("pngBase64", None)
             result = {
                 "isError": not report["ok"],
                 "content": [{"type": "text", "text": encode(report)}],
             }
+            if image:
+                result["content"].append(
+                    {"type": "image", "mimeType": "image/png", "data": image}
+                )
             if self.protocol >= "2025-06-18":
                 result["structuredContent"] = report
         else:
@@ -400,19 +716,35 @@ class Session:
         return {"jsonrpc": "2.0", "id": identifier, "result": result}
 
 
-def serve(commands):
+def serve(commands, rpc):
     session = Session(commands)
     stream = sys.stdin.buffer
     while line := stream.readline(MAX_LINE + 1):
         if len(line) > MAX_LINE:
             while line and not line.endswith(b"\n"):
                 line = stream.readline(MAX_LINE + 1)
-            reply = rpc_error(None, -32600, "Message exceeds 1 MiB")
+            reply = (
+                rpc_error(None, -32600, "Message exceeds 1 MiB")
+                if rpc
+                else failure("limit", "Message exceeds 1 MiB")
+            )
         else:
             try:
-                reply = session.request(parse(line.decode()))
+                request = parse(line.decode())
+                if rpc:
+                    reply = session.request(request)
+                elif isinstance(request, dict):
+                    reply = commands.call(
+                        request.get("name"), request.get("arguments", {})
+                    )
+                else:
+                    reply = failure("invalid_argument", "Expected a command object")
             except (ValueError, RecursionError, OverflowError):
-                reply = rpc_error(None, -32700, "Invalid JSON")
+                reply = (
+                    rpc_error(None, -32700, "Invalid JSON")
+                    if rpc
+                    else failure("invalid_argument", "Invalid JSON")
+                )
         if reply is not None:
             print(encode(reply), flush=True)
 
@@ -443,7 +775,7 @@ def main():
     )
     parser.add_argument("--args", help="Additional command arguments as a JSON object")
     parser.add_argument(
-        "group", help="commands, mcp, project, scene, entity or component"
+        "group", help="commands, mcp, session, or a group listed by commands"
     )
     parser.add_argument("action", nargs="?")
     parser.add_argument("project", nargs="?")
@@ -451,7 +783,7 @@ def main():
     options = parser.parse_args()
     try:
         commands = Commands(options.root, options.host, options.write)
-        if options.group in ("commands", "mcp"):
+        if options.group in ("commands", "mcp", "session"):
             require(
                 not any(
                     (
@@ -464,8 +796,11 @@ def main():
                 ),
                 "Unexpected arguments",
             )
-            if options.group == "mcp":
-                serve(commands)
+            if options.group in ("mcp", "session"):
+                try:
+                    serve(commands, options.group == "mcp")
+                finally:
+                    commands.close()
                 return 0
             report = {"ok": True, "tools": list(commands.tools())}
         else:
@@ -477,7 +812,11 @@ def main():
                     arguments[key] = value
             if options.dry_run:
                 arguments["dryRun"] = True
-            report = commands.call(f"{options.group}_{options.action}", arguments)
+            name = f"{options.group}_{options.action}"
+            require(
+                name not in LIVE, "Use session or mcp for retained runtime commands"
+            )
+            report = commands.call(name, arguments)
     except (ValueError, OSError, RecursionError) as exc:
         print(encode(failure("invalid_argument", str(exc))), file=sys.stderr)
         return 2

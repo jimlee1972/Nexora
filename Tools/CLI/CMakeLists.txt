@@ -1,5 +1,8 @@
 add_executable(NexoraCommandHost CommandHost.cpp)
 target_link_libraries(NexoraCommandHost PRIVATE Nexora::Editor Nexora::Runtime Nexora::Foundation)
+if(TARGET Nexora::TwoD AND TARGET Nexora::Physics2D)
+  target_link_libraries(NexoraCommandHost PRIVATE Nexora::TwoD Nexora::Physics2D)
+endif()
 nexora_apply_defaults(NexoraCommandHost)
 
 # Keep the standard-library client beside the host even for multi-config generators.
