@@ -810,7 +810,10 @@ CONTROL = {
         "Redraw the paused Player and capture its presented frame without advancing.",
         obj({}),
     ),
-    "player_profile": ("Read live Player GPU timing and allocation samples.", obj({})),
+    "player_profile": (
+        "Read GPU timings, budget, streaming and live allocations. Set or clear the device-local comparison baseline. Omit baseline to compare.",
+        obj({}, baseline=choice("set", "clear")),
+    ),
     "player_input": (
         "Queue input for the next tick. Device 1 key, 2 mouse button, 3 gamepad. Values 0/1 or signed axis -1 to 1.",
         obj(
@@ -2319,6 +2322,8 @@ class ControlledPlayer:
                 line = "status " + args.get("id", "0")
             elif name == "player_step":
                 line = "step " + str(args["frames"])
+            elif name == "player_profile" and "baseline" in args:
+                line = "profile " + args["baseline"]
             elif name == "player_snapshot":
                 line = "capture"
             else:

@@ -188,6 +188,20 @@ def inspect_player(player, package, environment, game=False):
         and gpu["samples"][-1]["submission"] == gpu["last_submission"],
         "GPU profile incomplete",
     )
+    remaining = [
+        max(0, gpu[prefix + "budget_bytes"] - gpu[prefix + "reserved_bytes"])
+        for prefix in ("", "adapter_")
+        if gpu[prefix + "budget_bytes"]
+    ]
+    require(
+        gpu["headroom_bytes"] == min(remaining, default=None)
+        and gpu["allocations"]["since_baseline"] is None
+        and gpu["gpu_quality_level"] in (0, 1, 2)
+        and len(gpu["gpu_memory_history"]) <= 60
+        and gpu["mesh_selected_vertices"] <= gpu["mesh_input_vertices"]
+        and "geometry_residency" in gpu and "sprite_cache" in gpu,
+        "GPU budget or streaming diagnostics incomplete",
+    )
     durations = [
         row["milliseconds"] for row in gpu["samples"] if row["milliseconds"] is not None
     ]

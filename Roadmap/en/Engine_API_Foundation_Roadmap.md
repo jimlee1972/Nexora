@@ -19,7 +19,10 @@ scene dependencies and inspect retained 60 Hz Body2D snapshots with raycasts,
 CPU mesh previews and command host memory samples. An explicitly configured
 [ProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection) adds packaged
 frame capture and GPU timing, budget and allocation reports for native
-D3D12, Vulkan and Metal presentation. The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
+D3D12, Vulkan and Metal presentation. [Live GPU comparisons](../../Tools/CLI/README.md#compare-live-gpu-allocations)
+track new and released leases against a device-local baseline alongside budget
+headroom, recovery history, mesh LOD and cache residency.
+The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
 adds static scene cooking, paused and continuous execution, movement script authoring
 and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,
 and bounded process, game log and crash queries.

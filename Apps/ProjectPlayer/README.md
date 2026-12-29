@@ -136,6 +136,24 @@ include other participating surfaces. Driver-reported usage is nullable.
 leases by size, with source basename, line and locality. Host allocation failure
 can leave this snapshot null. Live allocations can include caches and in-flight
 objects. Normal runs omit inspection output and keep native timing disabled.
+A controlled Player accepts `profile set`, `profile` and `profile clear`.
+The baseline retains only a device-local checkpoint, count and byte total.
+Lease IDs and checkpoints are decimal strings. `allocations.since_baseline`
+reports `new_count`, `new_bytes`, `released_count`, `released_bytes` across all
+tracked leases and a separate `largest` list for new live leases. Setting a
+baseline replaces the previous one, including when sampling fails. Device
+replacement invalidates it. See the [CLI example](../../Tools/CLI/README.md#compare-live-gpu-allocations).
+
+`headroom_bytes` is the smaller remaining surface or adapter allowance,
+clamped at zero and null when neither has a limit. This is accounting capacity.
+Native allocation can still fail. The GPU object includes the Player budget
+history described below. `mesh_input_vertices` and `mesh_selected_vertices`
+describe the latest mesh selection before and after LOD. `geometry_residency`
+reports cumulative uploads, hits and evictions alongside current native and CPU
+bytes when supported. `sprite_cache` reports the game package sprite cache at
+successful presentation, including resident payload bytes, cumulative upload
+bytes, evictions and reduced mode. Unavailable caches are null.
+
 Static checks only. Native backend and CLI/MCP acceptance remain pending.
 
 ## GPU budget recovery

@@ -194,6 +194,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
         return SurfaceStatus::InvalidDescriptor;
       if (selected.skinPalette.empty())
         selected = meshLod.Select(selected, gpuBudget.Level());
+      inspection.Mesh(draw->vertices.size(), selected.vertices.size());
       if (!options.control)
         return surface.DrawScene(selected);
       auto status = control.tools.visuals.Draw(surface, selected);

@@ -126,8 +126,10 @@ one local unit along X. The key remains held until its release reaches a tick.
 {"name":"player_input","arguments":{"device":1,"control":71,"value":0}}
 {"name":"player_pointer","arguments":{"position":[100,80],"wheel":[0,1]}}
 {"name":"player_step","arguments":{"frames":1}}
+{"name":"player_profile","arguments":{"baseline":"set"}}
 {"name":"player_snapshot"}
 {"name":"player_profile"}
+{"name":"player_profile","arguments":{"baseline":"clear"}}
 {"name":"player_resume"}
 {"name":"player_pause"}
 {"name":"player_logs"}
@@ -617,6 +619,24 @@ and the retained Body2D session. The 60-second call limit includes startup and d
   and `result.gpu.device_name` before using measurements as hardware evidence.
   The report includes surface and adapter accounting and the largest live
   surface allocations. See the Player contract for sampling scope.
+
+### Compare live GPU allocations
+
+In a controlled session, call `player_profile` with `{"baseline":"set"}` after
+warmup. Load and unload a scene, allow outstanding frames to complete, then call
+`player_profile` without arguments. The same comparison appears on
+`player_snapshot`. Neither operation advances the baseline. Inspect
+`gpu.allocations.since_baseline` for the count and bytes of new leases still
+live and baseline leases released. The comparison lists the 16 largest new
+leases separately, even when older caches dominate the full list. A resource
+created and released between samples contributes to neither total. Repeat the
+cycle to investigate persistent growth. Caches and work in flight can also grow.
+
+Use `{"baseline":"clear"}` to stop comparing. A new Player or device generation
+also clears the baseline. The comparison is null without a baseline. Check
+`gpu.headroom_bytes`, `gpu.gpu_quality_level`, `gpu.gpu_memory_history`,
+`gpu.geometry_residency` and `gpu.sprite_cache` alongside these changes.
+See [GPU inspection](../../Apps/ProjectPlayer/README.md#gpu-inspection) for units and scope.
 
 ## MCP setup
 

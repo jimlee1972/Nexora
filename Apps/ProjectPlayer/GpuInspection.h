@@ -7,6 +7,7 @@
 #include <new>
 #include <optional>
 #include <ostream>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -16,7 +17,70 @@ namespace nexora::player {
 // are local to the current device. Never mix timings across device replacement.
 class GpuInspection final {
   using Timing = Nexora::Presentation::SurfaceGpuTiming;
+  using Allocation = Nexora::Presentation::SurfaceAllocation;
+  struct Baseline {
+    std::uint64_t checkpoint, count, bytes;
+  };
+  std::optional<Baseline> baseline_;
   unsigned generation_{};
+  struct Sprites {
+    std::uint64_t residentBytes, evictions, uploadBytes;
+    bool reduced;
+  };
+  std::optional<Sprites> sprites_;
+  std::uint64_t inputVertices_{}, selectedVertices_{};
+
+  static void WriteLargest(std::ostream &out, std::span<Allocation> rows) {
+    const auto count = (std::min<std::size_t>)(16, rows.size());
+    if (count)
+      std::partial_sort(rows.begin(), rows.begin() + count, rows.end(),
+                        [](const auto &a, const auto &b) {
+                          return a.bytes == b.bytes ? a.id < b.id : a.bytes > b.bytes;
+                        });
+    out << R"(,"largest":[)";
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto &row = rows[i];
+      if (i)
+        out << ',';
+      out << R"({"id":")" << row.id << R"(","bytes":)" << row.bytes << R"(,"source":)";
+      WriteString(out, row.source);
+      out << R"(,"line":)" << row.line << R"(,"local":)" << (row.local ? "true" : "false") << '}';
+    }
+    out << ']';
+  }
+
+  void WriteAllocations(std::ostream &out, const std::string &action) {
+    if (action == "clear" || action == "set")
+      baseline_.reset();
+    if (!memory_) {
+      out << "null";
+      return;
+    }
+    auto &rows = memory_->outstanding;
+    if (action == "set")
+      baseline_ = Baseline{memory_->checkpoint, rows.size(), memory_->outstandingBytes};
+    out << R"({"count":)" << rows.size() << R"(,"bytes":)" << memory_->outstandingBytes;
+    WriteLargest(out, rows);
+    out << R"(,"since_baseline":)";
+    if (!baseline_) {
+      out << "null}";
+      return;
+    }
+    // Lease IDs increase within a device generation. Only the three baseline totals persist.
+    const auto split = std::partition(rows.begin(), rows.end(), [&](const Allocation &row) {
+      return row.id <= baseline_->checkpoint;
+    });
+    std::uint64_t retainedBytes{};
+    for (auto it = rows.begin(); it != split; ++it)
+      retainedBytes += it->bytes;
+    const std::span<Allocation> added(split, rows.end());
+    out << R"({"checkpoint":")" << baseline_->checkpoint << R"(","new_count":)" << added.size()
+        << R"(,"new_bytes":)" << memory_->outstandingBytes - retainedBytes
+        << R"(,"released_count":)" << baseline_->count - (rows.size() - added.size())
+        << R"(,"released_bytes":)" << baseline_->bytes - retainedBytes;
+    WriteLargest(out, added);
+    out << "}}";
+  }
   std::vector<Timing> samples_;
   std::optional<Nexora::Presentation::SurfaceMemoryProfile> memory_;
   std::vector<std::byte> pixels_;
@@ -26,6 +90,7 @@ class GpuInspection final {
     if (generation_ != budget.Rebuilds()) {
       generation_ = budget.Rebuilds();
       samples_.clear();
+      baseline_.reset();
     }
     if (timing.completedSubmission &&
         (samples_.empty() || timing.completedSubmission > samples_.back().completedSubmission))
@@ -86,17 +151,21 @@ public:
   void Snapshot(const Nexora::Presentation::RenderSurface &surface) {
     try {
       memory_ = surface.ProfileGpuMemory();
-      auto &rows = memory_->outstanding;
-      std::partial_sort(rows.begin(), rows.begin() + (std::min<std::size_t>)(16, rows.size()),
-                        rows.end(), [](const auto &a, const auto &b) {
-                          return a.bytes == b.bytes ? a.id < b.id : a.bytes > b.bytes;
-                        });
     } catch (const std::bad_alloc &) {
       memory_.reset();
     }
   }
+  void Mesh(std::uint64_t input, std::uint64_t selected) {
+    inputVertices_ = input;
+    selectedVertices_ = selected;
+  }
+  void SpriteCache(std::uint64_t resident, std::uint64_t evictions, std::uint64_t uploads,
+                   bool reduced) {
+    sprites_ = Sprites{resident, evictions, uploads, reduced};
+  }
   void Write(std::ostream &out, const PlayerGpuBudget &budget,
-             const Nexora::Presentation::SurfaceDiagnostics &observed, Timing drained) {
+             const Nexora::Presentation::SurfaceDiagnostics &observed, Timing drained,
+             const std::string &action = {}) {
     Observe(budget, drained);
     const auto &m = observed.gpuMemory;
     out << R"(,"gpu":{"backend":")" << Nexora::Presentation::ToString(observed.backend)
@@ -116,23 +185,38 @@ public:
         << R"(,"reported_usage_bytes":)"
         << (m.usageAvailable ? std::to_string(m.reportedUsageBytes) : "null") << R"(,"refusals":)"
         << m.refusals << R"(,"recovered_bytes":)" << m.recoveredBytes << R"(,"recovery_passes":)"
-        << m.recoveryPasses << R"(,"allocations":)";
-    if (!memory_)
-      out << "null";
-    else {
-      const auto &rows = memory_->outstanding;
-      out << R"({"count":)" << rows.size() << R"(,"bytes":)" << memory_->outstandingBytes
-          << R"(,"largest":[)";
-      for (std::size_t i = 0; i < rows.size() && i < 16; ++i) {
-        const auto &row = rows[i];
-        if (i)
-          out << ',';
-        out << R"({"bytes":)" << row.bytes << R"(,"source":)";
-        WriteString(out, row.source);
-        out << R"(,"line":)" << row.line << R"(,"local":)" << (row.local ? "true" : "false") << '}';
+        << m.recoveryPasses << R"(,"adapter_refusals":)" << m.adapterRefusals;
+    std::optional<std::uint64_t> headroom;
+    const auto constrain = [&](auto limit, auto reserved) {
+      if (limit) {
+        const auto free = limit - (std::min)(limit, reserved);
+        headroom = (std::min)(headroom.value_or(free), free);
       }
-      out << "]}";
-    }
+    };
+    constrain(m.budgetBytes, m.reservedBytes);
+    constrain(m.adapterBudgetBytes, m.adapterReservedBytes);
+    out << R"(,"headroom_bytes":)" << (headroom ? std::to_string(*headroom) : "null")
+        << budget.ProfileJson(observed) << R"(,"mesh_input_vertices":)" << inputVertices_
+        << R"(,"mesh_selected_vertices":)" << selectedVertices_ << R"(,"scene_texture_uploads":)"
+        << observed.sceneTextureUploads << R"(,"geometry_residency":)";
+    const auto &geometry = observed.sceneGeometryResidency;
+    if (geometry.available)
+      out << R"({"uploads":)" << geometry.uploads << R"(,"hits":)" << geometry.hits
+          << R"(,"evictions":)" << geometry.evictions << R"(,"native_bytes":)"
+          << geometry.nativeAllocationBytes << R"(,"cpu_bytes":)" << geometry.retainedCpuBytes
+          << '}';
+    else
+      out << "null";
+    out << R"(,"sprite_cache":)";
+    if (sprites_)
+      out << R"({"resident_bytes":)" << sprites_->residentBytes << R"(,"evictions":)"
+          << sprites_->evictions << R"(,"upload_bytes":)" << sprites_->uploadBytes
+          << R"(,"reduced":)" << (sprites_->reduced ? "true" : "false") << '}';
+    else
+      out << "null";
+    out << R"(,"allocations":)";
+    WriteAllocations(out, action);
+    memory_.reset();
     out << R"(,"samples":[)" << std::setprecision(12);
     bool comma = false;
     for (const auto &sample : samples_) {

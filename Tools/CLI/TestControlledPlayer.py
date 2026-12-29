@@ -183,10 +183,34 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(call("gameplay_reload")["tick"], 5)
         call("player_step", frames=5)
         self.assertAlmostEqual(call("player_status", id=actor)["position"][0], 0)
+        call("player_profile", baseline="invalid", error="invalid_argument")
+        base = call("player_profile", baseline="set")["gpu"]["allocations"]
+        delta = base["since_baseline"]
+        self.assertEqual(delta["new_count"], 0)
+        self.assertEqual(delta["released_count"], 0)
+        self.assertEqual(delta["largest"], [])
         image = call("player_snapshot")
         self.assertEqual(image["tick"], 10)
         self.assertTrue(base64.b64decode(image["pngBase64"]).startswith(b"\x89PNG"))
-        self.assertEqual(call("player_profile")["gpu"]["backend"], "vulkan")
+        live = call("player_profile")["gpu"]
+        self.assertEqual(live["backend"], "vulkan")
+        for gpu in (image["gpu"], live):
+            current = gpu["allocations"]
+            change = current["since_baseline"]
+            self.assertEqual(change["checkpoint"], delta["checkpoint"])
+            for key in ("count", "bytes"):
+                self.assertEqual(
+                    current[key],
+                    base[key] + change["new_" + key] - change["released_" + key],
+                )
+            self.assertEqual(len(change["largest"]), min(16, change["new_count"]))
+            for row in change["largest"]:
+                self.assertGreater(int(row["id"]), int(delta["checkpoint"]))
+        cleared = call("player_profile", baseline="clear")["gpu"]
+        self.assertIsNone(cleared["allocations"]["since_baseline"])
+        self.assertIsNone(
+            call("player_profile")["gpu"]["allocations"]["since_baseline"]
+        )
         self.exercise_live_tools(call, root, camera, actor, light, image)
         preview = call("player_preset_save", presetRevision="0", dryRun=True)
         self.assertFalse(call("preset_inspect", **scene)["exists"])

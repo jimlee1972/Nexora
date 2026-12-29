@@ -225,7 +225,8 @@ class PlayerControl {
     return tools.simulation.Deform(items, world);
   }
   void Reply(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module, Surface &surface,
-             PlayerGpuBudget &budget, GpuInspection *profile = nullptr, runtime::Id id = 0) {
+             PlayerGpuBudget &budget, GpuInspection *profile = nullptr, runtime::Id id = 0,
+             const std::string &baseline = {}) {
     const auto observed = budget.SessionDiagnostics(surface.Diagnostics());
     std::cout << std::setprecision(17) << R"({"ok":true,"tick":)" << tick_ << R"(,"running":)"
               << (running_ ? "true" : "false") << R"(,"presentedFrames":)"
@@ -252,7 +253,7 @@ class PlayerControl {
     }
     if (profile) {
       profile->Snapshot(surface);
-      profile->Write(std::cout, budget, observed, observed.gpuTiming);
+      profile->Write(std::cout, budget, observed, observed.gpuTiming, baseline);
     }
     std::cout << "}\n" << std::flush;
   }
@@ -337,7 +338,13 @@ public:
           return true;
         continue;
       } else if (op == "profile") {
-        Reply(gameplay, module, surface, budget, &profile);
+        std::string baseline;
+        if (!End(input) &&
+            (!(input >> baseline) || (baseline != "set" && baseline != "clear") || !End(input))) {
+          std::cout << R"({"ok":false,"code":"invalid_argument"})" << std::endl;
+          continue;
+        }
+        Reply(gameplay, module, surface, budget, &profile, 0, baseline);
         if (running_)
           return true;
         continue;

@@ -246,6 +246,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
                                        (packageBytes << (std::max)(1U, gpuBudget.Level())));
 #endif
       const auto draw = [&](bool reduced) {
+        inspection.Mesh(0, 0);
 #if defined(NEXORA_PROJECT_PLAYER_2D)
         if (!plan.ready)
           return SurfaceStatus::InvalidDescriptor;
@@ -259,6 +260,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             return SurfaceStatus::InvalidDescriptor;
           if (selected.skinPalette.empty())
             selected = meshLod.Select(selected, gpuBudget.Level());
+          inspection.Mesh(data.vertices.size(), selected.vertices.size());
           const auto result = options.control ? control.tools.visuals.Draw(surface, selected)
                                               : surface.DrawScene(selected);
           if (result != SurfaceStatus::Ready)
@@ -429,6 +431,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         surface, gpuBudget, resetTextures, options.gpu_profile || options.control,
         control.Capture() || (options.capture_frame && frames + 1 == options.maximum_frames));
     if (presented == SurfaceStatus::Ready) {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+      inspection.SpriteCache(sprite_cache.ResidentBytes(), sprite_evictions, sprite_upload_bytes,
+                             sprite_cache.Reduced());
+#endif
       ++frames;
 #if defined(_WIN32)
       if (frames == 2 && GetEnvironmentVariableW(L"NEXORA_PLAYER_STARTUP_EVIDENCE", nullptr, 0))

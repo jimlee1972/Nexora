@@ -26,6 +26,7 @@ class PlayerGpuBudget final {
     total.sceneTextureUploads += source.sceneTextureUploads;
     total.sceneGeometryResidency.uploads += source.sceneGeometryResidency.uploads;
     total.sceneGeometryResidency.hits += source.sceneGeometryResidency.hits;
+    total.sceneGeometryResidency.evictions += source.sceneGeometryResidency.evictions;
     total.nativeUiDrawCalls += source.nativeUiDrawCalls;
     total.nativeUiTextureUploads += source.nativeUiTextureUploads;
     total.spriteInstancedDrawCalls += source.spriteInstancedDrawCalls;
