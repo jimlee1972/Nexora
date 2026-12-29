@@ -57,7 +57,10 @@ uses a separate trusted launcher file. The owner thread stages World scenes,
 stable IDs, entity mappings, the active primary and queued transition before
 restoring controller state. The module work gate closes during state transfer.
 A failed candidate exits. This path requires a V3 module that accepts loading
-after startup when a module is present.
+after startup when a module is present. A direct snapshot from the single
+authorized hot reload carries a generation marker. The launcher checks the
+replacement digest and migrates at tick zero before importing the snapshot.
+The Player checks the marker before passing bytes to the module.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 Sprite, native binding and hot reload sessions by repeating fixed-step commands.
 At the paused boundary, `session_probe` checks generation and native binding counts

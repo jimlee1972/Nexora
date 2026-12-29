@@ -454,9 +454,17 @@ capture unloading scenes, external services, cached pointers or device resources
 #### Session journals
 
 Check the `format` returned by `player_session_inspect` or `player_session_save`.
-`NexoraSession1` loads the snapshot described above. For 2D Sprite games,
-a hot-reloaded module or separate native game audio, physics or character bindings,
+`NexoraSession1` loads the snapshot described above. After a successful V3
+reload, otherwise eligible snapshots use `NexoraSession2`. Supply the original
+module and the exact `--reload-module` binary on restart. The launcher verifies
+the replacement digest, repeats the migration once at startup, then restores
+the World and saved replacement bytes without executing previous ticks.
+The replacement must support activation at startup and restore stable host
+identifiers from its saved state. A failed migration discards the candidate.
+
+For 2D Sprite games or separate native game audio, physics or character bindings,
 the same commands can save `NexoraJournal1` from a fresh, paused fixed-step run.
+Previously saved reload journals still follow this path.
 Restoring a journal **repeats every recorded command and module callback**,
 including the trusted replacement module reload at its recorded position.
 Only use deterministic games without external side effects. Retain the original

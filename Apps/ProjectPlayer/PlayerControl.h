@@ -70,6 +70,14 @@ class PlayerControl {
     if (prepared_ || tick_ || running_ || gameplay.get_twod || !pending_.empty())
       return false;
     std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+    const bool replacement = in.peek() == 'R';
+    if (replacement != (module.GetReloadStats().successful_reloads == 1))
+      return false;
+    if (replacement) {
+      std::string tag;
+      if (!(in >> tag) || tag != "R1")
+        return false;
+    }
     std::size_t size{};
     runtime::Id scene{}, request{};
     if (!(in >> scene >> gameplay.updates >> gameplay.fixed_updates >> request >> size) ||
@@ -146,12 +154,14 @@ class PlayerControl {
     std::ostringstream header;
     if (full) {
       const auto stats = session ? session->Stats() : runtime::GameSceneStats{};
-      if (captured.status == Status::Unsupported || gameplay.get_twod || module->Generation() > 1 ||
-          stats.audio_bindings || stats.playing_audio || stats.physics_bindings ||
-          stats.character_bindings) {
+      if (captured.status == Status::Unsupported || gameplay.get_twod ||
+          module->GetReloadStats().successful_reloads > 1 || stats.audio_bindings ||
+          stats.playing_audio || stats.physics_bindings || stats.character_bindings) {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
         return;
       }
+      if (module->GetReloadStats().successful_reloads)
+        header << "R1 ";
       header << gameplay.scene << ' ' << gameplay.updates << ' ' << gameplay.fixed_updates << ' '
              << tools.LastRequest() << ' ' << native.size() << ' ';
       if (!native.empty())
@@ -237,6 +247,8 @@ class PlayerControl {
     std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"state":")" << state << '"';
     if (full) {
       constexpr char hex[] = "0123456789abcdef";
+      if (module->GetReloadStats().successful_reloads)
+        std::cout << R"(,"reloaded":true)";
       std::cout << R"(,"world":")";
       for (unsigned char c : header.view())
         std::cout << hex[c >> 4] << hex[c & 15];

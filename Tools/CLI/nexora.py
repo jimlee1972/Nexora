@@ -1597,15 +1597,21 @@ class SessionFile(ReplayFile):
                 "Incomplete journal",
             )
             return data
-        require(
-            set(data)
-            == {"format", "launch", "world", "state", "tick", "steps", "media"}
-            and data["format"] == "NexoraSession1",
-            "Invalid session",
-        )
+        fields = {"format", "launch", "world", "state", "tick", "steps", "media"}
+        if data.get("format") == "NexoraSession2":
+            fields.add("replacement")
+            require(
+                isinstance(data.get("replacement"), str)
+                and re.fullmatch("[a-f0-9]{64}", data["replacement"]),
+                "Invalid replacement digest",
+            )
+        else:
+            require(data.get("format") == "NexoraSession1", "Invalid snapshot format")
+        require(set(data) == fields, "Invalid session")
         world = data["world"]
         require(
             isinstance(world, str)
+            and world.startswith(b"R1 ".hex()) == ("replacement" in data)
             and 0 < len(world) <= 16 << 20
             and len(world) % 2 == 0
             and re.fullmatch("[0-9a-f]+", world),
@@ -2321,6 +2327,14 @@ class ControlledPlayer:
                 journal = saved and saved["format"] == "NexoraJournal1"
                 if self.config.session:
                     self.replacement_digest = file_digest(self.config.replacement)
+                if (
+                    saved
+                    and saved["format"] == "NexoraSession2"
+                    and saved["replacement"] != self.replacement_digest
+                ):
+                    return failure(
+                        "conflict", "Snapshot requires the original replacement module"
+                    )
                 if journal:
                     if (module_coverage(saved["record"]) == "absent") != (
                         self.config.module is None
@@ -2389,6 +2403,18 @@ class ControlledPlayer:
                                 "conflict",
                                 "Session requires matching Player, package, script, backend, module and font",
                             )
+                        if saved["format"] == "NexoraSession2":
+                            migrated = self.exchange("reload")
+                            if (
+                                not migrated["ok"]
+                                or file_digest(self.config.replacement)
+                                != saved["replacement"]
+                            ):
+                                self.finish()
+                                return failure(
+                                    "invalid_checkpoint",
+                                    "Could not restore module generation",
+                                )
                         header = saved["world"]
                         reply = self.exchange(
                             f"session_prepare {len(header) // 2}\n" + header
@@ -2552,6 +2578,16 @@ class ControlledPlayer:
                         steps=self.setup,
                         media=self.session_media,
                     )
+                    if data.pop("reloaded", False):
+                        if (
+                            not self.replacement_digest
+                            or self.replacement_digest
+                            != file_digest(self.config.replacement)
+                        ):
+                            return failure("conflict", "Replacement module changed")
+                        data.update(
+                            format="NexoraSession2", replacement=self.replacement_digest
+                        )
                 elif (
                     captured["code"] == "unsupported"
                     and self.timeline is not None
