@@ -96,7 +96,33 @@ struct EditorImGuiHost::State final {
     nexora::rhi::Device *device = nullptr;
     nexora::rhi::PipelineHandle pipeline;
     nexora::rhi::TextureHandle font_texture;
+    // Keep failed rollback handles reachable for the next render or shutdown.
+    nexora::rhi::TextureHandle staged_font;
+    nexora::rhi::BufferHandle staged_buffer;
+    void DiscardStaged() {
+      if (staged_font.IsValid()) {
+        device->RetireTexture(staged_font);
+        staged_font = {};
+      }
+      if (staged_buffer.IsValid()) {
+        device->RetireBuffer(staged_buffer);
+        staged_buffer = {};
+      }
+    }
     std::array<UploadSlot, 3> upload_slots;
+    void ReleaseSlot(UploadSlot &slot) {
+      if (slot.vertices.IsValid()) {
+        device->RetireBuffer(slot.vertices);
+        slot.vertices = {};
+        slot.vertex_capacity = 0;
+      }
+      if (slot.indices.IsValid()) {
+        device->RetireBuffer(slot.indices);
+        slot.indices = {};
+        slot.index_capacity = 0;
+      }
+      slot.completion = 0;
+    }
     std::vector<TextureSlot> textures{{}};
     std::vector<RetiredTexture> retired_textures;
     std::size_t upload_slot = 0;
@@ -926,8 +952,11 @@ float DpiBucket(float scale) {
 
 std::uint64_t GrownCapacity(std::uint64_t required) {
   std::uint64_t capacity = 4096;
-  while (capacity < required)
+  while (capacity < required) {
+    if (capacity > UINT64_MAX / 2)
+      return required;
     capacity *= 2;
+  }
   return capacity;
 }
 
@@ -9740,43 +9769,118 @@ std::uint32_t EditorImGuiHost::Render(nexora::rhi::Device &device,
   if (renderer.device != nullptr && renderer.device != &device)
     throw std::logic_error("Editor ImGui renderer is already bound to another device");
   renderer.device = &device;
+  renderer.DiscardStaged();
   const auto completed = device.CompletedSubmissionValue();
-  std::erase_if(renderer.retired_textures, [&](const auto &retired) {
-    if (retired.completion > completed)
-      return false;
-    device.DestroyTexture(retired.texture);
-    return true;
-  });
+  auto collect_fonts = [&] {
+    for (auto it = renderer.retired_textures.begin(); it != renderer.retired_textures.end();) {
+      if (it->completion > completed) {
+        ++it;
+        continue;
+      }
+      device.RetireTexture(it->texture);
+      it = renderer.retired_textures.erase(it);
+    }
+  };
+  collect_fonts();
+  const auto memory = device.GpuMemoryUsage();
+  if (memory.pending_texture.IsValid()) {
+    if (memory.pending_texture == target || (memory.pending_texture == renderer.font_texture &&
+                                             renderer.font_generation == state_->font_generation))
+      return 0;
+    for (const auto *list : draw->CmdLists)
+      for (const auto &command : list->CmdBuffer) {
+        if (command.UserCallback || !command.ElemCount)
+          continue;
+        const auto id = static_cast<std::uint64_t>(command.GetTexID());
+        const auto index = static_cast<std::uint32_t>(id);
+        if (index && index < renderer.textures.size()) {
+          const auto &slot = renderer.textures[index];
+          if (slot.live && slot.generation == (id >> 32U) && slot.texture == memory.pending_texture)
+            return 0;
+        }
+      }
+  }
+  auto slot_index = renderer.upload_slot;
+  auto available = [&](const auto &slot) {
+    return !memory.pending_buffer.IsValid() ||
+           (slot.vertices != memory.pending_buffer && slot.indices != memory.pending_buffer);
+  };
+  for (std::size_t i = 0; i < renderer.upload_slots.size(); ++i) {
+    const auto index = (renderer.upload_slot + i) % renderer.upload_slots.size();
+    const auto &slot = renderer.upload_slots[index];
+    if (!available(slot))
+      continue;
+    if (!available(renderer.upload_slots[slot_index]))
+      slot_index = index;
+    if (slot.completion <= completed) {
+      slot_index = index;
+      break;
+    }
+  }
+  auto &upload = renderer.upload_slots[slot_index];
+  if (!available(upload))
+    return 0;
+  // Only completed, unselected ring entries may be sacrificed under pressure.
+  auto reclaim = [&] {
+    bool freed = false;
+    for (auto &slot : renderer.upload_slots)
+      if (&slot != &upload && slot.completion <= completed && available(slot) &&
+          (slot.vertices.IsValid() || slot.indices.IsValid())) {
+        renderer.ReleaseSlot(slot);
+        freed = true;
+      }
+    if (freed)
+      device.TrimGpuMemory();
+    return freed;
+  };
   if (!renderer.pipeline.IsValid())
     renderer.pipeline =
         device.CreatePipeline({0x494d4755494c4159ULL, 0x494d475549534844ULL,
                                nexora::rhi::TextureFormat::Rgba8Unorm, "Editor ImGui"});
   if (!renderer.font_texture.IsValid() || renderer.font_generation != state_->font_generation) {
+    if (renderer.font_texture.IsValid())
+      renderer.retired_textures.reserve(renderer.retired_textures.size() + 1);
+    unsigned char *pixels = nullptr;
+    int atlas_width = 0, atlas_height = 0;
+    ImGui::GetIO().Fonts->GetTexDataAsRGBA32(&pixels, &atlas_width, &atlas_height);
+    if (!pixels || atlas_width <= 0 || atlas_height <= 0 ||
+        static_cast<std::uint64_t>(atlas_width) > UINT32_MAX / 4 ||
+        static_cast<std::uint64_t>(atlas_width) * atlas_height > SIZE_MAX / 4)
+      throw std::runtime_error("invalid ImGui font pixels");
+    const nexora::rhi::TextureDescriptor descriptor{
+        static_cast<std::uint32_t>(atlas_width), static_cast<std::uint32_t>(atlas_height),
+        nexora::rhi::TextureFormat::Rgba8Unorm, nexora::rhi::ResourceState::ShaderRead,
+        "Editor ImGui font atlas"};
+    try {
+      renderer.staged_font = device.CreateTexture(descriptor);
+    } catch (const nexora::rhi::GpuBudgetExceeded &) {
+      if (!reclaim())
+        throw;
+      renderer.staged_font = device.CreateTexture(descriptor);
+    }
+    try {
+      device.WriteTextureRgba8(renderer.staged_font,
+                               std::span{reinterpret_cast<const std::byte *>(pixels),
+                                         static_cast<std::size_t>(atlas_width) * atlas_height * 4U},
+                               static_cast<std::uint32_t>(atlas_width) * 4U);
+    } catch (...) {
+      renderer.DiscardStaged();
+      throw;
+    }
     if (renderer.font_texture.IsValid()) {
       std::uint64_t last_use = 0;
       for (const auto &slot : renderer.upload_slots)
         last_use = std::max(last_use, slot.completion);
       renderer.retired_textures.push_back({renderer.font_texture, last_use});
     }
-    unsigned char *pixels = nullptr;
-    int atlas_width = 0, atlas_height = 0;
-    ImGui::GetIO().Fonts->GetTexDataAsRGBA32(&pixels, &atlas_width, &atlas_height);
-    renderer.font_texture = device.CreateTexture(
-        {static_cast<std::uint32_t>(atlas_width), static_cast<std::uint32_t>(atlas_height),
-         nexora::rhi::TextureFormat::Rgba8Unorm, nexora::rhi::ResourceState::ShaderRead,
-         "Editor ImGui font atlas"});
-    device.WriteTextureRgba8(renderer.font_texture,
-                             std::span{reinterpret_cast<const std::byte *>(pixels),
-                                       static_cast<std::size_t>(atlas_width) * atlas_height * 4U},
-                             static_cast<std::uint32_t>(atlas_width) * 4U);
+    renderer.font_texture = std::exchange(renderer.staged_font, {});
     renderer.textures[0].texture = renderer.font_texture;
     renderer.textures[0].live = true;
     ImGui::GetIO().Fonts->SetTexID(static_cast<ImTextureID>(TextureId(0, 1)));
     renderer.font_generation = state_->font_generation;
     ++state_->renderer_metrics.font_rebuilds;
+    collect_fonts();
   }
-  auto &upload = renderer.upload_slots[renderer.upload_slot];
-  renderer.upload_slot = (renderer.upload_slot + 1) % renderer.upload_slots.size();
   if (upload.completion > device.CompletedSubmissionValue()) {
     device.WaitForSubmission(upload.completion);
     ++state_->renderer_metrics.completion_waits;
@@ -9790,12 +9894,31 @@ std::uint32_t EditorImGuiHost::Render(nexora::rhi::Device &device,
   }
   const auto ensure_buffer = [&](nexora::rhi::BufferHandle &buffer, std::uint64_t &capacity,
                                  std::uint64_t required, std::string_view name) {
-    if (capacity >= required)
+    if (capacity >= required && (buffer.IsValid() || !required))
       return;
-    if (buffer.IsValid())
-      device.DestroyBuffer(buffer);
-    capacity = GrownCapacity(required);
-    buffer = device.CreateBuffer({capacity, std::string(name)});
+    auto size = GrownCapacity(required);
+    for (;;) {
+      try {
+        renderer.staged_buffer = device.CreateBuffer({size, std::string(name)});
+        break;
+      } catch (const nexora::rhi::GpuBudgetExceeded &) {
+        if (size != required) {
+          size = required;
+          continue;
+        }
+        if (!reclaim())
+          throw;
+      }
+    }
+    try {
+      if (buffer.IsValid())
+        device.RetireBuffer(buffer);
+    } catch (...) {
+      renderer.DiscardStaged();
+      throw;
+    }
+    buffer = std::exchange(renderer.staged_buffer, {});
+    capacity = size;
     ++state_->renderer_metrics.buffer_reallocations;
   };
   ensure_buffer(upload.vertices, upload.vertex_capacity, total_vertex_bytes,
@@ -9874,6 +9997,7 @@ std::uint32_t EditorImGuiHost::Render(nexora::rhi::Device &device,
                         prepare_for_present ? nexora::rhi::ResourceState::Present
                                             : nexora::rhi::ResourceState::ShaderRead});
   upload.completion = device.Submit(*commands);
+  renderer.upload_slot = (slot_index + 1) % renderer.upload_slots.size();
   ++state_->renderer_metrics.frames;
   state_->renderer_metrics.draw_calls += submitted;
   return submitted;
@@ -9886,16 +10010,18 @@ void EditorImGuiHost::ReleaseRenderer(nexora::rhi::Device &device) {
   if (renderer.device != &device)
     throw std::logic_error("Editor ImGui renderer belongs to another device");
   device.WaitIdle();
-  for (auto &upload : renderer.upload_slots) {
-    if (upload.vertices.IsValid())
-      device.DestroyBuffer(upload.vertices);
-    if (upload.indices.IsValid())
-      device.DestroyBuffer(upload.indices);
+  renderer.DiscardStaged();
+  for (auto &upload : renderer.upload_slots)
+    renderer.ReleaseSlot(upload);
+  while (!renderer.retired_textures.empty()) {
+    device.RetireTexture(renderer.retired_textures.back().texture);
+    renderer.retired_textures.pop_back();
   }
-  for (const auto &retired : renderer.retired_textures)
-    device.DestroyTexture(retired.texture);
-  if (renderer.font_texture.IsValid())
-    device.DestroyTexture(renderer.font_texture);
+  if (renderer.font_texture.IsValid()) {
+    device.RetireTexture(renderer.font_texture);
+    renderer.font_texture = {};
+    renderer.textures[0] = {};
+  }
   if (renderer.pipeline.IsValid())
     device.DestroyPipeline(renderer.pipeline);
   renderer = {};

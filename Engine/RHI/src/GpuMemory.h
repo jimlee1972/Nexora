@@ -2,6 +2,7 @@
 
 #include "Nexora/RHI/Device.h"
 #include <algorithm>
+#include <array>
 #include <list>
 #include <map>
 #include <mutex>
@@ -9,8 +10,15 @@
 
 namespace nexora::rhi::detail {
 struct BudgetSample {
+  // Vulkan exposes up to 16 heaps. Other backends use one aggregate sample.
+  static constexpr std::size_t MaxHeaps = 16;
+  struct Heap {
+    std::uint64_t budget{}, usage{};
+  };
   GpuBudgetSource source{};
   std::uint64_t budget{}, usage{};
+  std::array<Heap, MaxHeaps> heaps{};
+  std::uint32_t heap_count{}, primary_heap{};
 };
 // Occupied ranges are the only metadata. Erasing a range coalesces both adjacent
 // holes without allocating, so reclamation also works under memory pressure.
@@ -18,6 +26,7 @@ class GpuPages final {
   using Size = std::uint64_t;
   struct Page final {
     Size id, bytes, kind;
+    std::size_t heap;
     std::shared_ptr<void> native;
     std::map<Size, Size> occupied;
   };
@@ -27,14 +36,26 @@ class GpuPages final {
   bool retain_{}, automatic_{};
   Size cap_{}, detected_limit_{};
   GpuMemoryStatistics stats_{};
+  struct HeapState {
+    Size reserved{}, limit{UINT64_MAX};
+  };
+  std::array<HeapState, BudgetSample::MaxHeaps> heaps_{};
+  static Size Headroom(Size budget, Size usage, Size managed) {
+    const auto external = usage - (std::min)(usage, managed);
+    const auto usable = budget - budget / 5;
+    return usable - (std::min)(usable, external);
+  }
 
-  Size TrimLocked(Size limit) noexcept {
+  Size TrimLocked(Size limit, std::size_t heap = BudgetSample::MaxHeaps) noexcept {
+    const bool global = heap == BudgetSample::MaxHeaps;
+    const auto &reserved = global ? stats_.reserved_bytes : heaps_[heap].reserved;
     const auto before = stats_.reserved_bytes;
-    for (auto it = pages_.begin(); it != pages_.end() && stats_.reserved_bytes > limit;) {
-      if (!it->occupied.empty()) {
+    for (auto it = pages_.begin(); it != pages_.end() && reserved > limit;) {
+      if (!it->occupied.empty() || (!global && it->heap != heap)) {
         ++it;
         continue;
       }
+      heaps_[it->heap].reserved -= it->bytes;
       stats_.reserved_bytes -= it->bytes;
       it = pages_.erase(it);
     }
@@ -84,8 +105,11 @@ public:
   // account for externally owned resources and never admit another allocation.
   template <class Factory>
   Lease Allocate(Size bytes, Size alignment, Size kind, Factory create,
-                 const Range *before = nullptr) {
-    if (!Enabled() || !bytes || !alignment || (alignment & (alignment - 1)))
+                 const Range *before = nullptr, std::size_t heap = 0) {
+    if (before)
+      heap = before->page->heap;
+    if (heap >= heaps_.size() || !Enabled() || !bytes || !alignment ||
+        (alignment & (alignment - 1)))
       throw std::invalid_argument("invalid GPU allocation");
     auto result = std::make_shared<Range>();
     std::lock_guard lock{mutex_};
@@ -93,7 +117,7 @@ public:
     Size start{}, waste = UINT64_MAX;
     if (kind)
       for (auto &page : pages_) {
-        if (page.kind != kind || (before && page.id > before->page->id))
+        if (page.heap != heap || page.kind != kind || (before && page.id > before->page->id))
           continue;
         Gaps(page, [&](Size begin, Size end) {
           const Size padding = (-begin) & (alignment - 1);
@@ -112,18 +136,23 @@ public:
       }
     if (before && !best)
       return {};
-    if (!before && stats_.reserved_bytes > stats_.budget_bytes)
+    auto &local = heaps_[heap];
+    if (!before && (stats_.reserved_bytes > stats_.budget_bytes || local.reserved > local.limit))
       Refuse();
     const bool fresh = !best;
     if (fresh) {
-      if (bytes > stats_.budget_bytes)
+      if (bytes > stats_.budget_bytes || bytes > local.limit)
+        Refuse();
+      TrimLocked(local.limit - bytes, heap);
+      if (local.reserved > local.limit - bytes)
         Refuse();
       TrimLocked(stats_.budget_bytes - bytes);
-      const Size room = stats_.budget_bytes - stats_.reserved_bytes;
+      const Size room =
+          (std::min)(stats_.budget_bytes - stats_.reserved_bytes, local.limit - local.reserved);
       if (bytes > room)
         Refuse();
       const Size capacity = kind && bytes < page_size_ && page_size_ <= room ? page_size_ : bytes;
-      pages_.push_back({++next_id_, capacity, kind, create(capacity), {}});
+      pages_.push_back({++next_id_, capacity, kind, heap, create(capacity), {}});
       best = &pages_.back();
     }
     try {
@@ -135,6 +164,7 @@ public:
       throw;
     }
     if (fresh) {
+      local.reserved += best->bytes;
       stats_.reserved_bytes += best->bytes;
       stats_.peak_bytes = (std::max)(stats_.peak_bytes, stats_.reserved_bytes);
     }
@@ -148,23 +178,34 @@ public:
     return result;
   }
 
-  Lease Charge(Size bytes) {
+  Lease Charge(Size bytes, std::size_t heap = 0) {
     if (!Enabled())
       return {};
-    return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; });
+    return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap);
   }
   bool Automatic() const noexcept { return automatic_; }
   void Refresh(BudgetSample sample) {
     std::lock_guard lock{mutex_};
     if (!automatic_)
       throw std::logic_error("automatic budget disabled");
+    if (sample.heap_count > heaps_.size() ||
+        (sample.heap_count && sample.primary_heap >= sample.heap_count))
+      throw std::invalid_argument("invalid GPU heap sample");
     stats_.reported_budget_bytes = sample.budget;
     stats_.reported_usage_bytes = sample.usage;
     stats_.budget_source = sample.source;
-    // Keep 20% headroom. Do not subtract our own managed pages twice.
-    const auto external = sample.usage - (std::min)(sample.usage, stats_.reserved_bytes);
-    const auto usable = sample.budget - sample.budget / 5;
-    detected_limit_ = usable - (std::min)(usable, external);
+    // A host-visible allocation on another heap cannot offset local driver usage.
+    const auto credit =
+        sample.heap_count ? heaps_[sample.primary_heap].reserved : stats_.reserved_bytes;
+    detected_limit_ = Headroom(sample.budget, sample.usage, credit);
+    for (std::size_t i = 0; i < heaps_.size(); ++i) {
+      const auto &input = sample.heaps[i];
+      auto &local = heaps_[i];
+      local.limit =
+          i < sample.heap_count ? Headroom(input.budget, input.usage, local.reserved) : UINT64_MAX;
+      if (local.reserved > local.limit)
+        TrimLocked(local.limit, i);
+    }
     stats_.budget_bytes = (std::min)(cap_, detected_limit_);
     TrimLocked(stats_.budget_bytes);
   }
@@ -187,6 +228,11 @@ public:
     auto out = stats_;
     out.page_count = pages_.size();
     out.over_budget_bytes = out.reserved_bytes - (std::min)(out.reserved_bytes, out.budget_bytes);
+    for (const auto &heap : heaps_)
+      if (heap.reserved > heap.limit)
+        out.heap_over_budget_bytes += heap.reserved - heap.limit;
+    // Keep aggregate and local pressure separate. An exhausted host heap must
+    // not cause the renderer to discard cached images from a different heap.
     for (auto &page : pages_) {
       Size free{}, largest{};
       Gaps(page, [&](Size a, Size b) {
@@ -310,8 +356,10 @@ private:
     --stats_.allocation_count;
     stats_.live_bytes -= range.bytes;
     if (page.occupied.empty() &&
-        (!page.kind || !retain_ || stats_.reserved_bytes > stats_.budget_bytes)) {
+        (!page.kind || !retain_ || stats_.reserved_bytes > stats_.budget_bytes ||
+         heaps_[page.heap].reserved > heaps_[page.heap].limit)) {
       auto it = std::find_if(pages_.begin(), pages_.end(), [&](auto &p) { return &p == &page; });
+      heaps_[page.heap].reserved -= page.bytes;
       stats_.reserved_bytes -= page.bytes;
       stats_.reclaimed_bytes += page.bytes;
       pages_.erase(it);

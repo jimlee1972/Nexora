@@ -30,6 +30,7 @@ struct GpuMemoryStatistics final {
   BufferHandle pending_buffer{};
   std::uint64_t reported_budget_bytes{}, reported_usage_bytes{}, pending_move_bytes{};
   std::uint64_t budget_bytes{}, reserved_bytes{}, live_bytes{}, peak_bytes{}, over_budget_bytes{};
+  std::uint64_t heap_over_budget_bytes{};
   std::uint64_t empty_bytes{}, fragmented_bytes{}, largest_free_range{}, page_count{},
       allocation_count{};
   std::uint64_t reclaimed_bytes{}, budget_refusals{}, relocations{}, moved_bytes{};

@@ -880,9 +880,13 @@ public:
       TextureRecord record;
       if (pages_.Enabled() && !owner.IsValid()) {
         const auto requirements = device_->GetResourceAllocationInfo(0, 1, &resource_description);
-        if (placed || descriptor.initial_state != ResourceState::Undefined)
+        if (requirements.SizeInBytes == UINT64_MAX)
+          throw std::invalid_argument("unsupported texture size");
+        if (placed)
           record.slice = pages_.Charge(requirements.SizeInBytes);
         else {
+          (void)ToState(descriptor.initial_state);
+          record.initialize = descriptor.initial_state != ResourceState::Undefined;
           record.slice =
               pages_.Allocate(requirements.SizeInBytes, requirements.Alignment, 2, [&](auto size) {
                 auto native = std::make_shared<ComPtr<ID3D12Heap>>();
@@ -1085,7 +1089,8 @@ public:
                     D3D12_RESOURCE_STATE_COMMON, t ? &clear : nullptr, IID_PPV_ARGS(&w.target)),
                 "place relocation");
           // Discard undefined images. A dirty upload buffer still owns the newest contents.
-          if (t ? t->logical_state != ResourceState::Undefined : !b->upload_dirty) {
+          if (t ? !t->initialize && t->logical_state != ResourceState::Undefined
+                : !b->upload_dirty) {
             Check(device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&w.fence)),
                   "relocation fence");
             Check(device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
@@ -1871,6 +1876,7 @@ public:
       for (const auto &entry : validated->texture_snapshots_) {
         auto &texture = textures_.at(entry.first);
         texture.logical_state = entry.second.state; // Non-simultaneous textures do not decay.
+        texture.initialize = false;
         texture.last_use = next_fence_ + 1;
         ++texture.revision;
       }
@@ -2028,6 +2034,7 @@ private:
     ResourceState logical_state{ResourceState::Undefined};
     std::uint64_t revision{};
     UINT rtv_slot{};
+    bool initialize{};
     std::uint64_t last_use{};
   };
   struct PipelineRecord final {
@@ -2143,6 +2150,25 @@ private:
     ComPtr<ID3D12CommandAllocator> allocator;
     ComPtr<ID3D12GraphicsCommandList> list;
   };
+  // Activating an aliased render target requires a full initialization. Record it
+  // lazily so abandoning a list never publishes an unexecuted state transition.
+  static void InitializeTexture(ID3D12GraphicsCommandList &list, const TextureRecord &record) {
+    if (!record.initialize)
+      return;
+    Activate(list, record.resource.Get());
+    D3D12_RESOURCE_BARRIER barrier{};
+    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    barrier.Transition = {record.resource.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                          D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_RENDER_TARGET};
+    list.ResourceBarrier(1, &barrier);
+    constexpr float clear[]{0, 0, 0, 1};
+    list.ClearRenderTargetView(record.rtv, clear, 0, nullptr);
+    if (record.logical_state != ResourceState::RenderTarget) {
+      barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
+      barrier.Transition.StateAfter = ToState(record.logical_state);
+      list.ResourceBarrier(1, &barrier);
+    }
+  }
   static void Activate(ID3D12GraphicsCommandList &list, ID3D12Resource *after) {
     D3D12_RESOURCE_BARRIER alias{};
     alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
@@ -2413,16 +2439,16 @@ D3D12CommandList::TextureSnapshot &D3D12CommandList::SnapshotTexture(TextureHand
   const auto &texture = device_.ValidateTextureLocked(handle);
   const auto key = Key(handle);
   auto entry = texture_snapshots_.find(key);
-  if (entry == texture_snapshots_.end())
+  if (entry == texture_snapshots_.end()) {
     entry =
         texture_snapshots_
             .emplace(key, TextureSnapshot{handle, texture.revision, texture.logical_state,
                                           texture.descriptor.format, texture.descriptor.width,
                                           texture.descriptor.height, texture.resource, texture.rtv,
-                                          texture.heap.Get() != nullptr ||
-                                              (texture.slice && texture.descriptor.initial_state ==
-                                                                    ResourceState::Undefined)})
+                                          texture.heap.Get() != nullptr || bool(texture.slice)})
             .first;
+    D3D12Device::InitializeTexture(*list_.Get(), texture);
+  }
   device_.Require(entry->second.revision == texture.revision,
                   "D3D12 texture changed during command recording");
   return entry->second;
@@ -3028,6 +3054,7 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
               .enabled)
         Check(list.As(&enhanced), "QueryInterface(texture readback enhanced barriers)");
 #endif
+      InitializeTexture(*list.Get(), record);
       // Undefined logical contents still have the COMMON layout assigned at resource creation.
       const auto original = record.logical_state == ResourceState::Undefined
                                 ? ResourceState::Present
@@ -3042,7 +3069,7 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
         barrier.Transition.StateBefore = ToState(before);
         barrier.Transition.StateAfter = ToState(after);
 #if defined(__ID3D12GraphicsCommandList7_INTERFACE_DEFINED__)
-        if (enhanced)
+        if (enhanced && !record.slice)
           detail::EmitEnhancedTextureBarrier(*enhanced.Get(), record.resource.Get(), before, after);
         else
 #endif
@@ -3062,6 +3089,7 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       ID3D12CommandList *native_list = list.Get();
       PrepareNativeQueueLocked(QueueType::Graphics)->ExecuteCommandLists(1, &native_list);
       accepted = true;
+      record.initialize = false;
       ++record.revision;
       fence_value = ++next_fence_;
       SignalNativeLocked(QueueType::Graphics, fence_value);

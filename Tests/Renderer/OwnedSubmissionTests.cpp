@@ -320,6 +320,34 @@ void MemoryModel() {
   detected.SetBudget(0);
   detected.Refresh({GpuBudgetSource::AdapterCapacity, UINT64_MAX, 0});
   Require(!detected.Usage().budget_bytes, "automatic refresh reopened zero ceiling");
+  detail::GpuPages split;
+  o.gpu_memory_budget_bytes = 0;
+  split.Configure(o);
+  detail::BudgetSample sample{GpuBudgetSource::VulkanBudget, 10 * page, 0};
+  sample.heap_count = 2;
+  sample.heaps[0] = {10 * page, 0};
+  sample.heaps[1] = {5 * page, 0};
+  split.Refresh(sample);
+  auto host = split.Allocate(page / 2, 256, 1, create, nullptr, 1);
+  auto local = split.Allocate(page / 2, 256, 1, create, nullptr, 0);
+  Require(split.Usage().page_count == 2, "incompatible heaps shared a page");
+  sample.usage = sample.heaps[0].usage = 4 * page;
+  sample.heaps[1].usage = 5 * page;
+  split.Refresh(sample);
+  auto stats = split.Usage();
+  Require(stats.budget_bytes == 5 * page && stats.heap_over_budget_bytes == page &&
+              !stats.over_budget_bytes,
+          "heap-local pressure hidden by global slack");
+  Reject([&] { split.Allocate(1, 256, 1, create, nullptr, 1); });
+  Reject([&] { split.Charge(1, 1); });
+  auto another = split.Allocate(page / 2, 256, 1, create, nullptr, 0);
+  host.reset();
+  Require(!split.Usage().heap_over_budget_bytes && split.Usage().reserved_bytes == page,
+          "over-limit heap retained an idle page");
+  sample.heaps[1].usage = 0;
+  split.Refresh(sample);
+  auto returned = split.Charge(page, 1);
+  Require(split.Usage().reserved_bytes == 2 * page, "heap did not recover after pressure");
 }
 void QueueModel() {
   MemoryModel();
@@ -546,6 +574,25 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
   Require(before == after, "relocation changed texture pixels");
   device->DestroyTexture(image);
   device->TrimGpuMemory();
+  if (backend == Backend::Direct3D12) {
+    auto defined = desc;
+    defined.initial_state = ResourceState::RenderTarget;
+    const auto first = device->CreateTexture(defined);
+    const auto moved = device->CreateTexture(defined);
+    auto abandoned = device->CreateCommandList(QueueType::Graphics);
+    abandoned->BeginRendering({moved, 16, 16});
+    abandoned->EndRendering();
+    abandoned.reset();
+    device->DestroyTexture(first);
+    Require(device->DefragmentGpuMemory(1) == 1, "defined-state texture stayed pinned");
+    device->ReadTextureForTesting(moved, after);
+    for (std::size_t i = 0; i < after.size(); i += 4)
+      Require(after[i] == std::byte{} && after[i + 1] == std::byte{} &&
+                  after[i + 2] == std::byte{} && after[i + 3] == std::byte{255},
+              "placed target lost first-use initialization");
+    device->DestroyTexture(moved);
+    device->TrimGpuMemory();
+  }
   options.auto_gpu_memory_budget = true;
   auto detected = CreateDeviceWithOptions(backend, options);
   detected->RefreshGpuMemoryBudget();

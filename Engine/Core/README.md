@@ -2,6 +2,13 @@
 
 `NexoraCore` owns process-level runtime services. It depends only on `NexoraFoundation`; higher-level world, rendering, asset, editor, and gameplay modules must depend on Core rather than the reverse.
 
+## Handle lifetime
+
+`HandlePool::Destroy` never allocates and is `noexcept`. Each free slot links to the previous
+free slot. A live slot links to itself. The generation advances on release and exhausted
+generations retire permanently. This lets native resource owners invalidate a handle after
+destroying its resource even during allocation pressure. Rebuild all modules using this template.
+
 ## Public I/O and services (API-M3/M4)
 
 `VirtualFileSystem` accepts `mount/path` and `mount://path` URIs. Canonicalization rejects absolute paths, backslashes, `..`, and symlink escapes; mount-root enumeration is supported while root writes are rejected. Directory, memory, read-only package-adapter, and Runtime bundle backends share reads, metadata, lexically sorted enumeration, and a consistent virtual namespace. `WriteAtomic` creates parents and publishes a complete replacement; package mounts reject writes.

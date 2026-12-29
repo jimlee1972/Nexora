@@ -49,33 +49,58 @@ public:
   std::unique_ptr<nexora::rhi::Device> device = nexora::rhi::CreateValidationDevice();
   std::vector<DrawTrace> draws;
   mutable std::uint32_t calls{};
+  nexora::rhi::GpuMemoryStatistics memory{};
+  nexora::rhi::GpuMemoryStatistics GpuMemoryUsage() const override { return memory; }
+  unsigned live_buffers{}, live_textures{}, refusals{};
+  bool refuse_buffers{}, fail_upload{}, fail_destroy{};
+  nexora::rhi::BufferHandle first_buffer{};
+  nexora::rhi::TextureHandle atlas{};
   std::uint32_t pipeline_binds{}, vertex_binds{}, index_binds{};
   nexora::rhi::Backend GetBackend() const noexcept override { return device->GetBackend(); }
   nexora::rhi::TextureHandle CreateTexture(const nexora::rhi::TextureDescriptor &d) override {
     ++calls;
-    return device->CreateTexture(d);
+    auto h = device->CreateTexture(d);
+    ++live_textures;
+    return h;
   }
   void WriteTextureRgba8(nexora::rhi::TextureHandle t, std::span<const std::byte> p,
                          std::uint32_t pitch) override {
     ++calls;
+    if (fail_upload)
+      throw nexora::rhi::GpuBudgetExceeded{};
     device->WriteTextureRgba8(t, p, pitch);
+    atlas = t;
   }
   void DestroyTexture(nexora::rhi::TextureHandle t) override {
     ++calls;
     device->DestroyTexture(t);
+    --live_textures;
   }
   nexora::rhi::BufferHandle CreateBuffer(const nexora::rhi::BufferDescriptor &d) override {
     ++calls;
-    return device->CreateBuffer(d);
+    if (refuse_buffers) {
+      ++refusals;
+      throw nexora::rhi::GpuBudgetExceeded{};
+    }
+    auto h = device->CreateBuffer(d);
+    if (!first_buffer.IsValid())
+      first_buffer = h;
+    ++live_buffers;
+    return h;
   }
   void WriteBuffer(nexora::rhi::BufferHandle b, std::uint64_t o,
                    std::span<const std::byte> p) override {
     ++calls;
+    assert(b != memory.pending_buffer);
     device->WriteBuffer(b, o, p);
   }
   void DestroyBuffer(nexora::rhi::BufferHandle b) override {
     ++calls;
+    if (fail_destroy && live_buffers == 1)
+      throw nexora::rhi::GpuBudgetExceeded{};
+    assert(b != memory.pending_buffer);
     device->DestroyBuffer(b);
+    --live_buffers;
   }
   nexora::rhi::PipelineHandle CreatePipeline(const nexora::rhi::PipelineDescriptor &d) override {
     ++calls;
@@ -117,7 +142,71 @@ public:
 void CountUnexpectedCallback(const ImDrawList *, const ImDrawCmd *c) {
   ++*static_cast<unsigned *>(c->UserCallbackData);
 }
+void TestUploadRecovery() {
+  using namespace nexora::editor::imgui;
+  using namespace nexora::rhi;
+  EditorImGuiHost host;
+  TracedDevice device;
+  host.SetDisplay(640, 480, 1);
+  auto target = device.CreateTexture(
+      {640, 480, TextureFormat::Rgba8Unorm, ResourceState::Undefined, "recovery"});
+  auto frame = [&](unsigned count) {
+    host.BeginFrame();
+    auto *list = ImGui::GetForegroundDrawList();
+    for (unsigned i = 0; i < count; ++i)
+      list->AddRectFilled({10, 10}, {30, 30}, IM_COL32_WHITE);
+    (void)host.EndFrame();
+  };
+  auto render = [&] {
+    return host.Render(device, target, 640, 480, ResourceState::ShaderRead, false);
+  };
+  auto expect_failure = [](auto fn) {
+    bool refused = false;
+    try {
+      fn();
+    } catch (const GpuBudgetExceeded &) {
+      refused = true;
+    }
+    assert(refused);
+  };
+  frame(1);
+  assert(host.Render(device, target, 640, 480, ResourceState::Undefined, false) > 0);
+  assert(render() > 0 && render() > 0 && device.live_buffers == 6);
+  device.memory.pending_buffer = device.first_buffer;
+  assert(render() > 0);
+  device.memory.pending_buffer = {};
+  frame(512);
+  device.refuse_buffers = true;
+  expect_failure(render);
+  assert(device.refusals > 1 && device.live_buffers == 2);
+  // Retry a smaller packet on the original slot while growth remains impossible.
+  frame(1);
+  assert(render() > 0);
+  device.refuse_buffers = false;
+  frame(512);
+  assert(render() > 0);
+  const auto old_atlas = device.atlas;
+  device.memory.pending_texture = old_atlas;
+  assert(render() == 0);
+  device.memory.pending_texture = {};
+  host.SetDisplay(640, 480, 1.25F);
+  frame(1);
+  device.fail_upload = true;
+  expect_failure(render);
+  expect_failure(render);
+  assert(device.live_textures == 2 && device.atlas == old_atlas);
+  device.fail_upload = false;
+  assert(render() > 0 && device.atlas != old_atlas);
+  assert(render() > 0 && device.live_textures == 2);
+  device.fail_destroy = true;
+  expect_failure([&] { host.ReleaseRenderer(device); });
+  device.fail_destroy = false;
+  host.ReleaseRenderer(device);
+  device.DestroyTexture(target);
+  assert(!device.live_buffers && !device.live_textures && !device.Diagnostics().validation_errors);
+}
 void TestRenderDrawContract() {
+  TestUploadRecovery();
   using namespace nexora::editor::imgui;
   EditorImGuiHost host;
   host.SetDisplay(640, 480, 1);

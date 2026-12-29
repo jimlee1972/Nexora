@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace nexora::core {
@@ -19,46 +20,53 @@ public:
   using HandleType = Handle<Tag>;
 
   [[nodiscard]] HandleType Create() {
-    while (!free_.empty()) {
-      const auto index = free_.back();
-      free_.pop_back();
+    // Moving the vector can leave a scalar head in the emptied source pool.
+    if (slots_.empty())
+      free_head_ = End;
+    if (free_head_ != End) {
+      const auto index = free_head_;
       auto &slot = slots_[index];
-      if (!slot.retired) {
-        slot.alive = true;
-        return {index, slot.generation};
-      }
+      free_head_ = slot.link;
+      slot.link = index;
+      return {index, slot.generation};
     }
-    slots_.push_back({1, true, false});
-    return {static_cast<std::uint32_t>(slots_.size() - 1), 1};
+    if (slots_.size() >= End)
+      throw std::length_error("handle index exhausted");
+    const auto index = static_cast<std::uint32_t>(slots_.size());
+    slots_.push_back({1, index});
+    return {index, 1};
   }
 
-  [[nodiscard]] bool Destroy(HandleType handle) {
+  [[nodiscard]] bool Destroy(HandleType handle) noexcept {
     if (!Contains(handle))
       return false;
     auto &slot = slots_[handle.index];
-    slot.alive = false;
-    if (slot.generation == std::numeric_limits<std::uint32_t>::max()) {
-      slot.retired = true;
+    if (slot.generation == UINT32_MAX) {
+      // Retire permanently before generation wrap. Never link this slot again.
+      slot.link = End;
     } else {
       ++slot.generation;
-      free_.push_back(handle.index);
+      slot.link = free_head_;
+      free_head_ = handle.index;
     }
     return true;
   }
 
   [[nodiscard]] bool Contains(HandleType handle) const noexcept {
-    return handle.IsValid() && handle.index < slots_.size() && slots_[handle.index].alive &&
+    return handle.IsValid() && handle.index < slots_.size() &&
+           slots_[handle.index].link == handle.index &&
            slots_[handle.index].generation == handle.generation;
   }
 
 private:
+  static constexpr std::uint32_t End = UINT32_MAX;
   struct Slot final {
     std::uint32_t generation;
-    bool alive;
-    bool retired;
+    // A live slot points to itself. Free slots form a stack ending at End.
+    std::uint32_t link;
   };
   std::vector<Slot> slots_;
-  std::vector<std::uint32_t> free_;
+  std::uint32_t free_head_{End};
 };
 
 } // namespace nexora::core

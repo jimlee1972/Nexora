@@ -1523,7 +1523,7 @@ Automatic mode samples the selected device at creation and before each new
 
 | Backend | Sample | Fallback |
 | --- | --- | --- |
-| Vulkan | Largest device-local heap with `VK_EXT_memory_budget` | Local heap capacity |
+| Vulkan | Per-heap samples with `VK_EXT_memory_budget` | Per-heap capacity |
 | D3D12 | DXGI local segment budget and process usage | Dedicated video or shared system capacity |
 | Metal | Recommended working set and current allocation size | Explicit budget required if unavailable |
 
@@ -1532,6 +1532,14 @@ The automatic limit reserves 20% headroom and subtracts estimated external usage
 A positive creation limit also caps automatic mode. `SetGpuMemoryBudget` updates that ceiling,
 including zero to freeze admission. Multiple heaps and unified memory can make the estimate
 differ from OS residency. Sampling and maintenance belong on the device coordinator.
+
+Vulkan uses the largest device-local heap for the overall ceiling and independently enforces
+each native heap limit. Only reservations on the sampled heap offset its reported usage.
+Separate host-visible heaps cannot inflate the device-local allowance. Under pressure empty
+pages on the constrained heap are released first. Existing live ranges survive a budget cut.
+`heap_over_budget_bytes` sums individual heap excesses. `over_budget_bytes` measures aggregate
+excess. These values can overlap. Check both before declaring recovery. A local shortage
+alone leaves unrelated heap allocations and texture cache hits available within the global cap.
 
 ### Allocation and recovery
 
@@ -1600,8 +1608,10 @@ Ordinary textures use device-local Vulkan image pages, D3D12 render-target heaps
 placement heaps. Vulkan restores the image layout after copying and D3D12 restores the resource
 state and refreshes the RTV. Metal blits on a private maintenance queue. Undefined contents
 can be discarded. Dirty D3D12 uploads retain their authoritative staging data. Shared alias
-groups remain fixed. D3D12 textures created with a defined initial state and Metal textures on
-systems before placement heap support use dedicated allocations. All remain budgeted.
+groups remain fixed. D3D12 placed color targets with a defined initial state activate and
+clear on their first recorded use. Only an accepted submission or readback commits that
+initialization. Moving an untouched target preserves its pending initialization. Metal systems
+before placement heap support retain dedicated texture allocations. All remain budgeted.
 
 Native acceptance is pending. Run the queue and graph pool models plus the native queue probes
 on each platform. Verify budget changes, pending handle protection, unrelated work, copied

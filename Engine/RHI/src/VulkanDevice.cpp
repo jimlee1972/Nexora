@@ -467,6 +467,7 @@ private:
   VkInstance instance_{VK_NULL_HANDLE};
   VkPhysicalDevice physical_device_{VK_NULL_HANDLE};
   PFN_vkGetPhysicalDeviceMemoryProperties2 budget_query_{};
+  std::array<std::uint32_t, VK_MAX_MEMORY_TYPES> allocation_heaps_{};
   void InitializeBudgetQuery();
   GraphicsDeviceCapabilities capabilities_;
   bool gpu_timing_requested_{};
@@ -1393,23 +1394,25 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
         record.slice = root.slice;
         record.heap = root.heap;
       } else {
-        record.slice = pages_.Charge(requirements.size);
+        record.slice = pages_.Charge(requirements.size, allocation_heaps_[record.memory_type]);
         record.heap = std::make_shared<TextureRecord::Heap>();
         record.heap->owner = this;
         record.heap->allocation = AcquireMemory(allocate_info, true);
       }
       record.memory = record.heap->allocation;
     } else if (pages_.Enabled()) {
-      record.slice =
-          pages_.Allocate(requirements.size, requirements.alignment,
-                          1ULL + VK_MAX_MEMORY_TYPES + record.memory_type, [&](auto bytes) {
-                            auto page = std::make_shared<TextureRecord::Heap>();
-                            page->owner = this;
-                            auto info = allocate_info;
-                            info.allocationSize = bytes;
-                            page->allocation = AcquireMemory(info, true);
-                            return page;
-                          });
+      record.slice = pages_.Allocate(
+          requirements.size, requirements.alignment,
+          1ULL + VK_MAX_MEMORY_TYPES + record.memory_type,
+          [&](auto bytes) {
+            auto page = std::make_shared<TextureRecord::Heap>();
+            page->owner = this;
+            auto info = allocate_info;
+            info.allocationSize = bytes;
+            page->allocation = AcquireMemory(info, true);
+            return page;
+          },
+          nullptr, allocation_heaps_[record.memory_type]);
       record.memory = record.slice->Storage<TextureRecord::Heap>().allocation;
     } else
       record.memory = AcquireMemory(allocate_info, true);
@@ -1509,7 +1512,8 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
     record.memory_type = allocation.memoryTypeIndex;
     if (pages_.Enabled()) {
       record.slice = pages_.Allocate(
-          requirements.size, requirements.alignment, 1ULL + record.memory_type, [&](auto bytes) {
+          requirements.size, requirements.alignment, 1ULL + record.memory_type,
+          [&](auto bytes) {
             auto page = std::make_shared<VulkanBufferPage>();
             page->device = device_;
             page->release = functions_.FreeMemory;
@@ -1520,7 +1524,8 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
             Check(functions_.MapMemory(device_, page->memory, 0, VK_WHOLE_SIZE, 0, &page->mapped),
                   "vkMapMemory(page)");
             return page;
-          });
+          },
+          nullptr, allocation_heaps_[record.memory_type]);
       record.memory = record.slice->Storage<VulkanBufferPage>().memory;
     } else
       record.memory = AcquireMemory(allocation, false);
@@ -1548,6 +1553,11 @@ BufferHandle VulkanDevice::CreateBuffer(const BufferDescriptor &descriptor) {
 }
 
 void VulkanDevice::InitializeBudgetQuery() {
+  static_assert(VK_MAX_MEMORY_HEAPS <= detail::BudgetSample::MaxHeaps);
+  VkPhysicalDeviceMemoryProperties props{};
+  functions_.GetPhysicalDeviceMemoryProperties(physical_device_, &props);
+  for (std::uint32_t i = 0; i < props.memoryTypeCount; ++i)
+    allocation_heaps_[i] = props.memoryTypes[i].heapIndex;
   std::uint32_t count{};
   auto enumerate = functions_.EnumerateDeviceExtensionProperties;
   Check(enumerate(physical_device_, nullptr, &count, nullptr), "memory extensions");
@@ -1578,9 +1588,17 @@ detail::BudgetSample VulkanDevice::SampleBudget() {
       best = i;
   if (best == VK_MAX_MEMORY_HEAPS)
     throw std::runtime_error("Vulkan local heap unavailable");
-  if (info.pNext)
-    return {GpuBudgetSource::VulkanBudget, budget.heapBudget[best], budget.heapUsage[best]};
-  return {GpuBudgetSource::AdapterCapacity, props.memoryHeaps[best].size, 0};
+  detail::BudgetSample sample;
+  sample.source = info.pNext ? GpuBudgetSource::VulkanBudget : GpuBudgetSource::AdapterCapacity;
+  sample.primary_heap = best;
+  sample.heap_count = props.memoryHeapCount;
+  for (std::uint32_t i = 0; i < sample.heap_count; ++i) {
+    sample.heaps[i].budget = info.pNext ? budget.heapBudget[i] : props.memoryHeaps[i].size;
+    sample.heaps[i].usage = info.pNext ? budget.heapUsage[i] : 0;
+  }
+  sample.budget = sample.heaps[best].budget;
+  sample.usage = sample.heaps[best].usage;
+  return sample;
 }
 
 void VulkanDevice::FreeRelocation() {

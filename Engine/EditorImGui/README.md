@@ -1013,6 +1013,14 @@ privacy, not an extension signature verifier or a telemetry transport implementa
   Both paths preflight every list, including lists containing only callbacks, and reject the
   complete packet before resource/metric/encoder changes or callback invocation. Public-RHI
   Render returns zero; native Render returns InvalidDescriptor. Callback payloads are never run.
+- The public RHI upload ring skips buffers undergoing relocation and prefers completed slots.
+  Render returns zero if the target or a required texture is moving. Poll GPU maintenance
+  before retrying. Buffer growth first allocates a replacement. Under budget pressure it
+  retries at the exact size, then releases completed spare slots before a final attempt.
+  A failed allocation preserves the selected buffer and its capacity. The ring advances
+  only after submission. A new font atlas replaces the old one only after successful upload.
+  Retirement follows the last submission using the previous atlas. Failed cleanup retains
+  unreleased handles for retry. The native RenderSurface owns separate upload storage.
 - Public-RHI user texture registrations borrow the caller's texture/device. Unregister prevents
   future bindings; wait for the last GPU use before destroying that texture. Release the renderer
   before destroying its device. IDs are scoped to

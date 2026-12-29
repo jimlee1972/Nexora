@@ -20,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 #if defined(__linux__)
 #include <pthread.h>
@@ -215,6 +216,22 @@ int RunTests() {
   const auto new_handle = pool.Create();
   Require(new_handle.index == old_handle.index && new_handle.generation != old_handle.generation,
           "reused handle must advance generation");
+
+  static_assert(noexcept(pool.Destroy(new_handle)));
+  const auto second_handle = pool.Create();
+  const auto third_handle = pool.Create();
+  Require(pool.Destroy(second_handle) && pool.Destroy(new_handle) && !pool.Destroy(second_handle) &&
+              !pool.Contains({second_handle.index, second_handle.generation + 1}),
+          "invalid free-list membership");
+  auto copied = pool;
+  auto moved = std::move(copied);
+  const auto reused = moved.Create();
+  Require(reused.index == new_handle.index && moved.Create().index == second_handle.index &&
+              moved.Contains(third_handle) && !pool.Contains(reused),
+          "free-list copy or reuse order");
+  const auto fresh = copied.Create();
+  Require(copied.Contains(fresh) && copied.Create().index != fresh.index,
+          "moved-from pool reused a live index");
 
   TrackingAllocator allocator;
   constexpr MemoryTag kTag = 7;
