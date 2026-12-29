@@ -204,7 +204,7 @@ void DestroyTwoDBloomTarget(TwoDBloomTarget &t) {
   if (t.image)
     vkDestroyImage(device_, t.image, nullptr);
   if (t.memory)
-    vkFreeMemory(device_, t.memory, nullptr);
+    FreeMemory(device_, t.memory, nullptr);
   diagnostics_.twoDBloomTargetBytes -= t.bytes;
   t = {};
 }
@@ -234,7 +234,7 @@ bool EnsureTwoDBloomTarget(TwoDBloomTarget &t, uint32_t width, uint32_t height) 
     return false;
   const VkMemoryAllocateInfo allocation{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                         requirements.size, type};
-  if (vkAllocateMemory(device_, &allocation, nullptr, &t.memory) != VK_SUCCESS)
+  if (AllocateMemory(device_, &allocation, nullptr, &t.memory) != VK_SUCCESS)
     return false;
   t.bytes = requirements.size;
   diagnostics_.twoDBloomTargetBytes += t.bytes;
@@ -364,7 +364,7 @@ void DestroyTwoDLinearFrame(TwoDLinearFrame &f) {
   if (f.shadowBuffer)
     vkDestroyBuffer(device_, f.shadowBuffer, nullptr);
   if (f.shadowMemory)
-    vkFreeMemory(device_, f.shadowMemory, nullptr);
+    FreeMemory(device_, f.shadowMemory, nullptr);
   diagnostics_.twoDShadowBufferBytes -= f.shadowBytes;
   if (f.compositeFramebuffer)
     vkDestroyFramebuffer(device_, f.compositeFramebuffer, nullptr);
@@ -380,12 +380,12 @@ void DestroyTwoDLinearFrame(TwoDLinearFrame &f) {
     if (f.images[i])
       vkDestroyImage(device_, f.images[i], nullptr);
     if (f.memory[i])
-      vkFreeMemory(device_, f.memory[i], nullptr);
+      FreeMemory(device_, f.memory[i], nullptr);
   }
   if (f.uiUpload)
     vkDestroyBuffer(device_, f.uiUpload, nullptr);
   if (f.uiMemory)
-    vkFreeMemory(device_, f.uiMemory, nullptr);
+    FreeMemory(device_, f.uiMemory, nullptr);
   diagnostics_.twoDLinearTargetBytes -= f.allocationBytes;
   f = {};
   UpdateTwoDResourceStats();
@@ -540,7 +540,7 @@ bool CreateTwoDLinearTargets(TwoDLinearFrame &f) {
     if (type == std::numeric_limits<std::uint32_t>::max())
       return false;
     VkMemoryAllocateInfo alloc{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, req.size, type};
-    if (vkAllocateMemory(device_, &alloc, nullptr, &f.memory[i]) != VK_SUCCESS)
+    if (AllocateMemory(device_, &alloc, nullptr, &f.memory[i]) != VK_SUCCESS)
       return false;
     f.allocationBytes += req.size;
     diagnostics_.twoDLinearTargetBytes += req.size;
@@ -605,7 +605,7 @@ bool CreateTwoDLinearTargets(TwoDLinearFrame &f) {
     return false;
   const VkMemoryAllocateInfo shadowAllocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                             shadowRequirements.size, shadowType};
-  if (vkAllocateMemory(device_, &shadowAllocate, nullptr, &f.shadowMemory) != VK_SUCCESS)
+  if (AllocateMemory(device_, &shadowAllocate, nullptr, &f.shadowMemory) != VK_SUCCESS)
     return false;
   f.shadowBytes = shadowRequirements.size;
   diagnostics_.twoDShadowBufferBytes += f.shadowBytes;
@@ -641,7 +641,7 @@ bool SupportsTwoDShadows() const noexcept override {
 }
 bool SupportsTwoDBloom() const noexcept override { return SupportsTwoDLinear(); }
 
-SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
+SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
   if (!OnThread())
     return SurfaceStatus::WrongThread;
   if (!SupportsTwoDLinear() ||

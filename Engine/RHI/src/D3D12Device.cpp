@@ -542,6 +542,7 @@ public:
     memory_adapter_ = selected;
     if (pages_.Automatic())
       RefreshGpuMemoryBudget();
+    driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
     capabilities_ = QueryCapabilities(*device_.Get(), *selected.Get());
 #if NEXORA_ENABLE_D3D12_PREVIEW
     capabilities_.d3d12_preview_runtime_enabled = options.enable_d3d12_preview_runtime;
@@ -1346,6 +1347,7 @@ public:
       }
     }
     PipelineRecord record;
+    record.reserve = pages_.ReservePipeline();
     record.type = descriptor.type;
     record.format = descriptor.color_format;
     record.topology = descriptor.topology;
@@ -2062,6 +2064,7 @@ private:
     std::uint64_t last_use{};
   };
   struct PipelineRecord final {
+    detail::GpuPages::Lease reserve;
     ComPtr<ID3D12PipelineState> pipeline;
     PipelineType type{PipelineType::Graphics};
     TextureFormat format{TextureFormat::Rgba8Unorm};

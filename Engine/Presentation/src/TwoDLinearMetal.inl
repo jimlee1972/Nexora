@@ -242,7 +242,7 @@ bool EnsureTwoDBloomTarget(TwoDBloomTarget &target, uint32_t width, uint32_t hei
                                                              mipmapped:NO];
   desc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
   desc.storageMode = MTLStorageModePrivate;
-  target.image = [device_ newTextureWithDescriptor:desc];
+  target.image = NewTexture(desc);
   if (!target.image)
     return false;
   target.width = width;
@@ -321,15 +321,14 @@ bool CreateTwoDLinearTargets(TwoDLinearFrame &f) {
   desc.storageMode = MTLStorageModePrivate;
   desc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
   for (auto &texture : f.colors) {
-    texture = [device_ newTextureWithDescriptor:desc];
+    texture = NewTexture(desc);
     if (!texture)
       return false;
     const auto bytes = static_cast<std::uint64_t>(texture.allocatedSize);
     f.allocationBytes += bytes;
     diagnostics_.twoDLinearTargetBytes += bytes;
   }
-  f.shadowBuffer =
-      [device_ newBufferWithLength:8 * 1024 * sizeof(float) options:MTLResourceStorageModePrivate];
+  f.shadowBuffer = NewBuffer(8 * 1024 * sizeof(float), MTLResourceStorageModePrivate);
   if (!f.shadowBuffer)
     return false;
   f.shadowBytes = static_cast<std::uint64_t>(f.shadowBuffer.allocatedSize);
@@ -346,7 +345,7 @@ bool SupportsTwoDLinear() const noexcept override {
 bool SupportsTwoDShadows() const noexcept override { return SupportsTwoDLinear(); }
 bool SupportsTwoDBloom() const noexcept override { return SupportsTwoDLinear(); }
 
-SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
+SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
   @autoreleasepool {
     if (thread_ != std::this_thread::get_id())
       return SurfaceStatus::WrongThread;
@@ -430,12 +429,14 @@ SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
         sizeof(TwoDShadowEdge);
     const auto required = edgeOffset + edgeBytes;
     if (f.capacity < required) {
-      f.capacity = 4096;
-      while (f.capacity < required)
-        f.capacity *= 2;
-      f.upload = [device_ newBufferWithLength:f.capacity options:MTLResourceStorageModeShared];
-      if (!f.upload)
+      std::size_t capacity = 4096;
+      while (capacity < required)
+        capacity *= 2;
+      auto replacement = NewBuffer(capacity, MTLResourceStorageModeShared);
+      if (!replacement)
         return SurfaceStatus::DeviceLost;
+      f.upload = replacement;
+      f.capacity = capacity;
       ++diagnostics_.nativeUiBufferReallocations;
     }
     auto *bytes = static_cast<std::byte *>(f.upload.contents);

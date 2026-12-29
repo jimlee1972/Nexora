@@ -12,6 +12,7 @@
 #include "SceneTextureMipmaps.h"
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
+#include "SurfaceMemory.h"
 #include "TwoDEffectsProfiling.h"
 
 #include "ScenePbrVulkanShaders.h"
@@ -52,6 +53,7 @@
 namespace Nexora::Presentation {
 namespace {
 struct VulkanMeshAllocation final {
+  detail::SurfaceMemory::Lease lease;
   VkDevice device{};
   VkBuffer buffer{};
   VkDeviceMemory memory{};
@@ -62,6 +64,7 @@ struct VulkanMeshAllocation final {
   VulkanMeshAllocation &operator=(VulkanMeshAllocation &&other) noexcept {
     if (this != &other) {
       Reset();
+      lease = std::move(other.lease);
       device = other.device;
       buffer = std::exchange(other.buffer, VK_NULL_HANDLE);
       memory = std::exchange(other.memory, VK_NULL_HANDLE);
@@ -77,6 +80,7 @@ struct VulkanMeshAllocation final {
       vkFreeMemory(device, memory, nullptr);
     buffer = VK_NULL_HANDLE;
     memory = VK_NULL_HANDLE;
+    lease.reset();
   }
 };
 bool Initialized(VkResult result, const char *operation) {
@@ -86,7 +90,60 @@ bool Initialized(VkResult result, const char *operation) {
                static_cast<int>(result));
   return false;
 }
-class VulkanSurface final : public ISurface {
+class VulkanSurface final : public detail::BudgetedSurface {
+  std::unordered_map<VkDeviceMemory, detail::SurfaceMemory::Lease> charges_;
+  bool budgetExtension_{};
+  std::array<bool, VK_MAX_MEMORY_TYPES> sampledTypes_{};
+  VkResult AllocateMemory(VkDevice device, const VkMemoryAllocateInfo *info,
+                          const VkAllocationCallbacks *callbacks, VkDeviceMemory *memory) {
+    *memory = VK_NULL_HANDLE;
+    if (info->memoryTypeIndex >= sampledTypes_.size())
+      return VK_ERROR_FEATURE_NOT_PRESENT;
+    detail::SurfaceMemory::Lease charge;
+    if (!gpuMemory_.Reserve(info->allocationSize, charge, sampledTypes_[info->memoryTypeIndex]))
+      return VK_ERROR_OUT_OF_DEVICE_MEMORY;
+    auto result = vkAllocateMemory(device, info, callbacks, memory);
+    if (result == VK_SUCCESS && charge) {
+      try {
+        charges_.emplace(*memory, std::move(charge));
+      } catch (...) {
+        vkFreeMemory(device, *memory, callbacks);
+        *memory = VK_NULL_HANDLE;
+        return VK_ERROR_OUT_OF_HOST_MEMORY;
+      }
+    }
+    return result;
+  }
+  void FreeMemory(VkDevice device, VkDeviceMemory memory, const VkAllocationCallbacks *callbacks) {
+    vkFreeMemory(device, memory, callbacks);
+    charges_.erase(memory);
+  }
+  void RefreshBudget() {
+    if (!gpuMemory_.Automatic())
+      return;
+    VkPhysicalDeviceMemoryBudgetPropertiesEXT sample{};
+    sample.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
+    VkPhysicalDeviceMemoryProperties2 properties{};
+    properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
+    if (budgetExtension_) {
+      properties.pNext = &sample;
+      vkGetPhysicalDeviceMemoryProperties2(physical_, &properties);
+    } else
+      vkGetPhysicalDeviceMemoryProperties(physical_, &properties.memoryProperties);
+    VkDeviceSize capacity{}, budget{}, usage{};
+    for (std::uint32_t i = 0; i < properties.memoryProperties.memoryHeapCount; ++i) {
+      const auto &heap = properties.memoryProperties.memoryHeaps[i];
+      if ((heap.flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) && heap.size > capacity) {
+        capacity = heap.size;
+        for (std::uint32_t type = 0; type < properties.memoryProperties.memoryTypeCount; ++type)
+          sampledTypes_[type] = properties.memoryProperties.memoryTypes[type].heapIndex == i;
+        budget = sample.heapBudget[i];
+        usage = sample.heapUsage[i];
+      }
+    }
+    gpuMemory_.Refresh(budgetExtension_ ? budget : capacity, usage, budgetExtension_);
+  }
+
 #include "TwoDLinearVulkan.inl"
 public:
   bool SupportsSceneGeometryResidency() const noexcept override { return !srgbUiOutput_; }
@@ -190,12 +247,27 @@ public:
     queueCreate.queueFamilyIndex = queueFamily_;
     queueCreate.queueCount = 1;
     queueCreate.pQueuePriorities = &priority;
-    const char *deviceExtensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    if (!gpuMemory_.Configure(descriptor.gpuMemory))
+      return;
+    if (gpuMemory_.Automatic() && deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
+      std::uint32_t count{};
+      if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, nullptr) == VK_SUCCESS) {
+        std::vector<VkExtensionProperties> available(count);
+        if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, available.data()) ==
+            VK_SUCCESS)
+          for (const auto &extension : available)
+            if (std::strcmp(extension.extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) == 0)
+              budgetExtension_ = true;
+      }
+    }
+    RefreshBudget();
+    const char *deviceExtensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME,
+                                      VK_EXT_MEMORY_BUDGET_EXTENSION_NAME};
     VkDeviceCreateInfo deviceCreate{};
     deviceCreate.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     deviceCreate.queueCreateInfoCount = 1;
     deviceCreate.pQueueCreateInfos = &queueCreate;
-    deviceCreate.enabledExtensionCount = 1;
+    deviceCreate.enabledExtensionCount = budgetExtension_ ? 2 : 1;
     deviceCreate.ppEnabledExtensionNames = deviceExtensions;
     if (!Initialized(vkCreateDevice(physical_, &deviceCreate, nullptr, &device_), "vkCreateDevice"))
       return;
@@ -223,23 +295,35 @@ public:
     if (destroyed_)
       return SurfaceStatus::SurfaceLost;
     if (!valid_)
-      return SurfaceStatus::Unsupported;
+      return gpuMemory_.Usage().refusals ? SurfaceStatus::BudgetExceeded
+                                         : SurfaceStatus::Unsupported;
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
+    RefreshBudget();
     if (dirty_.exchange(false)) {
       width_ = pendingWidth_.load();
       height_ = pendingHeight_.load();
       if (!width_ || !height_)
         return SurfaceStatus::ZeroExtent;
+      if (!gpuMemory_.Images(width_, height_, requestedFrames_)) {
+        dirty_.store(true);
+        return SurfaceStatus::BudgetExceeded;
+      }
       vkDeviceWaitIdle(device_);
       DestroySwapchain(true);
-      if (!Recreate())
-        return SurfaceStatus::OutOfDate;
+      const auto refusals = gpuMemory_.Usage().refusals;
+      if (!Recreate()) {
+        dirty_.store(true);
+        return gpuMemory_.Usage().refusals != refusals ? SurfaceStatus::BudgetExceeded
+                                                       : SurfaceStatus::OutOfDate;
+      }
       ++diagnostics_.resizeGenerations;
       ++diagnostics_.surfaceRecoveries;
     }
     if (!width_ || !height_)
       return SurfaceStatus::ZeroExtent;
+    if (!gpuMemory_.AdmitFrame())
+      return SurfaceStatus::BudgetExceeded;
     frame_ = (frame_ + 1) % frames_.size();
     auto &frame = frames_[frame_];
     if (vkWaitForFences(device_, 1, &frame.fence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
@@ -308,8 +392,8 @@ public:
       dirty_.store(true);
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus CompositeRgba8(std::span<const std::byte> pixels, std::uint32_t width,
-                               std::uint32_t height) override {
+  SurfaceStatus RecordPixels(std::span<const std::byte> pixels, std::uint32_t width,
+                             std::uint32_t height) override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!acquired_ || sceneRendered_ || transferTarget_ || frames_[frame_].uiFramebuffer ||
@@ -333,7 +417,7 @@ public:
     if (frame.upload)
       vkDestroyBuffer(device_, frame.upload, nullptr);
     if (frame.uploadMemory)
-      vkFreeMemory(device_, frame.uploadMemory, nullptr);
+      FreeMemory(device_, frame.uploadMemory, nullptr);
     frame.upload = VK_NULL_HANDLE;
     frame.uploadMemory = VK_NULL_HANDLE;
     VkBufferCreateInfo bufferCreate{};
@@ -363,7 +447,7 @@ public:
     allocate.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
     allocate.allocationSize = requirements.size;
     allocate.memoryTypeIndex = memoryType;
-    if (vkAllocateMemory(device_, &allocate, nullptr, &frame.uploadMemory) != VK_SUCCESS ||
+    if (AllocateMemory(device_, &allocate, nullptr, &frame.uploadMemory) != VK_SUCCESS ||
         vkBindBufferMemory(device_, frame.upload, frame.uploadMemory, 0) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     std::vector<std::byte> converted;
@@ -386,7 +470,7 @@ public:
                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus DrawScene(const SceneDrawData &data) override {
+  SurfaceStatus RecordScene(const SceneDrawData &data) override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (srgbUiOutput_)
@@ -766,7 +850,7 @@ public:
         return SurfaceStatus::Unsupported;
       VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                     requirements.size, depthMemory};
-      if (vkAllocateMemory(device_, &allocate, nullptr, &Scene(frame).sceneDepthMemory) !=
+      if (AllocateMemory(device_, &allocate, nullptr, &Scene(frame).sceneDepthMemory) !=
               VK_SUCCESS ||
           vkBindImageMemory(device_, Scene(frame).sceneDepth, Scene(frame).sceneDepthMemory, 0) !=
               VK_SUCCESS)
@@ -791,7 +875,7 @@ public:
             FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         if (allocate.memoryTypeIndex == UINT32_MAX)
           return SurfaceStatus::Unsupported;
-        if (vkAllocateMemory(device_, &allocate, nullptr, &Scene(frame).sceneColorMemory) !=
+        if (AllocateMemory(device_, &allocate, nullptr, &Scene(frame).sceneColorMemory) !=
                 VK_SUCCESS ||
             vkBindImageMemory(device_, Scene(frame).sceneColor, Scene(frame).sceneColorMemory, 0) !=
                 VK_SUCCESS)
@@ -992,7 +1076,7 @@ public:
     diagnostics_.sceneInstances += instances.size();
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus CompositeScene() override {
+  SurfaceStatus RecordComposite() override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!acquired_ || !sceneRendered_ || !sceneOffscreen_ || sceneComposited_ || transferTarget_ ||
@@ -1040,7 +1124,7 @@ public:
       return {};
     return sceneUi_.Reference();
   }
-  SurfaceStatus RenderUi(const UiDrawData &drawData) override {
+  SurfaceStatus RecordUi(const UiDrawData &drawData) override {
 #if !defined(NEXORA_HAS_NATIVE_UI_SHADERS)
     (void)drawData;
     return SurfaceStatus::Unsupported;
@@ -1271,6 +1355,8 @@ public:
   }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    result.gpuMemory = gpuMemory_.Usage();
+    result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     result.twoDTextureCount = uiTextures_.size();
     return result;
   }
@@ -1301,7 +1387,7 @@ public:
           vkDestroyImageView(device_, texture.srgbView, nullptr);
         vkDestroyImageView(device_, texture.view, nullptr);
         vkDestroyImage(device_, texture.image, nullptr);
-        vkFreeMemory(device_, texture.memory, nullptr);
+        FreeMemory(device_, texture.memory, nullptr);
         textures->erase(found);
       }
     return SurfaceStatus::Ready;
@@ -1328,7 +1414,7 @@ public:
       vkFreeDescriptorSets(device_, uiDescriptorPool_, 1, &t.descriptor);
       vkDestroyImageView(device_, t.view, nullptr);
       vkDestroyImage(device_, t.image, nullptr);
-      vkFreeMemory(device_, t.memory, nullptr);
+      FreeMemory(device_, t.memory, nullptr);
       uiTextures_.erase(it);
     }
     return SurfaceStatus::Ready;
@@ -1356,6 +1442,7 @@ public:
     if (display_)
       XCloseDisplay(display_);
 #endif
+    gpuMemory_.Close();
     destroyed_ = true;
     return SurfaceStatus::Ready;
   }
@@ -1490,9 +1577,9 @@ private:
     if (Scene(frame).shadowDepth)
       vkDestroyImage(device_, Scene(frame).shadowDepth, nullptr);
     if (Scene(frame).shadowColorMemory)
-      vkFreeMemory(device_, Scene(frame).shadowColorMemory, nullptr);
+      FreeMemory(device_, Scene(frame).shadowColorMemory, nullptr);
     if (Scene(frame).shadowDepthMemory)
-      vkFreeMemory(device_, Scene(frame).shadowDepthMemory, nullptr);
+      FreeMemory(device_, Scene(frame).shadowDepthMemory, nullptr);
     Scene(frame).shadowFramebuffer = VK_NULL_HANDLE;
     Scene(frame).shadowColorView = Scene(frame).shadowDepthView = VK_NULL_HANDLE;
     Scene(frame).shadowColor = Scene(frame).shadowDepth = VK_NULL_HANDLE;
@@ -1504,7 +1591,7 @@ private:
     if (Scene(frame).sceneColor)
       vkDestroyImage(device_, Scene(frame).sceneColor, nullptr);
     if (Scene(frame).sceneColorMemory)
-      vkFreeMemory(device_, Scene(frame).sceneColorMemory, nullptr);
+      FreeMemory(device_, Scene(frame).sceneColorMemory, nullptr);
     Scene(frame).sceneColorView = VK_NULL_HANDLE;
     Scene(frame).sceneColor = VK_NULL_HANDLE;
     Scene(frame).sceneColorMemory = VK_NULL_HANDLE;
@@ -1515,7 +1602,7 @@ private:
     if (Scene(frame).reflectionColor)
       vkDestroyImage(device_, Scene(frame).reflectionColor, nullptr);
     if (Scene(frame).reflectionMemory)
-      vkFreeMemory(device_, Scene(frame).reflectionMemory, nullptr);
+      FreeMemory(device_, Scene(frame).reflectionMemory, nullptr);
     Scene(frame).reflectionFramebuffer = VK_NULL_HANDLE;
     Scene(frame).reflectionView = VK_NULL_HANDLE;
     Scene(frame).reflectionColor = VK_NULL_HANDLE;
@@ -1525,7 +1612,7 @@ private:
     if (Scene(frame).refractionColor)
       vkDestroyImage(device_, Scene(frame).refractionColor, nullptr);
     if (Scene(frame).refractionMemory)
-      vkFreeMemory(device_, Scene(frame).refractionMemory, nullptr);
+      FreeMemory(device_, Scene(frame).refractionMemory, nullptr);
     Scene(frame).refractionView = VK_NULL_HANDLE;
     Scene(frame).refractionColor = VK_NULL_HANDLE;
     Scene(frame).refractionMemory = VK_NULL_HANDLE;
@@ -1534,7 +1621,7 @@ private:
     if (Scene(frame).sceneDepth)
       vkDestroyImage(device_, Scene(frame).sceneDepth, nullptr);
     if (Scene(frame).sceneDepthMemory)
-      vkFreeMemory(device_, Scene(frame).sceneDepthMemory, nullptr);
+      FreeMemory(device_, Scene(frame).sceneDepthMemory, nullptr);
     Scene(frame).sceneFramebuffer = VK_NULL_HANDLE;
     Scene(frame).sceneDepthView = VK_NULL_HANDLE;
     Scene(frame).sceneDepth = VK_NULL_HANDLE;
@@ -1544,7 +1631,7 @@ private:
     if (Scene(frame).sceneUpload)
       vkDestroyBuffer(device_, Scene(frame).sceneUpload, nullptr);
     if (Scene(frame).sceneMemory)
-      vkFreeMemory(device_, Scene(frame).sceneMemory, nullptr);
+      FreeMemory(device_, Scene(frame).sceneMemory, nullptr);
     Scene(frame).sceneUpload = VK_NULL_HANDLE;
     Scene(frame).sceneMemory = VK_NULL_HANDLE;
     Scene(frame).sceneCapacity = 0;
@@ -1585,13 +1672,13 @@ private:
     VkDeviceMemory memory{};
     const VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                         requirements.size, type};
-    if (vkAllocateMemory(device_, &allocate, nullptr, &memory) != VK_SUCCESS) {
+    if (AllocateMemory(device_, &allocate, nullptr, &memory) != VK_SUCCESS) {
       vkDestroyBuffer(device_, buffer, nullptr);
       return SurfaceStatus::DeviceLost;
     }
     if (vkBindBufferMemory(device_, buffer, memory, 0) != VK_SUCCESS) {
       vkDestroyBuffer(device_, buffer, nullptr);
-      vkFreeMemory(device_, memory, nullptr);
+      FreeMemory(device_, memory, nullptr);
       return SurfaceStatus::DeviceLost;
     }
     // Acquire waited this slot's fence. Keep its old allocation until replacement succeeds;
@@ -1633,7 +1720,8 @@ private:
       return std::nullopt;
     const VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                         requirements.size, type};
-    if (vkAllocateMemory(device_, &allocate, nullptr, &allocation.memory) != VK_SUCCESS ||
+    if (!gpuMemory_.Reserve(allocate.allocationSize, allocation.lease, sampledTypes_[type]) ||
+        vkAllocateMemory(device_, &allocate, nullptr, &allocation.memory) != VK_SUCCESS ||
         vkBindBufferMemory(device_, allocation.buffer, allocation.memory, 0) != VK_SUCCESS)
       return std::nullopt;
     void *mapped{};
@@ -1679,11 +1767,11 @@ private:
     for (const auto image : frame.retiredImages)
       vkDestroyImage(device_, image, nullptr);
     for (const auto memory : frame.retiredImageMemory)
-      vkFreeMemory(device_, memory, nullptr);
+      FreeMemory(device_, memory, nullptr);
     for (const auto buffer : frame.retiredBuffers)
       vkDestroyBuffer(device_, buffer, nullptr);
     for (const auto memory : frame.retiredBufferMemory)
-      vkFreeMemory(device_, memory, nullptr);
+      FreeMemory(device_, memory, nullptr);
     if (!frame.retiredDescriptors.empty())
       vkFreeDescriptorSets(device_, uiDescriptorPool_,
                            static_cast<std::uint32_t>(frame.retiredDescriptors.size()),
@@ -1698,32 +1786,41 @@ private:
   template <class Upload> bool EnsureUiUpload(Upload &frame, VkDeviceSize required) {
     if (frame.uiCapacity >= required)
       return true;
-    if (frame.uiUpload)
-      vkDestroyBuffer(device_, frame.uiUpload, nullptr);
-    if (frame.uiMemory)
-      vkFreeMemory(device_, frame.uiMemory, nullptr);
-    frame.uiCapacity = 4096;
-    while (frame.uiCapacity < required)
-      frame.uiCapacity *= 2;
+    VkBuffer buffer{};
+    VkDeviceMemory memory{};
+    VkDeviceSize capacity = 4096;
+    while (capacity < required)
+      capacity *= 2;
     VkBufferCreateInfo create{};
     create.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    create.size = frame.uiCapacity;
+    create.size = capacity;
     create.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT |
                    VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     create.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    if (vkCreateBuffer(device_, &create, nullptr, &frame.uiUpload) != VK_SUCCESS)
+    if (vkCreateBuffer(device_, &create, nullptr, &buffer) != VK_SUCCESS)
       return false;
     VkMemoryRequirements requirements{};
-    vkGetBufferMemoryRequirements(device_, frame.uiUpload, &requirements);
+    vkGetBufferMemoryRequirements(device_, buffer, &requirements);
     const auto type =
         FindMemoryType(requirements.memoryTypeBits,
                        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
     VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                   requirements.size, type};
     if (type == std::numeric_limits<std::uint32_t>::max() ||
-        vkAllocateMemory(device_, &allocate, nullptr, &frame.uiMemory) != VK_SUCCESS ||
-        vkBindBufferMemory(device_, frame.uiUpload, frame.uiMemory, 0) != VK_SUCCESS)
+        AllocateMemory(device_, &allocate, nullptr, &memory) != VK_SUCCESS ||
+        vkBindBufferMemory(device_, buffer, memory, 0) != VK_SUCCESS) {
+      vkDestroyBuffer(device_, buffer, nullptr);
+      if (memory)
+        FreeMemory(device_, memory, nullptr);
       return false;
+    }
+    if (frame.uiUpload)
+      vkDestroyBuffer(device_, frame.uiUpload, nullptr);
+    if (frame.uiMemory)
+      FreeMemory(device_, frame.uiMemory, nullptr);
+    frame.uiUpload = buffer;
+    frame.uiMemory = memory;
+    frame.uiCapacity = capacity;
     ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
@@ -1757,7 +1854,7 @@ private:
       if (staging)
         vkDestroyBuffer(device_, staging, nullptr);
       if (stagingMemory)
-        vkFreeMemory(device_, stagingMemory, nullptr);
+        FreeMemory(device_, stagingMemory, nullptr);
       if (next.srgbView)
         vkDestroyImageView(device_, next.srgbView, nullptr);
       if (next.view)
@@ -1765,7 +1862,7 @@ private:
       if (next.image)
         vkDestroyImage(device_, next.image, nullptr);
       if (next.memory)
-        vkFreeMemory(device_, next.memory, nullptr);
+        FreeMemory(device_, next.memory, nullptr);
       return false;
     };
     VkImageCreateInfo imageCreate{};
@@ -1788,7 +1885,7 @@ private:
     VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                   requirements.size, type};
     if (type == std::numeric_limits<std::uint32_t>::max() ||
-        vkAllocateMemory(device_, &allocate, nullptr, &next.memory) != VK_SUCCESS ||
+        AllocateMemory(device_, &allocate, nullptr, &next.memory) != VK_SUCCESS ||
         vkBindImageMemory(device_, next.image, next.memory, 0) != VK_SUCCESS)
       return fail();
     VkImageViewCreateInfo viewCreate{};
@@ -1817,7 +1914,7 @@ private:
                        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
     allocate = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr, requirements.size, stagingType};
     if (stagingType == std::numeric_limits<std::uint32_t>::max() ||
-        vkAllocateMemory(device_, &allocate, nullptr, &stagingMemory) != VK_SUCCESS ||
+        AllocateMemory(device_, &allocate, nullptr, &stagingMemory) != VK_SUCCESS ||
         vkBindBufferMemory(device_, staging, stagingMemory, 0) != VK_SUCCESS)
       return fail();
     void *mapped = nullptr;
@@ -1894,13 +1991,13 @@ private:
     if (frame.upload)
       vkDestroyBuffer(device_, frame.upload, nullptr);
     if (frame.uploadMemory)
-      vkFreeMemory(device_, frame.uploadMemory, nullptr);
+      FreeMemory(device_, frame.uploadMemory, nullptr);
     frame.upload = VK_NULL_HANDLE;
     frame.uploadMemory = VK_NULL_HANDLE;
     if (frame.uiUpload)
       vkDestroyBuffer(device_, frame.uiUpload, nullptr);
     if (frame.uiMemory)
-      vkFreeMemory(device_, frame.uiMemory, nullptr);
+      FreeMemory(device_, frame.uiMemory, nullptr);
     frame.uiUpload = VK_NULL_HANDLE;
     frame.uiMemory = VK_NULL_HANDLE;
     frame.uiCapacity = 0;
@@ -1932,7 +2029,7 @@ private:
       if (texture.image)
         vkDestroyImage(device_, texture.image, nullptr);
       if (texture.memory)
-        vkFreeMemory(device_, texture.memory, nullptr);
+        FreeMemory(device_, texture.memory, nullptr);
     }
     uiTextures_.clear();
     for (auto &[id, texture] : sceneTextures_) {
@@ -1944,14 +2041,14 @@ private:
       if (texture.image)
         vkDestroyImage(device_, texture.image, nullptr);
       if (texture.memory)
-        vkFreeMemory(device_, texture.memory, nullptr);
+        FreeMemory(device_, texture.memory, nullptr);
     }
     sceneTextures_.clear();
     for (auto &[id, texture] : linearSceneTextures_) {
       (void)id;
       vkDestroyImageView(device_, texture.view, nullptr);
       vkDestroyImage(device_, texture.image, nullptr);
-      vkFreeMemory(device_, texture.memory, nullptr);
+      FreeMemory(device_, texture.memory, nullptr);
     }
     linearSceneTextures_.clear();
     if (shadowSampler_)
@@ -2205,7 +2302,7 @@ private:
         return false;
       const VkMemoryAllocateInfo allocation{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                             requirements.size, type};
-      if (vkAllocateMemory(device_, &allocation, nullptr, &memory) != VK_SUCCESS ||
+      if (AllocateMemory(device_, &allocation, nullptr, &memory) != VK_SUCCESS ||
           vkBindImageMemory(device_, image, memory, 0) != VK_SUCCESS)
         return false;
       const VkImageViewCreateInfo viewInfo{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -2345,7 +2442,7 @@ private:
         return false;
       const VkMemoryAllocateInfo allocation{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                             requirements.size, type};
-      if (vkAllocateMemory(device_, &allocation, nullptr, &memory) != VK_SUCCESS ||
+      if (AllocateMemory(device_, &allocation, nullptr, &memory) != VK_SUCCESS ||
           vkBindImageMemory(device_, target, memory, 0) != VK_SUCCESS)
         return false;
       VkImageViewCreateInfo view{};
@@ -2919,6 +3016,7 @@ private:
     if (swapchain_)
       vkDestroySwapchainKHR(device_, swapchain_, nullptr);
     swapchain_ = VK_NULL_HANDLE;
+    gpuMemory_.ReleaseImages();
   }
   bool Recreate() {
     VkSurfaceCapabilitiesKHR capabilities{};
@@ -2997,6 +3095,8 @@ private:
     create.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
     create.presentMode = mode;
     create.clipped = VK_TRUE;
+    if (!gpuMemory_.Images(width_, height_, create.minImageCount))
+      return false;
     if (!Initialized(vkCreateSwapchainKHR(device_, &create, nullptr, &swapchain_),
                      "vkCreateSwapchainKHR"))
       return false;
@@ -3006,6 +3106,8 @@ private:
                                        selected.format == VK_FORMAT_A8B8G8R8_SRGB_PACK32;
     std::uint32_t imageCount = 0;
     vkGetSwapchainImagesKHR(device_, swapchain_, &imageCount, nullptr);
+    if (!gpuMemory_.Images(width_, height_, imageCount))
+      return false;
     images_.resize(imageCount);
     vkGetSwapchainImagesKHR(device_, swapchain_, &imageCount, images_.data());
     presentReady_.resize(imageCount);

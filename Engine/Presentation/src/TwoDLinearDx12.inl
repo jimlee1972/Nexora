@@ -225,9 +225,8 @@ void InitializeTwoDEffectsTiming(TwoDLinearFrame &f) {
   buffer.SampleDesc.Count = 1;
   buffer.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
   if (FAILED(device_->CreateQueryHeap(&query, IID_PPV_ARGS(&f.effectsQueries))) ||
-      FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer,
-                                              D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
-                                              IID_PPV_ARGS(&f.effectsReadback)))) {
+      FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer, D3D12_RESOURCE_STATE_COPY_DEST,
+                            nullptr, IID_PPV_ARGS(&f.effectsReadback)))) {
     f.effectsQueries.Reset();
     f.effectsReadback.Reset();
     f.profilingStatus = 4;
@@ -291,9 +290,9 @@ bool EnsureTwoDBloomTarget(TwoDLinearFrame &f, unsigned index, uint32_t width, u
   D3D12_CLEAR_VALUE clear{};
   clear.Format = image.Format;
   clear.Color[3] = 1;
-  if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &image,
-                                              D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear,
-                                              IID_PPV_ARGS(&t.image))))
+  if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &image,
+                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear,
+                            IID_PPV_ARGS(&t.image))))
     return false;
   const auto allocation = device_->GetResourceAllocationInfo(0, 1, &image);
   if (allocation.SizeInBytes == UINT64_MAX)
@@ -423,9 +422,9 @@ bool CreateTwoDLinearTargets(TwoDLinearFrame &f) {
   clear.Format = desc.Format;
   clear.Color[3] = 1;
   for (unsigned i = 0; i < 2; ++i) {
-    if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
-                                                D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
-                                                IID_PPV_ARGS(&f.colors[i]))))
+    if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                              D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
+                              IID_PPV_ARGS(&f.colors[i]))))
       return false;
     const auto allocation = device_->GetResourceAllocationInfo(0, 1, &desc);
     if (allocation.SizeInBytes == UINT64_MAX)
@@ -451,9 +450,9 @@ bool CreateTwoDLinearTargets(TwoDLinearFrame &f) {
   shadow.SampleDesc.Count = 1;
   shadow.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
   shadow.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-  if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &shadow,
-                                              D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr,
-                                              IID_PPV_ARGS(&f.shadowBuffer))))
+  if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &shadow,
+                            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr,
+                            IID_PPV_ARGS(&f.shadowBuffer))))
     return false;
   const auto shadowAllocation = device_->GetResourceAllocationInfo(0, 1, &shadow);
   if (shadowAllocation.SizeInBytes == UINT64_MAX)
@@ -480,7 +479,7 @@ bool SupportsTwoDLinear() const noexcept override {
 bool SupportsTwoDShadows() const noexcept override { return SupportsTwoDLinear(); }
 bool SupportsTwoDBloom() const noexcept override { return SupportsTwoDLinear(); }
 
-SurfaceStatus DrawTwoDLinear(const TwoDLinearDrawData &data) override {
+SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
   if (!OnThread())
     return SurfaceStatus::WrongThread;
   if (!SupportsTwoDLinear())

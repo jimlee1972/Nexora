@@ -374,6 +374,19 @@ void MemoryModel() {
           "last submission releases staging");
   pages.SetBudget(0);
   Reject([&] { pages.Allocate(1, 1, 1, create); });
+  detail::GpuPages internal;
+  o.gpu_pipeline_reserve_bytes = page;
+  internal.Configure(o);
+  auto driver = internal.ReserveDriver(page);
+  auto pipeline = internal.ReservePipeline();
+  Require(internal.Usage().driver_reserve_bytes == page &&
+              internal.Usage().pipeline_reserve_bytes == page &&
+              internal.Usage().reserved_bytes == 2 * page,
+          "opaque allocation estimates");
+  Reject([&] { internal.ReservePipeline(); });
+  pipeline.reset();
+  Require(!internal.Usage().pipeline_reserve_bytes && internal.Usage().reserved_bytes == page,
+          "pipeline destruction leaked quota");
   detail::GpuPages detected;
   o.auto_gpu_memory_budget = true;
   detected.Configure(o);
@@ -381,7 +394,9 @@ void MemoryModel() {
   Require(detected.Usage().budget_bytes == 2 * page, "manual ceiling ignored");
   auto live = detected.Charge(page);
   detected.Refresh({GpuBudgetSource::VulkanBudget, 5 * page, 4 * page});
-  Require(detected.Usage().budget_bytes == page, "managed allocation charged twice");
+  Require(detected.Usage().budget_bytes == page &&
+              detected.Usage().unassigned_usage_bytes == 3 * page,
+          "managed allocation charged twice");
   detected.Refresh({GpuBudgetSource::MetalWorkingSet, page, 3 * page});
   Require(!detected.Usage().budget_bytes && detected.Usage().over_budget_bytes == page,
           "pressure underflow");
@@ -696,11 +711,23 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
     device->DestroyTexture(moved);
     device->TrimGpuMemory();
   }
+  device->TrimGpuMemory();
+  const PipelineDescriptor descriptor{1, 2, TextureFormat::Rgba8Unorm, "budget"};
+  device->SetGpuMemoryBudget(baseline);
+  Reject([&] { (void)device->CreatePipeline(descriptor); });
+  Require(!device->GpuMemoryUsage().pipeline_reserve_bytes, "rejected pipeline leaked quota");
+  device->SetGpuMemoryBudget(options.gpu_memory_budget_bytes);
+  const auto pipeline = device->CreatePipeline(descriptor);
+  Require(device->GpuMemoryUsage().pipeline_reserve_bytes == options.gpu_pipeline_reserve_bytes,
+          "missing pipeline reserve");
+  device->DestroyPipeline(pipeline);
+  Require(device->GpuMemoryUsage().reserved_bytes == baseline, "pipeline reserve leak");
   options.auto_gpu_memory_budget = true;
+  options.gpu_driver_reserve_bytes = page;
   auto detected = CreateDeviceWithOptions(backend, options);
   detected->RefreshGpuMemoryBudget();
   const auto usage = detected->GpuMemoryUsage();
-  Require(usage.budget_source != GpuBudgetSource::Manual &&
+  Require(usage.driver_reserve_bytes == page && usage.budget_source != GpuBudgetSource::Manual &&
               usage.budget_bytes <= options.gpu_memory_budget_bytes,
           "automatic budget ignored cap");
 }

@@ -1560,9 +1560,26 @@ readback and backend staging allocations, including Vulkan indirect buffers and 
 uploads, timestamp readback, Work Graph backing storage, shading rate images, sampler
 feedback surfaces, ray tracing structures, scratch and shader tables. Shared charges last
 through the final owner. Leave room for these allocations when sizing a budget. A readback
-can fail under pressure even when its source already fits. Driver overhead, command and
-pipeline internals, and standalone presentation and render surfaces remain outside this
-accounting. Metal uses requested buffer capacity and texture heap or linear requirements.
+can fail under pressure even when its source already fits. Metal uses requested buffer capacity and texture heap or linear requirements.
+
+### Driver and pipeline storage
+
+Managed devices accept two policy estimates for private storage. Set
+`gpu_driver_reserve_bytes` for the device lifetime, including command and driver bookkeeping.
+Its default is zero. `gpu_pipeline_reserve_bytes` defaults to 64 KiB per public pipeline.
+Set it to zero to disable that estimate. Admission precedes native pipeline creation and
+failed creation returns the reservation. Destroy pipelines after their last submitted use.
+The driver reserve and all live pipeline reserves occupy the primary heap and count toward
+live and reserved totals. Inspect `driver_reserve_bytes` and `pipeline_reserve_bytes` separately.
+
+The native APIs do not consistently expose private allocation sizes or ownership.
+Calibrate both estimates on target hardware. Automatic sampling reports
+`unassigned_usage_bytes` for usage beyond the reservations credited to the sampled heap.
+It can include driver caches, other devices and presentation. This residual already reduces
+the automatic limit. Capacity-only samples cannot identify extra usage. A manual ceiling
+alone covers explicit charges and estimates. Sampling can lag asynchronous driver work.
+Independent [presentation budgets](../Presentation/README.md#surface-gpu-memory-budgets)
+apply to each surface and require their own opt-in.
 
 At a coordinator maintenance point, use the following operations.
 
@@ -1639,5 +1656,6 @@ counts completed group relocations. Owners may surrender individual handles duri
 copy. The old range stays charged until completion, even if the whole group retires.
 
 Native acceptance is pending. Run the queue and graph pool models plus the native queue probes
-on each platform. Verify budget changes, pending handle protection, unrelated work, copied
+on each platform. Check pipeline admission, rollback and release against native memory counters.
+Verify budget changes, pending handle protection, unrelated work, copied
 pixels and buffer data, alias lifetime, idle drains and page release with API validation enabled.

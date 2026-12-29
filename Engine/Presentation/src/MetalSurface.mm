@@ -14,6 +14,7 @@
 #include "SceneUiComposition.h"
 #include "SceneViewAdmission.h"
 #include "SpriteMaskNativeShaders.h"
+#include "SurfaceMemory.h"
 #include "ToneParametersUpload.h"
 #include "ToneVertexUpload.h"
 #include "TwoDEffectsProfiling.h"
@@ -21,6 +22,7 @@
 #import <Cocoa/Cocoa.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <objc/runtime.h>
 
 #include <algorithm>
 #include <array>
@@ -32,13 +34,61 @@
 #include <unordered_set>
 #include <vector>
 
+// The native resource can survive a frame slot or the surface itself.
+@interface NexoraSurfaceCharge : NSObject {
+@public
+  Nexora::Presentation::detail::SurfaceMemory::Lease lease;
+}
+@end
+@implementation NexoraSurfaceCharge
+@end
+
 namespace Nexora::Presentation {
 namespace {
 struct MetalMeshAllocation final {
   id<MTLBuffer> buffer = nil;
   explicit operator bool() const noexcept { return buffer != nil; }
 };
-class MetalSurface final : public ISurface {
+class MetalSurface final : public detail::BudgetedSurface {
+  void RefreshBudget() {
+    if (!gpuMemory_.Automatic())
+      return;
+    if (@available(macOS 10.13, *)) {
+      const auto recommended = device_.recommendedMaxWorkingSetSize;
+      if (recommended) {
+        gpuMemory_.Refresh(recommended, device_.currentAllocatedSize, true);
+        return;
+      }
+    }
+    gpuMemory_.Refresh([NSProcessInfo processInfo].physicalMemory / 4, 0, false);
+  }
+  template <class Resource>
+  Resource Attach(Resource resource, detail::SurfaceMemory::Lease charge) {
+    if (!resource || !charge)
+      return resource;
+    static char key;
+    NexoraSurfaceCharge *owner = [[NexoraSurfaceCharge alloc] init];
+    if (!owner)
+      return nil;
+    owner->lease = std::move(charge);
+    objc_setAssociatedObject(resource, &key, owner, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return resource;
+  }
+  id<MTLBuffer> NewBuffer(NSUInteger bytes, MTLResourceOptions options) {
+    detail::SurfaceMemory::Lease charge;
+    if (!gpuMemory_.Reserve(bytes, charge))
+      return nil;
+    return Attach([device_ newBufferWithLength:bytes options:options], std::move(charge));
+  }
+  id<MTLTexture> NewTexture(MTLTextureDescriptor *descriptor) {
+    detail::SurfaceMemory::Lease charge;
+    if (gpuMemory_.Enabled() &&
+        !gpuMemory_.Reserve([device_ heapTextureSizeAndAlignWithDescriptor:descriptor].size,
+                            charge))
+      return nil;
+    return Attach([device_ newTextureWithDescriptor:descriptor], std::move(charge));
+  }
+
 #include "TwoDLinearMetal.inl"
 public:
   bool SupportsSceneGeometryResidency() const noexcept override { return !srgbUiOutput_; }
@@ -54,6 +104,11 @@ public:
       auto *window = (__bridge NSWindow *)windows.NativeHandle(descriptor.window);
       device_ = MTLCreateSystemDefaultDevice();
       if (!window || !device_)
+        return;
+      if (!gpuMemory_.Configure(descriptor.gpuMemory))
+        return;
+      RefreshBudget();
+      if (!gpuMemory_.Images(width_, height_, frames_))
         return;
       if (![device_.name getCString:diagnostics_.device.name.data()
                           maxLength:diagnostics_.device.name.size()
@@ -92,12 +147,17 @@ public:
       if (destroyed_)
         return SurfaceStatus::SurfaceLost;
       if (!valid_)
-        return SurfaceStatus::Unsupported;
+        return gpuMemory_.Usage().refusals ? SurfaceStatus::BudgetExceeded
+                                           : SurfaceStatus::Unsupported;
       if (drawable_ || commands_)
         return SurfaceStatus::InvalidDescriptor;
+      RefreshBudget();
       {
         std::lock_guard lock(extentMutex_);
         if (dirty_) {
+          if (pendingWidth_ && pendingHeight_ &&
+              !gpuMemory_.Images(pendingWidth_, pendingHeight_, frames_))
+            return SurfaceStatus::BudgetExceeded;
           width_ = pendingWidth_;
           height_ = pendingHeight_;
           dirty_ = false;
@@ -116,6 +176,8 @@ public:
       // Minimization persists until another nonzero extent is published.
       if (!width_ || !height_)
         return SurfaceStatus::ZeroExtent;
+      if (!gpuMemory_.AdmitFrame())
+        return SurfaceStatus::BudgetExceeded;
       frame_ = (frame_ + 1) % frames_;
       if (inflight_[frame_] != nil) {
         [inflight_[frame_] waitUntilCompleted];
@@ -185,7 +247,7 @@ public:
       return {};
     return sceneUi_.Reference();
   }
-  SurfaceStatus RenderUi(const UiDrawData &drawData) override {
+  SurfaceStatus RecordUi(const UiDrawData &drawData) override {
     @autoreleasepool {
       if (thread_ != std::this_thread::get_id())
         return SurfaceStatus::WrongThread;
@@ -221,13 +283,14 @@ public:
           (vertices.size() + drawData.indices.size() + 3U) & ~std::size_t(3);
       const auto required = instanceOffset + instances.size();
       if (uiCapacity_[frame_] < required) {
-        uiCapacity_[frame_] = 4096;
-        while (uiCapacity_[frame_] < required)
-          uiCapacity_[frame_] *= 2;
-        uiUploads_[frame_] = [device_ newBufferWithLength:uiCapacity_[frame_]
-                                                  options:MTLResourceStorageModeShared];
-        if (!uiUploads_[frame_])
+        std::size_t capacity = 4096;
+        while (capacity < required)
+          capacity *= 2;
+        auto replacement = NewBuffer(capacity, MTLResourceStorageModeShared);
+        if (!replacement)
           return SurfaceStatus::DeviceLost;
+        uiUploads_[frame_] = replacement;
+        uiCapacity_[frame_] = capacity;
         ++diagnostics_.nativeUiBufferReallocations;
       }
       std::memcpy(uiUploads_[frame_].contents, vertices.data(), vertices.size());
@@ -315,7 +378,7 @@ public:
       return SurfaceStatus::Ready;
     }
   }
-  SurfaceStatus DrawScene(const SceneDrawData &drawData) override {
+  SurfaceStatus RecordScene(const SceneDrawData &drawData) override {
     @autoreleasepool {
       if (thread_ != std::this_thread::get_id())
         return SurfaceStatus::WrongThread;
@@ -437,7 +500,7 @@ public:
         auto capacity = std::size_t{4096};
         while (capacity < required)
           capacity *= 2;
-        auto buffer = [device_ newBufferWithLength:capacity options:MTLResourceStorageModeShared];
+        auto buffer = NewBuffer(capacity, MTLResourceStorageModeShared);
         if (!buffer)
           return SurfaceStatus::DeviceLost;
         ActiveSceneUpload().geometry.Clear(diagnostics_.sceneGeometryUploadCache);
@@ -648,7 +711,7 @@ public:
       return SurfaceStatus::Ready;
     }
   }
-  SurfaceStatus CompositeScene() override {
+  SurfaceStatus RecordComposite() override {
     @autoreleasepool {
       if (thread_ != std::this_thread::get_id())
         return SurfaceStatus::WrongThread;
@@ -704,8 +767,7 @@ public:
   // Compiled only into the native pixel test, never exported by the production surface.
   std::vector<std::byte> ReadScenePixelsForTesting() {
     const auto pitch = (static_cast<std::size_t>(width_) * 4 + 255) & ~std::size_t{255};
-    auto buffer = [device_ newBufferWithLength:pitch * height_
-                                       options:MTLResourceStorageModeShared];
+    auto buffer = NewBuffer(pitch * height_, MTLResourceStorageModeShared);
     auto command = [queue_ commandBuffer];
     auto encoder = [command blitCommandEncoder];
     auto texture = !sceneOffscreen_ || sceneHdr_ || sceneUi_.Sampled() ? compositedTesting_
@@ -735,6 +797,8 @@ public:
 #endif
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    result.gpuMemory = gpuMemory_.Usage();
+    result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     result.twoDTextureCount = uiTextures_.size();
     return result;
   }
@@ -833,6 +897,7 @@ public:
       layer_ = nil;
       queue_ = nil;
       device_ = nil;
+      gpuMemory_.Close();
       destroyed_ = true;
       return drained ? SurfaceStatus::Ready : SurfaceStatus::DeviceLost;
     }
@@ -891,7 +956,7 @@ private:
     if (!meshResidency_.Plan(requirements.size))
       return std::nullopt;
     MetalMeshAllocation allocation;
-    allocation.buffer = [device_ newBufferWithLength:capacity options:MTLResourceStorageModeShared];
+    allocation.buffer = NewBuffer(capacity, MTLResourceStorageModeShared);
     if (!allocation.buffer || !allocation.buffer.contents)
       return std::nullopt;
     const auto bytes = allocation.buffer.allocatedSize;
@@ -1051,7 +1116,7 @@ private:
                                                                         mipmapped:NO];
       descriptor.storageMode = MTLStorageModePrivate;
       descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-      texture = [device_ newTextureWithDescriptor:descriptor];
+      texture = NewTexture(descriptor);
       return texture != nil;
     };
     if (!ensure(shadowColors_[frame_], MTLPixelFormatR32Float) ||
@@ -1124,7 +1189,7 @@ private:
                                                                         mipmapped:NO];
       descriptor.storageMode = MTLStorageModePrivate;
       descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-      texture = [device_ newTextureWithDescriptor:descriptor];
+      texture = NewTexture(descriptor);
       return texture != nil;
     };
     auto &color = secondary ? secondarySceneColors_[frame_] : sceneColors_[frame_];
@@ -1146,7 +1211,7 @@ private:
     descriptor.storageMode =
         device_.hasUnifiedMemory ? MTLStorageModeShared : MTLStorageModeManaged;
     descriptor.usage = MTLTextureUsageShaderRead | (scene ? MTLTextureUsagePixelFormatView : 0);
-    id<MTLTexture> texture = [device_ newTextureWithDescriptor:descriptor];
+    id<MTLTexture> texture = NewTexture(descriptor);
     if (texture) {
       std::size_t offset = 0;
       auto width = upload.width, height = upload.height;
@@ -1172,7 +1237,7 @@ private:
     descriptor.storageMode =
         device_.hasUnifiedMemory ? MTLStorageModeShared : MTLStorageModeManaged;
     descriptor.usage = MTLTextureUsageShaderRead;
-    id<MTLTexture> texture = [device_ newTextureWithDescriptor:descriptor];
+    id<MTLTexture> texture = NewTexture(descriptor);
     if (!texture)
       return nil;
     auto width = upload.width, height = upload.height;
@@ -1445,8 +1510,7 @@ private:
       return nil;
     const NSUInteger pitch = (NSUInteger(upload.rowPitch) + 255) & ~NSUInteger(255);
     const NSUInteger length = pitch * upload.height;
-    id<MTLBuffer> staging = [device_ newBufferWithLength:length
-                                                 options:MTLResourceStorageModeShared];
+    id<MTLBuffer> staging = NewBuffer(length, MTLResourceStorageModeShared);
     if (!staging)
       return nil;
     for (NSUInteger row = 0; row < upload.height; ++row)
@@ -1459,7 +1523,7 @@ private:
                                                        mipmapped:NO];
     descriptor.storageMode = MTLStorageModePrivate;
     descriptor.usage = MTLTextureUsageShaderRead;
-    id<MTLTexture> texture = [device_ newTextureWithDescriptor:descriptor];
+    id<MTLTexture> texture = NewTexture(descriptor);
     if (!texture)
       return nil;
     id<MTLBlitCommandEncoder> transfer = [commands_ blitCommandEncoder];

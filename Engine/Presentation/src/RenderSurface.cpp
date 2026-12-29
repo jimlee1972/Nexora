@@ -328,10 +328,16 @@ RenderSurfaceResult CreateRenderSurface(const RenderSurfaceDescriptor &descripto
     state->frame = {metrics.width, metrics.height, metrics.dpiScale};
     state->borderless = metrics.borderless;
   }
-  state->surface = CreateSurface({created.handle, state->frame.width, state->frame.height, 2,
-                                  descriptor.presentMode, descriptor.colorSpace, descriptor.backend,
-                                  descriptor.enableGpuTiming, descriptor.srgbUiOutput},
-                                 *state->windows);
+  state->surface =
+      CreateSurface({created.handle, state->frame.width, state->frame.height, 2,
+                     descriptor.presentMode, descriptor.colorSpace, descriptor.backend,
+                     descriptor.enableGpuTiming, descriptor.srgbUiOutput, descriptor.gpuMemory},
+                    *state->windows);
+  if (state->surface && state->surface->Diagnostics().gpuMemory.creationRefused) {
+    state->surface.reset();
+    static_cast<void>(state->windows->Destroy(created.handle));
+    return {{}, SurfaceStatus::BudgetExceeded, "surface GPU budget exhausted during creation"};
+  }
   if (!state->surface) {
     static_cast<void>(state->windows->Destroy(created.handle));
     return {{}, SurfaceStatus::Unsupported, "requested swapchain creation is unavailable"};
@@ -375,6 +381,8 @@ std::string_view ToString(SurfaceStatus status) noexcept {
     return "wrong_thread";
   case SurfaceStatus::Occluded:
     return "occluded";
+  case SurfaceStatus::BudgetExceeded:
+    return "budget_exceeded";
   }
   return "unknown";
 }
@@ -385,6 +393,7 @@ SurfaceAction RecoveryAction(SurfaceStatus status) noexcept {
     return SurfaceAction::Render;
   case SurfaceStatus::ZeroExtent:
   case SurfaceStatus::Occluded:
+  case SurfaceStatus::BudgetExceeded:
     return SurfaceAction::Suspend;
   case SurfaceStatus::OutOfDate:
   case SurfaceStatus::SurfaceLost:

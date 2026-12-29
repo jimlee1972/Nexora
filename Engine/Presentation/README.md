@@ -1,5 +1,41 @@
 # Nexora Presentation contract (WP-M4)
 
+## Surface GPU memory budgets
+
+Set `SurfaceDescriptor::gpuMemory` or `RenderSurfaceDescriptor::gpuMemory` before creation.
+The default keeps existing unbounded admission. Each surface owns an independent budget.
+A positive `budgetBytes` sets a ceiling. With `automatic`, creation and each acquire sample
+the Vulkan device-local heap, DXGI local segment or Metal recommended working set.
+Fallback uses heap or adapter capacity, or a quarter of physical memory on Metal.
+Automatic admission keeps 20% headroom and deducts reported usage beyond local charges.
+The smaller of the automatic allowance and a positive ceiling applies. Allocate separate
+ceilings for multiple surfaces or an [RHI device](../RHI/README.md#gpu-memory-budgets-and-compaction)
+sharing an adapter. Concurrent clients can spend the same sampled headroom.
+
+Read `Diagnostics().gpuMemory` on the render thread. The byte counts include the following.
+
+- `driverReserveBytes` and `pipelineReserveBytes` each default to 1 MiB for the entire
+  surface. They cover estimated private storage including lazy pipeline creation.
+  Tune them for the target driver. The API cannot attribute arbitrary private allocations.
+- `swapchainBytes` estimates four bytes per pixel per image. Vulkan reconciles the request
+  with the returned image count. Metal uses the configured drawable capacity.
+- `resourceBytes` tracks Vulkan memory allocation sizes, D3D12 committed resource
+  requirements, Metal buffer lengths and Metal texture heap requirements. Charges follow
+  native releases, including staged replacements, cached textures and in-flight uploads.
+- `usageAvailable` identifies a usage sample. `unassignedUsageBytes` can include driver
+  overhead and other clients. It already reduces automatic headroom. Sampling can lag
+  residency changes. Estimates and the peak describe budget reservations.
+
+A creation refusal returns `BudgetExceeded` from `CreateRenderSurface` or the adapter's
+first `Acquire()`. An acquire refusal leaves no active frame. Lower the requested extent,
+release unused cached textures or retry after pressure falls. A refusal during recording
+does not cancel the acquired frame. Finish or drain it before another acquire. Optional
+cache misses may fall back to a successful draw. Check `refusals` and `overBudgetBytes`
+when diagnosing pressure. Public C++ descriptor and diagnostics changes require a rebuild.
+
+Static checks only. Native acceptance remains pending for pressure, failed growth, resize
+recovery, mixed scene/UI uploads, retained resource release and driver counter calibration.
+
 ## Scene images in one UI submission
 
 The explicit [offscreen Scene/UI contract](SceneUiComposition.md) adds `sampledByUi` for LDR

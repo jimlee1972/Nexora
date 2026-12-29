@@ -17,6 +17,7 @@
 #include "SceneViewAdmission.h"
 #include "SpriteMaskNativeShaders.h"
 #include "StagedUploadAllocation.h"
+#include "SurfaceMemory.h"
 #include "ToneParametersUpload.h"
 #include "ToneVertexUpload.h"
 #include "TwoDEffectsProfiling.h"
@@ -50,7 +51,67 @@ struct Dx12MeshAllocation final {
   ComPtr<ID3D12Resource> buffer;
   explicit operator bool() const noexcept { return buffer.Get() != nullptr; }
 };
-class Dx12Surface final : public ISurface {
+class Dx12Surface final : public detail::BudgetedSurface {
+  std::uint64_t capacity_{};
+  // ID3D12Object retains its private interface until the last COM reference goes away.
+  class Charge final : public IUnknown {
+    std::atomic<ULONG> references_{1};
+    detail::SurfaceMemory::Lease lease_;
+
+  public:
+    explicit Charge(detail::SurfaceMemory::Lease lease) : lease_(std::move(lease)) {}
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void **out) override {
+      if (!out)
+        return E_POINTER;
+      *out = nullptr;
+      if (!IsEqualIID(iid, __uuidof(IUnknown)))
+        return E_NOINTERFACE;
+      *out = static_cast<IUnknown *>(this);
+      AddRef();
+      return S_OK;
+    }
+    ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
+    ULONG STDMETHODCALLTYPE Release() override {
+      auto count = --references_;
+      if (!count)
+        delete this;
+      return count;
+    }
+  };
+  HRESULT CreateResource(const D3D12_HEAP_PROPERTIES *heap, D3D12_HEAP_FLAGS flags,
+                         const D3D12_RESOURCE_DESC *desc, D3D12_RESOURCE_STATES state,
+                         const D3D12_CLEAR_VALUE *clear, REFIID iid, void **out) {
+    if (!gpuMemory_.Enabled())
+      return device_->CreateCommittedResource(heap, flags, desc, state, clear, iid, out);
+    *out = nullptr;
+    detail::SurfaceMemory::Lease lease;
+    const auto bytes = device_->GetResourceAllocationInfo(0, 1, desc).SizeInBytes;
+    if (bytes == UINT64_MAX ||
+        !gpuMemory_.Reserve(bytes, lease, heap->Type == D3D12_HEAP_TYPE_DEFAULT))
+      return E_OUTOFMEMORY;
+    ComPtr<IUnknown> token;
+    token.Attach(new Charge(std::move(lease)));
+    ComPtr<ID3D12Resource> resource;
+    auto result =
+        device_->CreateCommittedResource(heap, flags, desc, state, clear, IID_PPV_ARGS(&resource));
+    if (FAILED(result))
+      return result;
+    static constexpr GUID key{
+        0x910432db, 0x72cf, 0x4cf8, {0x84, 0x27, 0x30, 0x54, 0xb3, 0x91, 0x28, 0x61}};
+    result = resource->SetPrivateDataInterface(key, token.Get());
+    return FAILED(result) ? result : resource->QueryInterface(iid, out);
+  }
+  void RefreshBudget() {
+    if (!gpuMemory_.Automatic())
+      return;
+    DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+    if (memoryAdapter_ &&
+        SUCCEEDED(memoryAdapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
+      gpuMemory_.Refresh(info.Budget, info.CurrentUsage, true);
+    else
+      gpuMemory_.Refresh(capacity_, 0, false);
+  }
+
 #include "TwoDLinearDx12.inl"
 public:
   bool SupportsSceneGeometryResidency() const noexcept override { return !srgbUiOutput_; }
@@ -90,6 +151,7 @@ public:
       adapter.As(&memoryAdapter_);
       DXGI_ADAPTER_DESC1 desc{};
       if (SUCCEEDED(adapter->GetDesc1(&desc))) {
+        capacity_ = desc.DedicatedVideoMemory ? desc.DedicatedVideoMemory : desc.SharedSystemMemory;
         auto &identity = diagnostics_.device;
         if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, desc.Description, -1,
                                  identity.name.data(), static_cast<int>(identity.name.size()),
@@ -106,6 +168,11 @@ public:
         }
       }
     }
+    if (!gpuMemory_.Configure(d.gpuMemory))
+      return;
+    RefreshBudget();
+    if (!gpuMemory_.Images(width_, height_, frames_))
+      return;
     D3D12_COMMAND_QUEUE_DESC q{};
     if (!device_ || FAILED(device_->CreateCommandQueue(&q, IID_PPV_ARGS(&queue_))))
       return;
@@ -152,13 +219,17 @@ public:
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!valid_)
-      return SurfaceStatus::Unsupported;
+      return gpuMemory_.Usage().refusals ? SurfaceStatus::BudgetExceeded
+                                         : SurfaceStatus::Unsupported;
     if (destroyed_)
       return SurfaceStatus::SurfaceLost;
     if (acquired_)
       return SurfaceStatus::InvalidDescriptor;
+    RefreshBudget();
     if (auto s = ApplyResize(); s != SurfaceStatus::Ready)
       return s;
+    if (!gpuMemory_.AdmitFrame())
+      return SurfaceStatus::BudgetExceeded;
     // Presentation readiness and GPU completion protect different parts of the frame.
     // Admit VSync CPU work before it can accumulate behind queued presents/resource drains.
     // A never-shown swapchain must be allowed to draw its first frame before
@@ -210,8 +281,8 @@ public:
     sceneViewSlot_ = 0;
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus CompositeRgba8(std::span<const std::byte> pixels, std::uint32_t width,
-                               std::uint32_t height) override {
+  SurfaceStatus RecordPixels(std::span<const std::byte> pixels, std::uint32_t width,
+                             std::uint32_t height) override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!acquired_ || sceneDrawn_ || uiDrawn_ || compositeDrawn_ || width != width_ ||
@@ -233,9 +304,8 @@ public:
     stagingDesc.SampleDesc.Count = 1;
     stagingDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     ComPtr<ID3D12Resource> staging;
-    if (FAILED(device_->CreateCommittedResource(&uploadHeap, D3D12_HEAP_FLAG_NONE, &stagingDesc,
-                                                D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                IID_PPV_ARGS(&staging))))
+    if (FAILED(CreateResource(&uploadHeap, D3D12_HEAP_FLAG_NONE, &stagingDesc,
+                              D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&staging))))
       return SurfaceStatus::DeviceLost;
     void *mapped = nullptr;
     D3D12_RANGE noRead{0, 0};
@@ -327,7 +397,7 @@ public:
       return {};
     return sceneUi_.Reference();
   }
-  SurfaceStatus RenderUi(const UiDrawData &drawData) override {
+  SurfaceStatus RecordUi(const UiDrawData &drawData) override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!acquired_ || uiDrawn_ || compositeDrawn_ || drawData.vertices.empty() ||
@@ -453,7 +523,7 @@ public:
     }
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus DrawScene(const SceneDrawData &drawData) override {
+  SurfaceStatus RecordScene(const SceneDrawData &drawData) override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (srgbUiOutput_)
@@ -723,10 +793,9 @@ public:
       clear.Color[1] = 0.045F;
       clear.Color[2] = 0.09F;
       clear.Color[3] = drawData.hdr ? 65504.0F : 1.0F;
-      if (!reuseTargets &&
-          FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
-                                                  D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
-                                                  IID_PPV_ARGS(&sceneColor))))
+      if (!reuseTargets && FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
+                                                 D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
+                                                 IID_PPV_ARGS(&sceneColor))))
         return SurfaceStatus::DeviceLost;
       if (reuseTargets)
         TransitionSceneTarget(sceneColor.Get(), targets.colorState,
@@ -747,10 +816,10 @@ public:
       }
       if (refraction) {
         descriptor.Flags = D3D12_RESOURCE_FLAG_NONE;
-        if (!reuseTargets && FAILED(device_->CreateCommittedResource(
-                                 &heap, D3D12_HEAP_FLAG_NONE, &descriptor,
-                                 D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr,
-                                 IID_PPV_ARGS(&refractionColors_[frame_]))))
+        if (!reuseTargets &&
+            FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
+                                  D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr,
+                                  IID_PPV_ARGS(&refractionColors_[frame_]))))
           return SurfaceStatus::DeviceLost;
         auto snapshotHandle = uiDescriptors_->GetCPUDescriptorHandleForHeapStart();
         snapshotHandle.ptr += SIZE_T(2 * kMaximumFrames + frame_) * uiDescriptorIncrement_;
@@ -764,10 +833,9 @@ public:
       }
       if (reflection) {
         descriptor.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
-        if (!reuseTargets &&
-            FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
-                                                    D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
-                                                    IID_PPV_ARGS(&reflectionColors_[frame_]))))
+        if (!reuseTargets && FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
+                                                   D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
+                                                   IID_PPV_ARGS(&reflectionColors_[frame_]))))
           return SurfaceStatus::DeviceLost;
         if (reuseTargets)
           TransitionSceneTarget(reflectionColors_[frame_].Get(), targets.reflectionState,
@@ -960,7 +1028,7 @@ public:
     diagnostics_.sceneInstances += instances.size();
     return SurfaceStatus::Ready;
   }
-  SurfaceStatus CompositeScene() override {
+  SurfaceStatus RecordComposite() override {
     if (!OnThread())
       return SurfaceStatus::WrongThread;
     if (!acquired_ || !sceneDrawn_ || !sceneOffscreen_ || sceneComposited_ || uiDrawn_ ||
@@ -1023,6 +1091,8 @@ public:
   }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
+    result.gpuMemory = gpuMemory_.Usage();
+    result.gpuMemory.creationRefused = !valid_ && !destroyed_ && result.gpuMemory.refusals != 0;
     DXGI_QUERY_VIDEO_MEMORY_INFO info{};
     if (gpuTimingEnabled_ && memoryAdapter_ &&
         SUCCEEDED(memoryAdapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
@@ -1158,6 +1228,7 @@ public:
       frameReady_ = nullptr;
     }
     swapchain_.Reset();
+    gpuMemory_.Close();
     destroyed_ = true;
     if (event_) {
       CloseHandle(event_);
@@ -1188,9 +1259,8 @@ public:
     desc.SampleDesc.Count = 1;
     desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     ComPtr<ID3D12Resource> staging;
-    if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
-                                                D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
-                                                IID_PPV_ARGS(&staging))))
+    if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST,
+                              nullptr, IID_PPV_ARGS(&staging))))
       return {};
     D3D12_RESOURCE_BARRIER barrier{};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -1245,9 +1315,9 @@ private:
     resource.SampleDesc.Count = 1;
     resource.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     if (FAILED(device_->CreateQueryHeap(&query, IID_PPV_ARGS(&gpuQueries_))) ||
-        FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resource,
-                                                D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
-                                                IID_PPV_ARGS(&gpuReadback_)))) {
+        FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &resource,
+                              D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
+                              IID_PPV_ARGS(&gpuReadback_)))) {
       gpuQueries_.Reset();
       gpuReadback_.Reset();
     }
@@ -1730,10 +1800,9 @@ private:
     D3D12_CLEAR_VALUE clear{};
     clear.Format = DXGI_FORMAT_R32_FLOAT;
     clear.Color[0] = 1;
-    if (!reuseTargets &&
-        FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
-                                                D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
-                                                IID_PPV_ARGS(&shadowColors_[frame_]))))
+    if (!reuseTargets && FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
+                                               D3D12_RESOURCE_STATE_RENDER_TARGET, &clear,
+                                               IID_PPV_ARGS(&shadowColors_[frame_]))))
       return false;
     if (reuseTargets)
       TransitionSceneTarget(shadowColors_[frame_].Get(), sceneTargetStates_[frame_].shadowState,
@@ -1742,10 +1811,9 @@ private:
     descriptor.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
     clear.Format = DXGI_FORMAT_D32_FLOAT;
     clear.DepthStencil = {1, 0};
-    if (!reuseTargets &&
-        FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
-                                                D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear,
-                                                IID_PPV_ARGS(&shadowDepths_[frame_]))))
+    if (!reuseTargets && FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &descriptor,
+                                               D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear,
+                                               IID_PPV_ARGS(&shadowDepths_[frame_]))))
       return false;
     auto rtv = sceneRtvHeap_->GetCPUDescriptorHandleForHeapStart();
     rtv.ptr += SIZE_T(frames_ + frame_) * increment_;
@@ -1852,9 +1920,8 @@ private:
     heap.Type = D3D12_HEAP_TYPE_UPLOAD;
     heap.CreationNodeMask = heap.VisibleNodeMask = 1;
     Dx12MeshAllocation allocation;
-    if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
-                                                D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                IID_PPV_ARGS(&allocation.buffer))))
+    if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_GENERIC_READ,
+                              nullptr, IID_PPV_ARGS(&allocation.buffer))))
       return std::nullopt;
     void *mapped{};
     const D3D12_RANGE noRead{0, 0};
@@ -1906,9 +1973,9 @@ private:
           buffer.MipLevels = 1;
           buffer.SampleDesc.Count = 1;
           buffer.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-          return SUCCEEDED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer,
-                                                            D3D12_RESOURCE_STATE_GENERIC_READ,
-                                                            nullptr, IID_PPV_ARGS(&candidate)));
+          return SUCCEEDED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer,
+                                          D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+                                          IID_PPV_ARGS(&candidate)));
         });
   }
   bool EnsureUiUpload(std::size_t required) {
@@ -1953,9 +2020,8 @@ private:
                              : DXGI_FORMAT_R8G8B8A8_UNORM;
     texture.SampleDesc.Count = 1;
     ComPtr<ID3D12Resource> resource;
-    if (FAILED(device_->CreateCommittedResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture,
-                                                D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
-                                                IID_PPV_ARGS(&resource))))
+    if (FAILED(CreateResource(&defaultHeap, D3D12_HEAP_FLAG_NONE, &texture,
+                              D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&resource))))
       return false;
     std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(mipLevels);
     std::vector<UINT> rowCounts(mipLevels);
@@ -1976,9 +2042,8 @@ private:
     stagingDesc.SampleDesc.Count = 1;
     stagingDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     ComPtr<ID3D12Resource> staging;
-    if (FAILED(device_->CreateCommittedResource(&uploadHeap, D3D12_HEAP_FLAG_NONE, &stagingDesc,
-                                                D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
-                                                IID_PPV_ARGS(&staging))))
+    if (FAILED(CreateResource(&uploadHeap, D3D12_HEAP_FLAG_NONE, &stagingDesc,
+                              D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&staging))))
       return false;
     void *mapped = nullptr;
     D3D12_RANGE noRead{0, 0};
@@ -2119,9 +2184,9 @@ private:
     clear.DepthStencil.Depth = 1.0f;
     for (UINT i = 0; i < frames_; ++i) {
       depthBuffers_[i].Reset();
-      if (FAILED(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
-                                                  D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear,
-                                                  IID_PPV_ARGS(&depthBuffers_[i]))))
+      if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                                D3D12_RESOURCE_STATE_DEPTH_WRITE, &clear,
+                                IID_PPV_ARGS(&depthBuffers_[i]))))
         return false;
       auto d = dsvHeap_->GetCPUDescriptorHandleForHeapStart();
       d.ptr += SIZE_T(i) * dsvIncrement_;
@@ -2138,6 +2203,11 @@ private:
       height_ = h;
       return SurfaceStatus::ZeroExtent;
     }
+    const auto previous = gpuMemory_.Usage().swapchainBytes;
+    if (!gpuMemory_.Images(w, h, frames_)) {
+      dirty_.store(true);
+      return SurfaceStatus::BudgetExceeded;
+    }
     queue_->Signal(fence_.Get(), ++fenceValue_);
     fence_->SetEventOnCompletion(fenceValue_, event_);
     WaitForSingleObject(event_, INFINITE);
@@ -2153,8 +2223,11 @@ private:
     auto hr =
         swapchain_->ResizeBuffers(frames_, w, h, DXGI_FORMAT_R8G8B8A8_UNORM, SwapchainFlags());
     diagnostics_.lastPlatformResult = hr;
-    if (FAILED(hr))
+    if (FAILED(hr)) {
+      gpuMemory_.RestoreImages(previous);
+      dirty_.store(true);
       return hr == DXGI_ERROR_DEVICE_REMOVED ? SurfaceStatus::DeviceLost : SurfaceStatus::OutOfDate;
+    }
     width_ = w;
     height_ = h;
     ++diagnostics_.resizeGenerations;

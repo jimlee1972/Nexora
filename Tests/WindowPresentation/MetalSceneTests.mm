@@ -94,10 +94,21 @@ int main(int argc, char **argv) {
                 << " mouseWindow=" << mouseEvent.window.windowNumber << '\n';
       return fail(__LINE__);
     }
-    auto surface = std::make_unique<MetalSurface>(
-        SurfaceDescriptor{window.handle, 640, 360, 2, PresentMode::VSync, ColorSpace::Srgb,
-                          SurfaceBackend::Metal},
-        *windows);
+    auto surface = std::make_unique<MetalSurface>(SurfaceDescriptor{window.handle,
+                                                                    640,
+                                                                    360,
+                                                                    2,
+                                                                    PresentMode::VSync,
+                                                                    ColorSpace::Srgb,
+                                                                    SurfaceBackend::Metal,
+                                                                    false,
+                                                                    false,
+                                                                    {512ULL << 20}},
+                                                  *windows);
+    const auto gpuBudget = surface->Diagnostics().gpuMemory;
+    if (gpuBudget.swapchainBytes != 640ULL * 360 * 4 * 2 || !gpuBudget.driverReserveBytes ||
+        !gpuBudget.pipelineReserveBytes)
+      return fail(__LINE__);
     const auto identity = surface->Diagnostics().device;
     if (!identity.name[0] || identity.name.back() != '\0' || identity.deviceIdsAvailable ||
         identity.driverVersionFormat != DriverVersionFormat::Unavailable)

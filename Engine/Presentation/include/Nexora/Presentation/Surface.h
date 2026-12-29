@@ -24,6 +24,21 @@ enum class PresentMode : std::uint8_t { VSync, Immediate };
 enum class ColorSpace : std::uint8_t { Srgb, Hdr10 };
 enum class SurfaceBackend : std::uint8_t { Automatic, Dx12, Vulkan, Metal };
 
+struct SurfaceMemoryOptions final {
+  // Zero with automatic disabled preserves unbounded allocation.
+  std::uint64_t budgetBytes{};
+  bool automatic{};
+  std::uint64_t driverReserveBytes{1ULL << 20};
+  std::uint64_t pipelineReserveBytes{1ULL << 20};
+};
+
+struct SurfaceMemoryUsage final {
+  std::uint64_t budgetBytes{}, reservedBytes{}, peakBytes{}, overBudgetBytes{};
+  std::uint64_t swapchainBytes{}, resourceBytes{}, driverReserveBytes{}, pipelineReserveBytes{};
+  std::uint64_t reportedBudgetBytes{}, reportedUsageBytes{}, unassignedUsageBytes{}, refusals{};
+  bool usageAvailable{}, creationRefused{};
+};
+
 struct SurfaceDescriptor final {
   Window::WindowHandle window;
   std::uint32_t width = 0;
@@ -37,6 +52,7 @@ struct SurfaceDescriptor final {
   // UI/Sprite-only surface: require hardware sRGB attachment encoding of linear input.
   // No UNORM fallback; DrawScene is unsupported. Default preserves existing mixed 3D consumers.
   bool srgbUiOutput = false;
+  SurfaceMemoryOptions gpuMemory{};
 };
 
 enum class DriverVersionFormat : std::uint8_t { Unavailable, VulkanRaw, DxgiUmd };
@@ -131,6 +147,7 @@ struct SurfaceDiagnostics final {
   bool uiTargetEncodesSrgb = false;
   std::uint64_t lastSubmission{};
   std::optional<std::uint64_t> localVideoBytes;
+  SurfaceMemoryUsage gpuMemory{};
 };
 
 struct UiVertex final {
@@ -689,6 +706,7 @@ enum class SurfaceStatus : std::uint8_t {
   InvalidDescriptor,
   WrongThread,
   Occluded,
+  BudgetExceeded,
 };
 
 // The adapter owns its swapchain/backbuffers; the application owns the adapter and source window.

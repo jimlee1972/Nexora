@@ -586,6 +586,7 @@ struct VulkanDevice::TextureRecord final {
 };
 
 struct VulkanDevice::PipelineRecord final {
+  detail::GpuPages::Lease reserve;
   PipelineDescriptor descriptor;
   VkPipeline pipeline{VK_NULL_HANDLE};
   VkRenderPass render_pass{VK_NULL_HANDLE};
@@ -752,6 +753,7 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
       InitializeBudgetQuery();
       RefreshGpuMemoryBudget();
     }
+    driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
   } catch (...) {
     const auto destroy =
         functions_.DestroyInstance
@@ -2036,6 +2038,7 @@ PipelineHandle VulkanDevice::CreatePipeline(const PipelineDescriptor &descriptor
   RequirePipelineCapabilities(Capabilities(), descriptor);
   if (descriptor.layout_hash == 0 || descriptor.shader_hash == 0)
     throw std::invalid_argument("pipeline hashes must be non-zero");
+  auto reserve = pages_.ReservePipeline();
   if (descriptor.type == PipelineType::Compute) {
     ShaderModuleOwner selected{device_, functions_.DestroyShaderModule};
     auto module = compute_shader_module_;
@@ -2065,6 +2068,7 @@ PipelineHandle VulkanDevice::CreatePipeline(const PipelineDescriptor &descriptor
                                            VK_NULL_HANDLE,
                                            -1};
     PipelineRecord record;
+    record.reserve = std::move(reserve);
     record.descriptor = descriptor;
     Check(functions_.CreateComputePipelines(device_, VK_NULL_HANDLE, 1, &info, nullptr,
                                             &record.pipeline),
@@ -2170,6 +2174,7 @@ PipelineHandle VulkanDevice::CreatePipeline(const PipelineDescriptor &descriptor
                                                    VK_NULL_HANDLE,
                                                    -1};
   PipelineRecord record;
+  record.reserve = std::move(reserve);
   record.descriptor = descriptor;
   record.render_pass = render_pass;
   Check(functions_.CreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline_info, nullptr,

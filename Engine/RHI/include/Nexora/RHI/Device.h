@@ -33,6 +33,8 @@ enum class GpuBudgetSource {
 };
 struct GpuMemoryStatistics final {
   GpuBudgetSource budget_source{};
+  // The residual is a sample, not another allocation. It may include other clients.
+  std::uint64_t unassigned_usage_bytes{}, driver_reserve_bytes{}, pipeline_reserve_bytes{};
   TextureHandle pending_texture{};
   BufferHandle pending_buffer{};
   std::uint64_t reported_budget_bytes{}, reported_usage_bytes{}, pending_move_bytes{};
@@ -79,6 +81,9 @@ struct DeviceCreationOptions final {
   // A nonzero manual budget also caps automatic detection.
   bool auto_gpu_memory_budget{};
   bool metal_linear_texture_pages{};
+  // Policy estimates for opaque native storage on budgeted devices.
+  std::uint64_t gpu_driver_reserve_bytes{};
+  std::uint64_t gpu_pipeline_reserve_bytes{64ULL << 10};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};

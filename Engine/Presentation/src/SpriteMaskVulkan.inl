@@ -17,7 +17,7 @@ void DestroySpriteMaskPass(SpriteMaskPass &pass) {
   if (pass.buffer)
     vkDestroyBuffer(device_, pass.buffer, nullptr);
   if (pass.memory)
-    vkFreeMemory(device_, pass.memory, nullptr);
+    FreeMemory(device_, pass.memory, nullptr);
   pass = {};
 }
 bool SpriteMaskTexturesAvailable(std::span<const UiDrawCommand> commands) const {
@@ -76,7 +76,7 @@ SpriteMaskPass *CreateSpriteMaskPass(Frame &frame, std::span<const UiDrawCommand
   const VkMemoryAllocateInfo allocate{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
                                       requirements.size, type};
   if (type == UINT32_MAX ||
-      vkAllocateMemory(device_, &allocate, nullptr, &pass.memory) != VK_SUCCESS ||
+      AllocateMemory(device_, &allocate, nullptr, &pass.memory) != VK_SUCCESS ||
       vkBindBufferMemory(device_, pass.buffer, pass.memory, 0) != VK_SUCCESS)
     return fail();
   const VkDescriptorPoolSize sizes[]{

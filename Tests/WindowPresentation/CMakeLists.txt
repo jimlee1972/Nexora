@@ -203,6 +203,12 @@ if(NEXORA_ENABLE_SLANG AND NEXORA_SLANGC_EXECUTABLE)
       --compiler "${NEXORA_SLANGC_EXECUTABLE}" --check)
 endif()
 
+add_executable(NexoraSurfaceMemoryTests SurfaceMemoryTests.cpp)
+target_include_directories(NexoraSurfaceMemoryTests PRIVATE "${CMAKE_SOURCE_DIR}/Engine/Presentation/src")
+target_link_libraries(NexoraSurfaceMemoryTests PRIVATE Nexora::Presentation)
+nexora_apply_defaults(NexoraSurfaceMemoryTests)
+add_test(NAME window_presentation.surface_memory COMMAND NexoraSurfaceMemoryTests)
+
 add_executable(NexoraGpuTimingTests GpuTimingTests.cpp)
 target_include_directories(NexoraGpuTimingTests PRIVATE "${CMAKE_SOURCE_DIR}/Engine/Presentation/src")
 target_link_libraries(NexoraGpuTimingTests PRIVATE Nexora::Presentation)

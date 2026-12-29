@@ -51,6 +51,9 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
       (backend != Backend::Metal ||
        (!options.gpu_memory_budget_bytes && !options.auto_gpu_memory_budget)))
     throw std::invalid_argument("linear texture pages require a managed Metal device");
+  if (options.gpu_driver_reserve_bytes && !options.gpu_memory_budget_bytes &&
+      !options.auto_gpu_memory_budget)
+    throw std::invalid_argument("GPU driver reserve requires a budget");
   if ((options.gpu_memory_budget_bytes || options.auto_gpu_memory_budget) &&
       (backend == Backend::Null || !options.gpu_buffer_page_bytes ||
        options.gpu_buffer_page_bytes % 65536 != 0))

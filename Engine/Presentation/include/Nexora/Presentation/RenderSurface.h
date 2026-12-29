@@ -24,6 +24,7 @@ struct RenderSurfaceDescriptor final {
   bool fitToWorkArea = false;
   bool srgbUiOutput = false;
   bool initiallyVisible = true;
+  SurfaceMemoryOptions gpuMemory{};
 };
 
 struct SurfaceInputSnapshot final {

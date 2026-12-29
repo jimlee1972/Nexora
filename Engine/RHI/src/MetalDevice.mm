@@ -340,6 +340,7 @@ struct MetalDevice::TextureRecord final {
 };
 
 struct MetalDevice::PipelineRecord final {
+  detail::GpuPages::Lease reserve;
   PipelineDescriptor descriptor;
   id<MTLRenderPipelineState> pipeline{};
   id<MTLComputePipelineState> compute_pipeline{};
@@ -387,6 +388,7 @@ MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
       throw std::runtime_error("Metal linear texture pages unavailable");
     if (pages_.Automatic())
       RefreshGpuMemoryBudget();
+    driver_reserve_ = pages_.ReserveDriver(options.gpu_driver_reserve_bytes);
     if (pages_.Enabled()) {
       relocation_queue_ = [device_ newCommandQueue];
       if (!relocation_queue_)
@@ -886,7 +888,7 @@ PipelineHandle MetalDevice::CreatePipeline(const PipelineDescriptor &descriptor)
     if (descriptor.layout_hash == 0 || descriptor.shader_hash == 0)
       throw std::invalid_argument("pipeline hashes must be non-zero");
     NSError *error = nil;
-    PipelineRecord record{descriptor};
+    PipelineRecord record{pages_.ReservePipeline(), descriptor};
     if (descriptor.type == PipelineType::Compute) {
       id<MTLFunction> selected_compute = compute_function_;
       if (descriptor.compute_shader != ComputeShaderVariant::GPUDriven) {

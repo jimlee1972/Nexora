@@ -57,9 +57,26 @@ void Run(PresentMode mode, std::uint8_t slots) {
   Require(bool(window), "DX12 native fixture window unavailable");
   const bool vsync = mode == PresentMode::VSync;
   const auto closes = Dx12Trace::pacingCloses;
-  Dx12Surface surface(
-      {window.handle, 320, 240, slots, mode, ColorSpace::Srgb, SurfaceBackend::Dx12, true},
-      *windows);
+  Dx12Surface surface({window.handle,
+                       320,
+                       240,
+                       slots,
+                       mode,
+                       ColorSpace::Srgb,
+                       SurfaceBackend::Dx12,
+                       true,
+                       false,
+                       {256ULL << 20}},
+                      *windows);
+  const auto memory = surface.Diagnostics().gpuMemory;
+  Require(memory.swapchainBytes && memory.reservedBytes <= memory.budgetBytes &&
+              memory.driverReserveBytes && memory.pipelineReserveBytes,
+          "missing presentation budget");
+  Require(surface.NotifyWindowExtent(65536, 65536) == SurfaceStatus::Ready &&
+              surface.Acquire() == SurfaceStatus::BudgetExceeded &&
+              surface.Diagnostics().gpuMemory.swapchainBytes == memory.swapchainBytes,
+          "failed resize lost swapchain quota");
+  Require(surface.NotifyWindowExtent(320, 240) == SurfaceStatus::Ready, "restore extent");
   const auto acquired = [&] {
     static_cast<void>(windows->PumpEvents());
     const auto waited = Dx12Trace::pacingWaits;

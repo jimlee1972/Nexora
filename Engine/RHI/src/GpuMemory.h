@@ -35,6 +35,8 @@ class GpuPages final {
   Size page_size_{}, next_id_{};
   bool retain_{}, automatic_{};
   Size cap_{}, detected_limit_{};
+  std::size_t primary_heap_{};
+  Size pipeline_bytes_{};
   GpuMemoryStatistics stats_{};
   std::vector<TextureHandle> pending_siblings_;
   struct HeapState {
@@ -76,11 +78,13 @@ class GpuPages final {
   }
 
 public:
+  enum class Category { Resource, Auxiliary, Pipeline, Driver };
   struct Range final {
     GpuPages *pool{};
     Page *page{};
     Size offset{}, bytes{}, alignment{};
-    bool alias{}, auxiliary{};
+    bool alias{};
+    Category category{};
     Size active{}, submitted{}, sequence{};
     void Use(Size key, Size value, Size order) noexcept {
       if (alias && (value > submitted || (value == submitted && order >= sequence))) {
@@ -105,6 +109,7 @@ public:
   void Configure(const DeviceCreationOptions &options) {
     stats_.budget_bytes = options.gpu_memory_budget_bytes;
     automatic_ = options.auto_gpu_memory_budget;
+    pipeline_bytes_ = options.gpu_pipeline_reserve_bytes;
     cap_ = stats_.budget_bytes ? stats_.budget_bytes : UINT64_MAX;
     if (automatic_ || stats_.budget_bytes)
       page_size_ = options.gpu_buffer_page_bytes;
@@ -116,7 +121,8 @@ public:
   // account for externally owned resources and never admit another allocation.
   template <class Factory>
   Lease Allocate(Size bytes, Size alignment, Size kind, Factory create,
-                 const Range *before = nullptr, std::size_t heap = 0, bool auxiliary = false) {
+                 const Range *before = nullptr, std::size_t heap = 0,
+                 Category category = Category::Resource) {
     if (before)
       heap = before->page->heap;
     if (heap >= heaps_.size() || !Enabled() || !bytes || !alignment ||
@@ -185,8 +191,12 @@ public:
     result->offset = start;
     result->bytes = bytes;
     result->alignment = alignment;
-    result->auxiliary = auxiliary;
-    if (auxiliary)
+    result->category = category;
+    if (category == Category::Pipeline)
+      stats_.pipeline_reserve_bytes += bytes;
+    if (category == Category::Driver)
+      stats_.driver_reserve_bytes += bytes;
+    if (category == Category::Auxiliary)
       stats_.auxiliary_bytes += bytes;
     result->pool = this;
     return result;
@@ -202,8 +212,28 @@ public:
       return {};
     if (bytes == UINT64_MAX)
       throw GpuBudgetExceeded{};
-    return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap, true);
+    return Allocate(
+        bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap,
+        Category::Auxiliary);
   }
+  Lease ReservePipeline() { return ReserveInternal(Category::Pipeline, pipeline_bytes_); }
+  Lease ReserveDriver(Size bytes) { return ReserveInternal(Category::Driver, bytes); }
+
+private:
+  Lease ReserveInternal(Category category, Size bytes) {
+    if (!Enabled() || !bytes)
+      return {};
+    std::size_t heap;
+    {
+      std::lock_guard lock{mutex_};
+      heap = primary_heap_;
+    }
+    return Allocate(
+        bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap, category);
+  }
+
+public:
+  // Only the coordinator changes automatic policy.
   bool Automatic() const noexcept { return automatic_; }
   void Refresh(BudgetSample sample) {
     std::lock_guard lock{mutex_};
@@ -218,6 +248,8 @@ public:
     // A host-visible allocation on another heap cannot offset local driver usage.
     const auto credit =
         sample.heap_count ? heaps_[sample.primary_heap].reserved : stats_.reserved_bytes;
+    primary_heap_ = sample.heap_count ? sample.primary_heap : 0;
+    stats_.unassigned_usage_bytes = sample.usage - (std::min)(sample.usage, credit);
     detected_limit_ = Headroom(sample.budget, sample.usage, credit);
     for (std::size_t i = 0; i < heaps_.size(); ++i) {
       const auto &input = sample.heaps[i];
@@ -385,7 +417,11 @@ private:
     page.occupied.erase(range.offset);
     --stats_.allocation_count;
     stats_.live_bytes -= range.bytes;
-    if (range.auxiliary)
+    if (range.category == Category::Driver)
+      stats_.driver_reserve_bytes -= range.bytes;
+    if (range.category == Category::Pipeline)
+      stats_.pipeline_reserve_bytes -= range.bytes;
+    if (range.category == Category::Auxiliary)
       stats_.auxiliary_bytes -= range.bytes;
     if (page.occupied.empty() &&
         (!page.kind || !retain_ || stats_.reserved_bytes > stats_.budget_bytes ||
@@ -402,6 +438,7 @@ private:
 class ManagedDevice : public Device {
 protected:
   GpuPages pages_;
+  GpuPages::Lease driver_reserve_;
   std::shared_ptr<int> recording_pin_;
   void ConfigureMemory(const DeviceCreationOptions &options) {
     pages_.Configure(options);

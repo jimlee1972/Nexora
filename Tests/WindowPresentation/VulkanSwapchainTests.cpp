@@ -198,9 +198,26 @@ void Run(PresentMode mode, std::uint8_t slots) {
   auto windows = Window::CreateWindowSystem();
   const auto window = windows->Create({"Nexora Vulkan swapchain contracts", 320, 240, true, true});
   Require(bool(window), "swapchain fixture window unavailable");
-  VulkanSurface surface(
-      {window.handle, 320, 240, slots, mode, ColorSpace::Srgb, SurfaceBackend::Vulkan, true},
-      *windows);
+  VulkanSurface surface({window.handle,
+                         320,
+                         240,
+                         slots,
+                         mode,
+                         ColorSpace::Srgb,
+                         SurfaceBackend::Vulkan,
+                         true,
+                         false,
+                         {256ULL << 20}},
+                        *windows);
+  const auto memory = surface.Diagnostics().gpuMemory;
+  Require(memory.swapchainBytes && memory.reservedBytes <= memory.budgetBytes &&
+              memory.driverReserveBytes && memory.pipelineReserveBytes,
+          "missing presentation budget");
+  Require(surface.NotifyWindowExtent(65536, 65536) == SurfaceStatus::Ready &&
+              surface.Acquire() == SurfaceStatus::BudgetExceeded &&
+              surface.Diagnostics().gpuMemory.swapchainBytes == memory.swapchainBytes,
+          "failed resize lost swapchain quota");
+  Require(surface.NotifyWindowExtent(320, 240) == SurfaceStatus::Ready, "restore extent");
   const auto acquired = [&] {
     static_cast<void>(windows->PumpEvents());
     Require(surface.Acquire() == SurfaceStatus::Ready, "swapchain acquire failed");
