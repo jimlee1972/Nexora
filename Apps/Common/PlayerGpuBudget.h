@@ -7,16 +7,41 @@ namespace nexora::player {
 class PlayerGpuBudget final {
   std::uint64_t deferredPackets_{};
   bool deferred_{};
+  unsigned retirementRebuilds_{};
   unsigned reducedFrames_{}, rebuilds_{};
   using Status = Nexora::Presentation::SurfaceStatus;
+  using Diagnostics = Nexora::Presentation::SurfaceDiagnostics;
+  Diagnostics earlier_{};
+  // Keep only cumulative report counters. Device identity, usage and fences are epoch-local.
+  static void AddCounters(Diagnostics &total, const Diagnostics &source) noexcept {
+    total.acquiredFrames += source.acquiredFrames;
+    total.presentedFrames += source.presentedFrames;
+    total.recoverablePresentFrames += source.recoverablePresentFrames;
+    total.resizeGenerations += source.resizeGenerations;
+    total.sceneDrawCalls += source.sceneDrawCalls;
+    total.sceneTextureUploads += source.sceneTextureUploads;
+    total.sceneGeometryResidency.uploads += source.sceneGeometryResidency.uploads;
+    total.sceneGeometryResidency.hits += source.sceneGeometryResidency.hits;
+    total.nativeUiDrawCalls += source.nativeUiDrawCalls;
+    total.nativeUiTextureUploads += source.nativeUiTextureUploads;
+    total.spriteInstancedDrawCalls += source.spriteInstancedDrawCalls;
+    total.spriteGpuInstances += source.spriteGpuInstances;
+    total.spriteInstanceUploadBytes += source.spriteInstanceUploadBytes;
+    total.gpuMemory.recoveryPasses += source.gpuMemory.recoveryPasses;
+    total.gpuMemory.recoveredBytes += source.gpuMemory.recoveredBytes;
+  }
   template <class Surface, class Reset>
   Status Recover(Surface &surface, bool acquire, Reset reset) {
     if (rebuilds_ >= 2)
       return Status::DeviceLost;
     ++rebuilds_;
+    Diagnostics previous{};
+    if constexpr (requires { surface.Diagnostics().presentedFrames; })
+      previous = surface.Diagnostics();
     const auto status = surface.RecreateDevice(acquire);
     if (status == Status::Ready || status == Status::BudgetExceeded ||
         status == Status::OutOfDate || status == Status::Occluded || status == Status::ZeroExtent) {
+      AddCounters(earlier_, previous);
       history_ = {};
       packets_ = lastLocalRefusals_ = lastRefusals_ = feedback_ = 0;
       reducedFrames_ = 120;
@@ -29,6 +54,27 @@ class PlayerGpuBudget final {
   std::uint64_t lastRefusals_{}, lastLocalRefusals_{};
 
 public:
+  Diagnostics SessionDiagnostics(Diagnostics current) const {
+    AddCounters(current, earlier_);
+    return current;
+  }
+  // Run only between images. Leave cache maintenance before invalidating the whole device.
+  template <class Surface, class Reset, class Operation>
+  bool RetireTextures(Surface &surface, Reset reset, Operation operation) {
+    auto status = Status::Ready;
+    const bool complete = operation([&](const auto &ids) {
+      if (status == Status::Ready && !ids.empty())
+        status = surface.ReleaseSpriteTextures(ids);
+      return status == Status::Ready;
+    });
+    if (status != Status::DeviceLost)
+      return complete && status == Status::Ready;
+    // Destruction releases every old ID. Never replay a release against a replacement.
+    if (Recover(surface, false, reset) != Status::Ready)
+      return false;
+    ++retirementRebuilds_;
+    return true;
+  }
   template <class Surface, class Reset> Status Begin(Surface &surface, Reset reset) {
     deferred_ = false;
     auto status = surface.BeginFrame();
@@ -46,6 +92,7 @@ public:
   const auto &History() const { return history_; }
   std::string ProfileJson() const {
     auto out = std::string(",\"gpu_device_rebuild_attempts\":") + std::to_string(rebuilds_) +
+               ",\"gpu_retirement_rebuilds\":" + std::to_string(retirementRebuilds_) +
                ",\"gpu_deferred_packets\":" + std::to_string(deferredPackets_) +
                ",\"gpu_feedback_bytes\":" + std::to_string(feedback_) +
                ",\"gpu_profile_missed\":" + std::to_string(missed_) + ",\"gpu_memory_history\":[";

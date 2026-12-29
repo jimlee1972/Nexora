@@ -1,12 +1,21 @@
 # Standalone 2D gameplay Player
 
-On device loss during normal acquisition, drawing or presentation, the Player allows
+On device loss during texture retirement, acquisition, drawing or presentation, the Player allows
 two [device replacement](../../Engine/Presentation/README.md#device-replacement) attempts
 per session. It keeps the window and gameplay state, clears device-local cache records
 and profiling history, and starts at reduced detail. Draw recovery reuses the CPU
 packet once without repeating gameplay. A lost present drops the image. Failure to
-replace the device or redraw remains an error. The report records
-`gpu_device_rebuild_attempts`. Native fault recovery acceptance is pending.
+replace the device remains an error. The report records all attempts in
+`gpu_device_rebuild_attempts` and successful between-frame retirement recoveries in
+`gpu_retirement_rebuilds`. Recovery waits for cache maintenance to return, replaces
+the device without acquiring an image and invalidates old Atlas IDs. The next frame
+requests visible content from CPU sources. Invalid release requests still fail.
+
+Final frame, resize, draw, upload and recovery counters include earlier devices.
+Current reservations, device identity, effects measurements and memory history describe
+the latest device. Frame traces sample the presenting device before LRU retirement.
+Time spent retiring textures falls into the next frame interval. Native fault recovery
+acceptance is pending.
 
 Native Player JSON includes `gpu_feedback_bytes` and `gpu_memory_history` with the
 latest 60 samples, oldest first. The first successful recorded packet and every 120th

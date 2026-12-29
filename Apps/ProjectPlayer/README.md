@@ -37,17 +37,24 @@ frames, the cache retains up to 128 generations at full detail or 64 under press
 This leaves room for the candidate and retained scene packets, each with up to 64 Atlases.
 An acquisition refusal can shed another eight cold entries. Resolution changes retire
 old IDs before reloading from immutable package pixels. The native report includes
-`sprite_upload_bytes` for accepted uploads and `sprite_evictions` for retired cache IDs
-including cleanup of unconfirmed generations between frames. These are logical cache
+`sprite_upload_bytes` for accepted uploads and `sprite_evictions` for successfully retired
+resident cache IDs. Cleanup of unconfirmed uploads and device teardown are excluded. These are logical cache
 counters. Consult surface diagnostics for native reservation totals.
 
-On device loss during normal acquisition, drawing or presentation, the Player allows
+On device loss during texture retirement, acquisition, drawing or presentation, the Player allows
 two [device replacement](../../Engine/Presentation/README.md#device-replacement) attempts
 per session. It keeps the window and gameplay state, clears device-local cache records
 and profiling history, and starts at reduced detail. Draw recovery reuses the CPU
 packet once without repeating gameplay. A lost present drops the image. Failure to
-replace the device or redraw remains an error. The report records
-`gpu_device_rebuild_attempts`. Native fault recovery acceptance is pending.
+replace the device remains an error. The report records all attempts in
+`gpu_device_rebuild_attempts` and successful between-frame retirement recoveries in
+`gpu_retirement_rebuilds`. Recovery waits for cache maintenance to return, replaces
+the device without acquiring an image and invalidates old Atlas IDs. The next frame
+requests visible content from CPU sources. Invalid release requests still fail.
+
+Final frame, resize, draw, upload and recovery counters include earlier devices.
+Current reservations, device identity, effects measurements and memory history describe
+the latest device. Native fault recovery acceptance is pending.
 
 Native Player JSON includes `gpu_feedback_bytes` and `gpu_memory_history` with the
 latest 60 samples, oldest first. The first successful recorded packet and every 120th

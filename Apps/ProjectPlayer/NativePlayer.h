@@ -167,7 +167,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
     }
   }
   module.Unload(); // Stop/destroy code before draining or destroying native resources.
-  const auto observed = surface.Diagnostics();
+  const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
   const auto drained = surface.DrainAndDestroy();
   if (drained != SurfaceStatus::Ready || failed || !frames || !observed.presentedFrames ||
       !observed.sceneDrawCalls) {

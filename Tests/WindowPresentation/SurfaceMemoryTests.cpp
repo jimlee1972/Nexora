@@ -1,5 +1,6 @@
 #include "../../Apps/Common/PlayerGpuBudget.h"
 #include "../../Apps/Common/PlayerMeshLod.h"
+#include "../../Apps/Common/TextureStreaming.h"
 #include "../../Engine/RHI/src/GpuMemory.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include "SceneTextureStream.h"
@@ -11,7 +12,80 @@ void Require(bool condition) {
   if (!condition)
     throw std::runtime_error("surface GPU budget contract failed");
 }
+void RetirementRecovery() {
+  using namespace Nexora::Presentation;
+  struct Surface {
+    SurfaceStatus release{SurfaceStatus::DeviceLost}, replacement{SurfaceStatus::Ready};
+    unsigned releases{}, attempts{};
+    SurfaceDiagnostics counters{};
+    SurfaceDiagnostics Diagnostics() const { return counters; }
+    SurfaceStatus ReleaseSpriteTextures(std::span<const std::uint64_t> ids) {
+      Require(ids.size() == 1 && ids.front() == 17);
+      ++releases;
+      return release;
+    }
+    SurfaceStatus RecreateDevice(bool acquire) {
+      Require(!acquire);
+      ++attempts;
+      return replacement;
+    }
+    SurfaceStatus BeginFrame() { return SurfaceStatus::DeviceLost; }
+  } surface;
+  nexora::player::TextureStreaming cache;
+  nexora::player::PlayerGpuBudget budget;
+  std::array<std::byte, 64> pixels{};
+  const std::array visible{UiTextureUpload{17, 4, 4, 16, pixels}};
+  cache.Recorded(cache.Prepare(visible, 64, 128));
+  bool inside{};
+  unsigned resets{};
+  auto reset = [&] {
+    Require(!inside);
+    ++resets;
+    cache = {};
+    cache.SetReduced(true, [](const auto &) { return true; });
+  };
+  auto changeMip = [&](auto release) {
+    inside = true;
+    const auto ok = cache.SetReduced(!cache.Reduced(), release);
+    inside = false;
+    return ok;
+  };
+  surface.counters.presentedFrames = 5;
+  surface.counters.spriteGpuInstances = 160;
+  surface.counters.gpuMemory.recoveredBytes = 4096;
+  surface.counters.gpuMemory.adapterReservedBytes = 8192;
+  surface.counters.lastSubmission = 42;
+  surface.release = SurfaceStatus::InvalidDescriptor;
+  Require(!budget.RetireTextures(surface, reset, changeMip));
+  Require(!surface.attempts && cache.ResidentBytes() == 64 && !resets);
+  surface.release = SurfaceStatus::DeviceLost;
+  Require(budget.RetireTextures(surface, reset, changeMip));
+  Require(surface.releases == 2 && surface.attempts == 1 && resets == 1 && !cache.ResidentBytes());
+  surface.counters = {};
+  surface.counters.presentedFrames = 2;
+  surface.counters.spriteGpuInstances = 64;
+  surface.counters.gpuMemory.adapterReservedBytes = 512;
+  const auto totals = budget.SessionDiagnostics(surface.Diagnostics());
+  Require(totals.presentedFrames == 7 && totals.spriteGpuInstances == 224 &&
+          totals.gpuMemory.recoveredBytes == 4096 && totals.gpuMemory.adapterReservedBytes == 512 &&
+          !totals.lastSubmission);
+  Require(budget.Observe({}) && cache.Reduced());
+  auto reload = cache.Prepare(visible, 64, 128);
+  Require(reload.bytes == 16);
+  cache.Recorded(reload);
+  surface.release = SurfaceStatus::Ready;
+  Require(budget.RetireTextures(surface, reset, changeMip) && resets == 1 && !cache.Reduced());
+  Require(budget.ProfileJson().find("\"gpu_retirement_rebuilds\":1,") != std::string::npos);
+  surface.release = SurfaceStatus::DeviceLost;
+  surface.replacement = SurfaceStatus::Unsupported;
+  cache.Recorded(cache.Prepare(visible, 64, 128));
+  Require(!budget.RetireTextures(surface, reset, changeMip));
+  Require(budget.SessionDiagnostics(surface.Diagnostics()).presentedFrames == 7);
+  Require(budget.Begin(surface, reset) == SurfaceStatus::DeviceLost && surface.attempts == 2 &&
+          resets == 1);
+}
 void Rebuild() {
+  RetirementRecovery();
   using namespace Nexora::Presentation;
   struct Fake {
     unsigned draws{}, rebuilds{};

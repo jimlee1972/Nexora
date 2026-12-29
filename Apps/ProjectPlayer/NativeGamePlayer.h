@@ -90,12 +90,6 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   std::uint64_t sprite_evictions{}, sprite_upload_bytes{};
 #if defined(NEXORA_PROJECT_PLAYER_2D)
   TextureStreaming sprite_cache;
-  auto retire = [&](const auto &ids) {
-    if (surface.ReleaseSpriteTextures(ids) != SurfaceStatus::Ready)
-      return false;
-    sprite_evictions += sprite_cache.ResidentCount(ids);
-    return true;
-  };
 #endif
   const auto resetTextures = [&] {
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -103,6 +97,18 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     sprite_cache.SetReduced(true, [](const auto &) { return true; });
 #endif
   };
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+  const auto maintain = [&](auto operation) {
+    return gpuBudget.RetireTextures(surface, resetTextures, [&](auto release) {
+      return operation([&](const auto &ids) {
+        if (!release(ids))
+          return false;
+        sprite_evictions += sprite_cache.ResidentCount(ids);
+        return true;
+      });
+    });
+  };
+#endif
   std::shared_ptr<StaticView> published;
   bool started{}, failed{}, module_loaded{};
   std::uint64_t frames{}, transitions{}, rejected{};
@@ -118,8 +124,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       break;
     }
 #if defined(NEXORA_PROJECT_PLAYER_2D)
-    if (sprite_session &&
-        !sprite_cache.BeginGameFrame(gpuBudget.Observe(surface.Diagnostics().gpuMemory), retire)) {
+    if (sprite_session && !maintain([&](auto retire) {
+          return sprite_cache.BeginGameFrame(gpuBudget.Observe(surface.Diagnostics().gpuMemory),
+                                             retire);
+        })) {
       std::cerr << "Game Sprite texture retirement failed\n";
       failed = true;
       break;
@@ -135,7 +143,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #if defined(NEXORA_PROJECT_PLAYER_2D)
       if (acquired == SurfaceStatus::BudgetExceeded) {
         const auto cold = sprite_cache.PressureBatch();
-        if (!cold.empty() && !retire(cold)) {
+        if (!cold.empty() && !maintain([&](auto retire) { return retire(cold); })) {
           std::cerr << "Game Sprite pressure eviction failed\n";
           failed = true;
           break;
@@ -403,7 +411,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   }
   session.Stop();
   module.Unload();
-  const auto observed = surface.Diagnostics();
+  const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
   const auto drained = surface.DrainAndDestroy();
   if (failed || !frames || drained != SurfaceStatus::Ready)
     return 1;

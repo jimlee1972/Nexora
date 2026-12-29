@@ -102,7 +102,12 @@ On the owning thread after `DeviceLost`, `RenderSurface::RecreateDevice(acquire)
 tears down the backend and creates a new one on the same window with the saved surface
 options and current extent. It rotates `UiResourceDomain()`, invalidates all native
 generations, clears streaming metadata and optionally acquires without pumping events.
-CPU owners must republish every required asset. A failed replacement can leave the
+CPU owners must republish every required asset. On device loss during between-frame
+`ReleaseSpriteTextures`, Players finish the cache operation and use `RecreateDevice(false)`.
+Replacement discards the old texture domain. Do not retry old releases on the new device.
+Raw surface counters restart with the backend. Player session reports accumulate selected
+counters before replacement and keep live reservations local to the current device.
+A failed replacement can leave the
 surface unusable. Check the return status. Independent RHI devices have their own
 [device recovery contract](../RHI/README.md#independent-device-recovery).
 

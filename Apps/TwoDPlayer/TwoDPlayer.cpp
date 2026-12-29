@@ -822,6 +822,20 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     std::array<bool, static_cast<std::size_t>(Nexora::Window::Key::F12) + 1> keys{};
     nexora::player::TextureStreaming streaming;
     std::uint64_t atlasUploadBytes{}, peakAtlasBytes{}, streamFrames{}, atlasEvictions{};
+    const auto resetTextures = [&] {
+      streaming = {};
+      if (project && project->uploadBytes)
+        streaming.SetReduced(true, [](const auto &) { return true; });
+    };
+    const auto evictTextures = [&](const auto &ids) {
+      return gpuBudget.RetireTextures(*surface.surface, resetTextures, [&](auto release) {
+        if (!release(ids))
+          return false;
+        atlasEvictions += streaming.ResidentCount(ids);
+        streaming.Forget(ids);
+        return true;
+      });
+    };
     unsigned rendered{}, movementFrames{}, uiFrames{}, assetReloads{};
     std::uint64_t submittedAudioFrames{};
     unsigned uiSaves{}, uiOpens{};
@@ -846,16 +860,15 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       assets.Tick();
       const auto published = std::chrono::steady_clock::now();
       const auto retiredContent = content.CollectRetiredTextures(8);
-      if (native && !retiredContent.empty())
-        Check(surface.surface->ReleaseSpriteTextures(retiredContent) ==
-                  Nexora::Presentation::SurfaceStatus::Ready,
-              "content texture retirement");
+      auto retiredUi = ui.CollectRetiredTextures();
+      if (native && (!retiredContent.empty() || !retiredUi.empty())) {
+        // Drain both queues against one device before the next acquisition.
+        retiredUi.insert(retiredUi.end(), retiredContent.begin(), retiredContent.end());
+        Check(gpuBudget.RetireTextures(*surface.surface, resetTextures,
+                                       [&](auto release) { return release(retiredUi); }),
+              "content and UI texture retirement");
+      }
       streaming.Forget(retiredContent);
-      const auto retiredUi = ui.CollectRetiredTextures();
-      if (native && !retiredUi.empty())
-        Check(surface.surface->ReleaseSpriteTextures(retiredUi) ==
-                  Nexora::Presentation::SurfaceStatus::Ready,
-              "UI texture retirement");
       Check(input.BeginFrame(), "input frame");
       if (lifecycle.ExitRequested())
         break;
@@ -867,21 +880,18 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
       if (native) {
         if (project && project->uploadBytes) {
           const auto reduced = gpuBudget.Observe(surface.surface->Diagnostics().gpuMemory);
-          Check(streaming.SetReduced(reduced,
-                                     [&](const auto &ids) {
-                                       if (surface.surface->ReleaseSpriteTextures(ids) !=
-                                           Nexora::Presentation::SurfaceStatus::Ready)
-                                         return false;
-                                       atlasEvictions += streaming.ResidentCount(ids);
-                                       return true;
-                                     }),
+          const auto changeMip = [&](auto release) {
+            return streaming.SetReduced(reduced, [&](const auto &ids) {
+              if (!release(ids))
+                return false;
+              atlasEvictions += streaming.ResidentCount(ids);
+              return true;
+            });
+          };
+          Check(gpuBudget.RetireTextures(*surface.surface, resetTextures, changeMip),
                 "Atlas mip retirement");
         }
-        const auto status = gpuBudget.Begin(*surface.surface, [&] {
-          streaming = {};
-          if (project && project->uploadBytes)
-            streaming.SetReduced(true, [](const auto &) { return true; });
-        });
+        const auto status = gpuBudget.Begin(*surface.surface, resetTextures);
         if (surface.surface->CloseRequested()) {
           interruptedBatch = true;
           (void)lifecycle.RequestClose();
@@ -980,13 +990,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         updateDisplay();
         if (status == Nexora::Presentation::SurfaceStatus::BudgetExceeded) {
           const auto cold = streaming.PressureBatch();
-          if (!cold.empty()) {
-            Check(surface.surface->ReleaseSpriteTextures(cold) ==
-                      Nexora::Presentation::SurfaceStatus::Ready,
-                  "GPU pressure Atlas retirement");
-            streaming.Forget(cold);
-            atlasEvictions += cold.size();
-          }
+          if (!cold.empty())
+            Check(evictTextures(cold), "GPU pressure Atlas retirement");
         }
         if (status == Nexora::Presentation::SurfaceStatus::BudgetExceeded ||
             status == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
@@ -1289,9 +1294,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                        project->uploadBytes, project->cacheBytes, atlasEvictions);
             },
             [&] {
-              streaming = {};
+              resetTextures();
               if (project && project->uploadBytes) {
-                streaming.SetReduced(true, [](const auto &) { return true; });
                 streamPlan = streaming.Prepare(extracted->Uploads(), project->uploadBytes,
                                                project->cacheBytes);
               }
@@ -1319,7 +1323,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
             captured = true;
           } else
             presented = gpuBudget.Present(*surface.surface, [&] {
-              streaming = {};
+              resetTextures();
               streamPlan = {};
             });
           // A window request during module update can invalidate the acquired image. The next
@@ -1337,13 +1341,6 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
             streamFrames += streamPlan.ready ? 0U : 1U;
             ++rendered;
           }
-          if (!streamPlan.evict.empty()) {
-            Check(surface.surface->ReleaseSpriteTextures(streamPlan.evict) ==
-                      Nexora::Presentation::SurfaceStatus::Ready,
-                  "streaming LRU retirement");
-            streaming.Forget(streamPlan.evict);
-            atlasEvictions += streamPlan.evict.size();
-          }
           if (!traceFile.empty() && presented == Nexora::Presentation::SurfaceStatus::Ready) {
             const auto finished = std::chrono::steady_clock::now();
             NexoraAssetUsageV1 usage{};
@@ -1356,6 +1353,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                          storage ? storage->SaveMilliseconds() - saveBefore : 0, instances.size(),
                          visible, usage, surface.surface->Diagnostics());
           }
+          if (!streamPlan.evict.empty())
+            Check(evictTextures(streamPlan.evict), "streaming LRU retirement");
         }
       }
       if (project && wantsAudio && !audioOutput && now >= nextAudioAttempt) {
@@ -1435,8 +1434,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
     }
     const auto finalWidth = display.State().pixel_width;
     const auto finalHeight = display.State().pixel_height;
-    const auto gpu =
-        native ? surface.surface->Diagnostics() : Nexora::Presentation::SurfaceDiagnostics{};
+    const auto gpu = native ? gpuBudget.SessionDiagnostics(surface.surface->Diagnostics())
+                            : Nexora::Presentation::SurfaceDiagnostics{};
     if (native && !project)
       Check(gpu.spriteInstancedDrawCalls >= rendered && gpu.spriteGpuInstances >= rendered * 32,
             "Zig batches must reach native GPU instancing");
