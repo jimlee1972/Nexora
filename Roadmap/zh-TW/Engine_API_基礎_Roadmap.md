@@ -11,6 +11,10 @@
 **已完成：** ✅ API-M1 Math/geometry；✅ API-M2 foundation types；✅ API-M3 VFS/I/O；
 ✅ API-M4 services；✅ API-M5 World/Game facade；✅ API-M6 C/Zig bindings 與 ABI versioning。
 
+[CLI 與 MCP 伺服器](../../Tools/CLI/README.md) 共用 Python 指令註冊表及不需圖形介面的原生編輯程式。
+首版支援工作區與根目錄場景查詢、驗證、版本比對後編輯、變更預覽及檢查點復原。
+寫入須由主機明確啟用。目前僅做靜態檢查，原生整合與 MCP 用戶端驗收仍待執行，與 API-M1 至 API-M6 分開追蹤。
+
 ## 1. 目的與缺口
 
 現有模組已證明 lifecycle、RHI、scene 與各 runtime contract，但「有測試的內部型別」不等於「遊戲作者可長期依賴的 Engine API」。本 Roadmap 補齊一般 3D 引擎應有的 Math、Transform、字串、檔案 I/O、時間、識別、容器與診斷表面，並同時定義 C++、穩定 C ABI、Zig 三層界線。

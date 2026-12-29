@@ -25,6 +25,7 @@ option(NEXORA_ENABLE_ASSET_PIPELINE "Build the V1-M5 authoring/cooking and bundl
 option(NEXORA_ENABLE_EDITOR_SDK
        "Build the V1-M6 reflection, plugin host, scene editor, and prefab foundation" ON)
 option(NEXORA_ENABLE_EDITOR "Build the standalone Nexora Editor preview" ON)
+option(NEXORA_BUILD_COMMAND_HOST "Build the CLI and MCP project host with Editor Core" ON)
 option(NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL
        "Build the Dear ImGui graphical Editor shell" OFF)
 # Resources are shared by the Editor and its native startup regression.
@@ -336,6 +337,9 @@ if(NOT NEXORA_HEADLESS)
   endif()
   if(NEXORA_ENABLE_EDITOR)
     add_subdirectory(Engine/Editor)
+    if(NEXORA_BUILD_COMMAND_HOST)
+      add_subdirectory(Tools/CLI)
+    endif()
     if(NEXORA_FEATURE_SCALAR_MATERIAL_TOOL)
       add_subdirectory(Plugins/ScalarMaterial)
     endif()
@@ -413,6 +417,12 @@ if(BUILD_TESTING)
     endif()
     if(NEXORA_ENABLE_EDITOR)
       add_subdirectory(Tests/Editor)
+      if(TARGET NexoraCommandHost)
+        add_test(NAME cli.commands_and_mcp
+          COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/Tools/CLI/TestCommands.py"
+                  "$<TARGET_FILE:NexoraCommandHost>")
+        set_tests_properties(cli.commands_and_mcp PROPERTIES TIMEOUT 180)
+      endif()
       if(NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL)
         add_subdirectory(Tests/EditorImGui)
       endif()

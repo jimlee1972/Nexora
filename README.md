@@ -31,6 +31,7 @@ Toolchain setup: [Codex Cloud setup script](cloud-setup.sh).
 
 ### Documentation
 
+- [Headless CLI and MCP server](Tools/CLI/README.md)
 - [Showcase usage and packaging](Apps/Showcase/README.md)
 - [Editor](Apps/Editor/README.md)
 - [Runtime](Engine/Runtime/README.md) and [renderer](Engine/Renderer/README.md) contracts
@@ -76,6 +77,7 @@ ctest --preset linux-development
 
 ### 文件入口
 
+- [無視窗 CLI 與 MCP 伺服器](Tools/CLI/README.md)
 - [Showcase 使用與封裝](Apps/Showcase/README.md)
 - [Editor](Apps/Editor/README.md)
 - [Runtime](Engine/Runtime/README.md) 與 [Renderer](Engine/Renderer/README.md) Contract

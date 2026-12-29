@@ -11,6 +11,12 @@ Local crash/game-log persistence is tracked in [Crash Logging Delivery](Crash_Lo
 **Completed:** ✅ API-M1 math/geometry; ✅ API-M2 foundation types; ✅ API-M3 VFS/I/O;
 ✅ API-M4 services; ✅ API-M5 World/Game facade; ✅ API-M6 C/Zig bindings and ABI versioning.
 
+The [CLI and MCP server](../../Tools/CLI/README.md) share a Python command registry
+and a native UI-independent authoring host. The first scope covers workspace and
+root scene inspection, validation, revision-checked edits, preview and checkpoint undo.
+Writes require explicit host opt-in. Static checks only. Native integration and MCP
+client acceptance remain pending and separate from API-M1 through API-M6.
+
 ## 1. Purpose and gap
 
 Existing modules prove lifecycle, RHI, scene, and runtime contracts, but tested internal types are not yet a durable game-author API. This roadmap adds the math, transform, text, file I/O, time, identity, collection, and diagnostics surface expected from a 3D engine, with explicit C++, stable C ABI, and Zig boundaries.
