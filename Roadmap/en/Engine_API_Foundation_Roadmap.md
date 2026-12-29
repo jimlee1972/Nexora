@@ -68,6 +68,8 @@ Direct saves reuse the session World and restore the saved Sprite pool
 capacity and allocation order, including from older NPS2 blocks.
 Large session saves stream through the private Player pipe with independent
 64 MiB World and Sprite budgets and a checksummed binary payload.
+Direct snapshots also retain up to 129 MiB of mixer state, including module
+assets, retired PCM generations, playback positions, routing and gains.
 Deleted authored subtrees retain their reserved IDs across scene transitions.
 Camera-less game scenes use the Player default camera after restore.
 Direct restores publish input bindings, edges, device and pointer state in

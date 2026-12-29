@@ -1,5 +1,7 @@
 #include "Nexora/Runtime/GameplayAudio.h"
 #include "GameplayAudioQueue.h"
+#include "GameplayAudioWire.h"
+#include "Nexora/Foundation/CheckpointLimits.h"
 #include "Nexora/Runtime/Wave.h"
 #include "ReplayFingerprint.h"
 #include <algorithm>
@@ -10,6 +12,7 @@
 #include <stdexcept>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #if defined(__linux__)
 #include <dlfcn.h>
@@ -33,7 +36,16 @@ template <typename Function> Function LoadWaveFunction(HMODULE library, const ch
   return result;
 }
 #endif
+constexpr std::uint32_t kMixerFormat = 0x3141584e; // NXA1
 bool ValidGain(float gain) { return std::isfinite(gain) && gain >= 0 && gain <= 16; }
+bool ValidUnit(float gain) { return std::isfinite(gain) && gain >= 0 && gain <= 1; }
+bool ValidSend(const GameplayAudio::VoiceSend &send) {
+  return ValidUnit(send.dry) && std::ranges::all_of(send.gains, ValidUnit);
+}
+bool ValidRender(const GameplayAudio::VoiceRender &render) {
+  return ValidUnit(render.left) && ValidUnit(render.right) && std::isfinite(render.rate) &&
+         render.rate >= .25 && render.rate <= 4;
+}
 } // namespace
 struct GameplayAudio::Impl {
   struct Residency {
@@ -580,10 +592,7 @@ void GameplayAudio::SetAuxiliaryProcessor(AuxiliaryProcessor processor, void *co
 }
 bool GameplayAudio::SetVoiceSend(std::uint64_t voice, VoiceSend send) noexcept {
   auto &s = *impl_;
-  if (s.thread != std::this_thread::get_id() || !std::isfinite(send.dry) || send.dry < 0 ||
-      send.dry > 1 || !std::ranges::all_of(send.gains, [](float gain) {
-        return std::isfinite(gain) && gain >= 0 && gain <= 1;
-      }))
+  if (s.thread != std::this_thread::get_id() || !ValidSend(send))
     return false;
   auto *v = s.Find(voice);
   if (!v)
@@ -601,9 +610,7 @@ GameplayAudio::VoiceSends(std::uint64_t voice) const noexcept {
 }
 bool GameplayAudio::SetVoiceRender(std::uint64_t voice, VoiceRender render) noexcept {
   auto &s = *impl_;
-  if (s.thread != std::this_thread::get_id() || !std::isfinite(render.left) ||
-      !std::isfinite(render.right) || render.left < 0 || render.left > 1 || render.right < 0 ||
-      render.right > 1 || !std::isfinite(render.rate) || render.rate < .25 || render.rate > 4)
+  if (s.thread != std::this_thread::get_id() || !ValidRender(render))
     return false;
   auto *v = s.Find(voice);
   if (!v)
@@ -670,6 +677,156 @@ std::optional<std::uint64_t> GameplayAudio::ReplayFingerprint() const {
       hash.Scalar(gain);
   }
   return hash.value;
+}
+
+std::optional<std::vector<std::byte>> GameplayAudio::Checkpoint() const try {
+  const auto &s = *impl_;
+  if (s.thread != std::this_thread::get_id())
+    return {};
+  const auto count = s.residency->generations;
+  const auto overhead = 64 + 20 * std::size_t(count) + 72 * s.voices.size();
+  if (overhead > foundation::kCheckpointMixerBytes ||
+      s.residency->live > foundation::kCheckpointMixerBytes - overhead)
+    return {};
+  audio::detail::Writer out;
+  out.bytes.reserve(static_cast<std::size_t>(s.residency->live) + overhead);
+  out.Put(kMixerFormat);
+  out.Put(s.rate);
+  out.Put(static_cast<std::uint32_t>(s.voices.size()));
+  out.Put(count);
+  out.Put(s.next_id);
+  out.Put(s.mixed_frames);
+  out.Put(s.residency->peak);
+  for (auto gain : s.gains)
+    out.Put(gain);
+  std::vector<std::uint64_t> assets;
+  for (const auto &[asset, sample] : s.assets)
+    assets.push_back(asset);
+  std::ranges::sort(assets);
+  std::unordered_map<const Impl::Sample *, std::uint32_t> indices;
+  auto generation = [&](std::uint64_t asset, const Impl::Sample *sample) {
+    if (!indices.emplace(sample, static_cast<std::uint32_t>(indices.size())).second)
+      return;
+    out.Put(asset);
+    out.Put(sample->rate);
+    out.Put(sample->channels);
+    out.Put(static_cast<std::uint32_t>(sample->pcm.size()));
+    out.Pcm(sample->pcm);
+  };
+  for (auto asset : assets)
+    generation(asset, s.assets.at(asset).get());
+  for (const auto &voice : s.voices)
+    if (voice.id)
+      generation(0, voice.sample.get());
+  if (indices.size() != count)
+    return {};
+  for (const auto &v : s.voices) {
+    out.Put(v.id);
+    if (!v.id)
+      continue;
+    out.Put(indices.at(v.sample.get()));
+    out.Put(v.cursor);
+    out.Put(v.bus);
+    out.Put(static_cast<std::uint32_t>(v.loop | (v.paused << 1) | (v.render.downmix << 2)));
+    out.Put(v.gain);
+    out.Put(v.render.left);
+    out.Put(v.render.right);
+    out.Put(v.render.rate);
+    out.Put(v.send.dry);
+    for (auto gain : v.send.gains)
+      out.Put(gain);
+  }
+  if (out.bytes.size() > foundation::kCheckpointMixerBytes)
+    return {};
+  return std::move(out.bytes);
+} catch (...) {
+  return {};
+}
+
+bool GameplayAudio::RestoreCheckpoint(std::span<const std::byte> bytes) try {
+  auto &live = *impl_;
+  if (live.thread != std::this_thread::get_id() || bytes.size() > foundation::kCheckpointMixerBytes)
+    return false;
+  audio::detail::Reader in{bytes};
+  std::uint32_t magic{}, rate{}, capacity{}, count{};
+  if (!in.Get(magic) || magic != kMixerFormat || !in.Get(rate) || rate != live.rate ||
+      !in.Get(capacity) || capacity != live.voices.size() || !in.Get(count) ||
+      count > live.limits.assets + capacity)
+    return false;
+  GameplayAudio candidate(rate, capacity, live.limits);
+  auto &s = *candidate.impl_;
+  s.reload_owner = live.reload_owner;
+  std::uint64_t peak{};
+  if (!in.Get(s.next_id) || !s.next_id || !in.Get(s.mixed_frames) || !in.Get(peak) ||
+      peak > s.limits.live_bytes)
+    return false;
+  for (auto &gain : s.gains)
+    if (!in.Get(gain) || !ValidGain(gain))
+      return false;
+  std::vector<std::shared_ptr<const Impl::Sample>> generations;
+  generations.reserve(count);
+  for (std::uint32_t i = 0; i < count; ++i) {
+    std::uint64_t asset{};
+    std::uint32_t sampleRate{}, channels{}, samples{};
+    if (!in.Get(asset) || !in.Get(sampleRate) || sampleRate < 8000 || sampleRate > 192000 ||
+        !in.Get(channels) || (channels != 1 && channels != 2) || !in.Get(samples) || !samples ||
+        samples % channels || samples > (s.limits.live_bytes - s.residency->live) / sizeof(float))
+      return false;
+    const auto size = std::uint64_t(samples) * sizeof(float);
+    if (asset && (s.assets.contains(asset) || !s.Admit(asset, size)))
+      return false;
+    std::vector<float> pcm;
+    if (!in.Pcm(pcm, samples) ||
+        !std::ranges::all_of(pcm, [](float v) { return std::isfinite(v) && std::abs(v) <= 1; }))
+      return false;
+    generations.push_back(
+        std::make_shared<Impl::Sample>(sampleRate, channels, std::move(pcm), s.residency));
+    if (asset) {
+      s.assets.emplace(asset, generations.back());
+      s.active_bytes += size;
+    }
+  }
+  if (peak < s.residency->live)
+    return false;
+  s.residency->peak = peak;
+  std::unordered_set<std::uint64_t> ids;
+  for (auto &v : s.voices) {
+    if (!in.Get(v.id))
+      return false;
+    if (!v.id)
+      continue;
+    std::uint32_t index{}, flags{};
+    if ((!live.sink && !live.staged_output_available) || v.id >= s.next_id ||
+        !ids.insert(v.id).second || !in.Get(index) || index >= count || !in.Get(v.cursor) ||
+        !std::isfinite(v.cursor) || v.cursor < 0 || !in.Get(v.bus) || v.bus < 1 || v.bus > 3 ||
+        !in.Get(flags) || flags > 7 || !in.Get(v.gain) || !ValidGain(v.gain) ||
+        !in.Get(v.render.left) || !in.Get(v.render.right) || !in.Get(v.render.rate) ||
+        !in.Get(v.send.dry))
+      return false;
+    v.loop = flags & 1;
+    v.paused = flags & 2;
+    v.render.downmix = flags & 4;
+    v.sample = generations[index];
+    for (auto &gain : v.send.gains)
+      if (!in.Get(gain))
+        return false;
+    const auto frames = static_cast<double>(v.sample->pcm.size() / v.sample->channels);
+    // A loop wraps before the next mixed frame. Keep the raw cursor, including
+    // up to one source step from the previous render coefficients.
+    if ((v.loop ? v.cursor > frames + 4.0 * v.sample->rate / rate : v.cursor >= frames) ||
+        (v.bus == 3 && v.loop) || !ValidRender(v.render) || !ValidSend(v.send))
+      return false;
+  }
+  // Every decoded generation must belong to a registration or a playing slot.
+  if (!in.bytes.empty() ||
+      std::ranges::any_of(generations,
+                          [](const auto &sample) { return sample.use_count() == 1; }) ||
+      !SwapReloadMixer(candidate))
+    return false;
+  live.mixed_frames = s.mixed_frames;
+  return true;
+} catch (...) {
+  return false;
 }
 
 std::optional<GameplayAudio::Playback> GameplayAudio::CapturePlayback() const {

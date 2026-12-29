@@ -75,7 +75,7 @@ class PlayerControl {
                       runtime::GameSceneSession *session, std::string bytes) {
     if (prepared_ || tick_ || running_ || !pending_.empty())
       return false;
-    if (!gameplay.get_twod && bytes.size() > foundation::kCheckpointSectionBytes)
+    if (bytes.size() > session_wire::kMaxBytes)
       return false;
     std::istringstream in(std::move(bytes));
     const bool replacement = in.peek() == 'R';
@@ -116,13 +116,14 @@ class PlayerControl {
         return gameplay.actions.ControlValue(0, NEXORA_INPUT_DEVICE_KEYBOARD, 0, key);
       });
     }
+    const auto worldBytes = in.eof() ? in.view().size() : static_cast<std::size_t>(in.tellg());
+    if (worldBytes > foundation::kCheckpointSectionBytes)
+      return false;
     if (gameplay.get_twod) {
       std::string marker;
       std::uint64_t fingerprint{};
       std::size_t length{};
-      if (in.tellg() < 0 ||
-          in.tellg() > static_cast<std::streamoff>(foundation::kCheckpointSectionBytes) ||
-          !(in >> marker >> fingerprint >> length) || marker != "SP1" || !length ||
+      if (!(in >> marker >> fingerprint >> length) || marker != "SP1" || !length ||
           length > foundation::kCheckpointSectionBytes || in.get() != ' ')
         return false;
       std::vector<std::byte> playback(length);
@@ -131,8 +132,13 @@ class PlayerControl {
           gameplay.sprite_check() != fingerprint)
         return false;
     }
-    if (!End(in))
-      return false;
+    if (!End(in)) {
+      const auto offset = in.tellg();
+      if (offset < 0 ||
+          !tools.PrepareAudio(gameplay.audio, std::as_bytes(std::span(in.view().substr(
+                                                  static_cast<std::size_t>(offset))))))
+        return false;
+    }
     if (size) {
       if (!gameplay.RestoreModule(module, state))
         return false;
@@ -190,7 +196,7 @@ class PlayerControl {
     };
     bool valid = true;
     std::ostringstream header;
-    std::optional<std::vector<std::byte>> playback;
+    std::optional<std::vector<std::byte>> playback, audio;
     if (full) {
       const bool sprites = bool(gameplay.get_twod);
       if (sprites && gameplay.save_sprites)
@@ -215,6 +221,12 @@ class PlayerControl {
         valid = bool(header) && !playback->empty() &&
                 playback->size() <= foundation::kCheckpointSectionBytes &&
                 header.view().size() + playback->size() <= session_wire::kMaxBytes;
+      }
+      if (valid) {
+        audio = gameplay.audio.Checkpoint();
+        valid = audio &&
+                (header.view().size() + (playback ? playback->size() : 0) + 1 + audio->size() <=
+                 session_wire::kMaxBytes);
       }
       out << " 0";
     } else if (session) {
@@ -264,6 +276,9 @@ class PlayerControl {
         std::cout << R"({"ok":false,"code":"invalid_state"})" << std::endl;
         return;
       }
+    } else if (full) {
+      out << " 4";
+      tools.SaveBindings(out);
     } else if (!tools.SaveAudio(out, gameplay.audio, probe)) {
       std::cout << R"({"ok":false,"code":"unsupported_voice"})" << std::endl;
       return;
@@ -297,7 +312,8 @@ class PlayerControl {
     if (full) {
       if (module->GetReloadStats().successful_reloads)
         std::cout << R"(,"reloaded":true)";
-      const auto size = header.view().size() + (playback ? playback->size() : 0);
+      const auto size =
+          header.view().size() + (playback ? playback->size() : 0) + 1 + audio->size();
       const bool streamed = size > session_wire::kInlineBytes;
       if (streamed)
         std::cout << R"(,"worldBytes":)" << size << "}" << std::endl;
@@ -306,6 +322,9 @@ class PlayerControl {
       session_wire::WriteHex(std::cout, std::as_bytes(std::span(header.view())));
       if (playback)
         session_wire::WriteHex(std::cout, *playback);
+      constexpr std::array separator = {std::byte{' '}};
+      session_wire::WriteHex(std::cout, separator);
+      session_wire::WriteHex(std::cout, *audio);
       if (streamed) {
         std::cout << std::endl;
         return;

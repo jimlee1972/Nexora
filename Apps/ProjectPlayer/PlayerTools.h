@@ -1,11 +1,14 @@
 #pragma once
 #include "ControlVisuals.h"
 #include "Nexora/Runtime/GameSceneSession.h"
+#include "Nexora/Runtime/Wave.h"
 #include <charconv>
+#include <cmath>
 #include <iomanip>
 
 namespace nexora::player::control {
 class PlayerTools {
+  bool restoringMixer_{};
   std::map<Id, Id> sources_;
   // Change token for the WAVE payload. A UUID alone survives reimport.
   std::map<Id, Id> waveRevisions_;
@@ -28,6 +31,8 @@ class PlayerTools {
       if (!(in >> bus >> gain) || !End(in))
         return false;
       auto index = bus == "master" ? 0u : bus == "music" ? 1u : bus == "sfx" ? 2u : 3u;
+      if (restoringMixer_)
+        return index < 3 && std::isfinite(gain) && gain >= 0 && gain <= 16;
       return api.set_bus_gain(ctx, index, gain) == 0;
     }
     Id id{};
@@ -37,7 +42,10 @@ class PlayerTools {
       if (!End(in) || (!sources_.contains(id) && sources_.size() >= 64))
         return false;
       auto target = sources_.contains(id) ? sources_.at(id) : nextSource_ + 1;
-      if (!audio.RegisterWave(target, payload))
+      // Direct restore has already published exactly the generations seen by the module.
+      // Replay media validation and rebuild CLI handles without registering a new generation.
+      if (restoringMixer_ ? !runtime::audio::InspectWave(payload)
+                          : !audio.RegisterWave(target, payload))
         return false;
       Id revision = 14695981039346656037ULL;
       for (auto value : payload)
@@ -185,11 +193,33 @@ public:
     }
     return true;
   }
-  bool RestoreAudio(std::istream &in, runtime::GameplayAudio &audio) const {
+  bool PrepareAudio(runtime::GameplayAudio &audio, std::span<const std::byte> bytes) {
+    if (restoringMixer_ || !audio.RestoreCheckpoint(bytes))
+      return false;
+    restoringMixer_ = true;
+    return true;
+  }
+  bool RestoreAudio(std::istream &in, runtime::GameplayAudio &audio) {
     // Original checkpoints end immediately after skin bindings.
     if (End(in))
-      return true;
+      return !restoringMixer_;
     unsigned version{}, count{};
+    if (restoringMixer_) {
+      Id request{}, next{};
+      if (!(in >> version >> request >> next >> count) || version != 4 || request != lastRequest_ ||
+          next != nextSource_ || count != sources_.size())
+        return false;
+      for (const auto &[source, asset] : sources_) {
+        Id key{}, target{}, revision{};
+        if (!(in >> key >> target >> revision) || key != source || target != asset ||
+            revision != waveRevisions_.at(asset))
+          return false;
+      }
+      if (!End(in))
+        return false;
+      restoringMixer_ = false;
+      return true;
+    }
     runtime::GameplayAudio::Playback state;
     if (!(in >> version >> state.next_id >> state.rate >> count) ||
         (version != 2 && version != 3) || count > 64)

@@ -458,7 +458,13 @@ edges, pointer deltas and input sequence before V3 import. Older files retain
 their held controls and tick. They cannot recover missing input edges or
 bindings that were created after startup.
 The restored module must reproduce the saved bytes on immediate recapture.
-Current snapshots preserve mixer bus gains. Older snapshots use setup gains.
+New direct snapshots also store a mixer block of up to 129 MiB. It contains
+decoded audio, including module registrations and older samples still owned
+by playing voices. Keep the file private. Voice slots, fractional positions,
+gains, routing and mixed-frame count survive restore. Playing voices require
+available output. The launcher still checks external WAVE files. Device
+buffers and external processor histories stay local to the new process.
+Older snapshots retain their original playback and gain rules.
 Modules must support state migration after startup, serialize stable identifiers
 and keep callbacks free of external side effects. Direct snapshots cannot
 capture unloading scenes, external services, cached pointers or device resources.

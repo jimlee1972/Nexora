@@ -114,8 +114,11 @@ Box contacts use the 15 separating axes of oriented boxes. Sphere contacts
 use the closest feature in box-local space. Sweeps bound linear and angular approach
 speeds along each separating plane. Contact-point impulses account for mass, inertia, friction and
 restitution. Ray and overlap queries use the same collider orientation.
-For live voices the Player verifies the WAVE change token and restores
-playback only with an available output. Native acceptance remains pending.
+Direct saves append an NXA1 mixer block up to 129 MiB. Before V3 import the
+Player restores registrations and every active or retained generation. During
+setup it verifies media and reconstructs source handles without overwriting
+mixer state. Legacy simulation saves retain the existing WAVE change token
+checks. Live voices require available output. Native acceptance remains pending.
 
 When RuntimeText is enabled the Player links its shaping adapter and accepts
 a single trusted font at session start. The owner thread builds a text packet

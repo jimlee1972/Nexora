@@ -86,6 +86,59 @@ void PlaybackCheckpoint() {
   std::thread wrong([&] { assert(!original.ReplayFingerprint()); });
   wrong.join();
 }
+void FullMixerCheckpoint() {
+  using nexora::runtime::GameplayAudio;
+  Capture before, after;
+  GameplayAudio live(48000, 4), resumed(48000, 4);
+  auto api = live.Api(), cached = resumed.Api();
+  auto voiceApi = live.StateApi();
+  live.SetOutput(Capture::Write, &before);
+  const std::array<float, 4> stereo{.5F, -.25F, .125F, .75F};
+  const std::array<float, 3> mono{.125F, .25F, .375F};
+  NexoraAudioPlayDesc play{10, NEXORA_AUDIO_BUS_MUSIC, 1, .5F};
+  std::uint64_t first{}, second{}, line{};
+  assert(live.RegisterPcm(10, 48000, 2, stereo) && !api.play(api.context, &play, &first) &&
+         !api.play(api.context, &play, &second) && !api.set_paused(api.context, second, 1) &&
+         live.SetVoiceRender(first, {true, .75F, .5F, 2.25}) &&
+         live.SetVoiceSend(first, {.75F, {0, .5F, .25F, 0}}) && live.Pump(1) &&
+         live.RegisterPcm(10, 24000, 1, mono) &&
+         !voiceApi.play_voice(voiceApi.context, 10, .5F, &line) &&
+         !voiceApi.set_voice_bus_gain(voiceApi.context, .25F) && live.RemoveAsset(10) &&
+         live.RegisterPcm(11, 48000, 2, stereo) && !api.set_bus_gain(api.context, 0, .5F));
+  const auto bytes = live.Checkpoint();
+  assert(bytes && !live.CapturePlayback() && Usage(live).retired_generations == 2 &&
+         !resumed.RestoreCheckpoint(*bytes));
+  resumed.SetOutput(Capture::Write, &after);
+  assert(resumed.RegisterPcm(12, 48000, 1, mono));
+  const auto old = resumed.Checkpoint();
+  auto damaged = *bytes;
+  damaged.push_back(std::byte{0});
+  assert(!resumed.RestoreCheckpoint(damaged));
+  damaged.resize(bytes->size() - 1);
+  assert(!resumed.RestoreCheckpoint(damaged));
+  // Header plus the first generation descriptor, then normalized float32 PCM.
+  damaged = *bytes;
+  std::fill_n(damaged.begin() + 76, 4, std::byte{0xff});
+  assert(!resumed.RestoreCheckpoint(damaged) && resumed.Checkpoint() == old && !after.calls);
+  GameplayAudio small(48000, 4, {1, 8, 8});
+  small.SetOutput(Capture::Write, &after);
+  assert(!small.RestoreCheckpoint(*bytes));
+  std::thread foreign([&] { assert(!live.Checkpoint() && !resumed.RestoreCheckpoint(*bytes)); });
+  foreign.join();
+  assert(resumed.RestoreCheckpoint(*bytes) && cached.context == resumed.Api().context &&
+         resumed.Checkpoint() == bytes && resumed.ReplayFingerprint() == live.ReplayFingerprint() &&
+         SameUsage(Usage(live), Usage(resumed)) && !after.calls &&
+         resumed.MixedFrames() == live.MixedFrames() && resumed.VoiceCursor(first) == .25 &&
+         resumed.VoiceCursor(second) == 0);
+  assert(!api.set_paused(api.context, second, 0) && !cached.set_paused(cached.context, second, 0) &&
+         live.Pump(7) && resumed.Pump(7) && before.samples == after.samples &&
+         live.ReplayFingerprint() == resumed.ReplayFingerprint() &&
+         Usage(resumed).retired_generations == 1);
+  play.asset = 11;
+  std::uint64_t nextA{}, nextB{};
+  assert(!api.play(api.context, &play, &nextA) && !cached.play(cached.context, &play, &nextB) &&
+         nextA == nextB && nextA > line && resumed.Checkpoint() == live.Checkpoint());
+}
 void ReloadMixer() {
   using nexora::runtime::GameplayAudio;
   GameplayAudio live(48000, 4), reference(48000, 4), foreign(48000, 4);
@@ -160,6 +213,7 @@ void ReloadMixer() {
 } // namespace
 int main() {
   PlaybackCheckpoint();
+  FullMixerCheckpoint();
   ReloadMixer();
   nexora::runtime::GameplayAudio audio(48000, 2);
   auto api = audio.Api();

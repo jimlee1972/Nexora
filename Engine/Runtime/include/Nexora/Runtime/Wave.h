@@ -32,6 +32,7 @@ private:
       : data_(data), rate_(rate), channels_(channels), sample_bytes_(sample_bytes) {}
   std::span<const std::byte> data_;
   std::uint32_t rate_{}, channels_{}, sample_bytes_{};
-  friend std::optional<WavePcmView> InspectWave(std::span<const std::byte>, std::size_t) noexcept;
+  friend NEXORA_RUNTIME_API std::optional<WavePcmView> InspectWave(std::span<const std::byte>,
+                                                                   std::size_t) noexcept;
 };
 } // namespace nexora::runtime::audio

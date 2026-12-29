@@ -70,6 +70,10 @@ public:
   // Owner-thread comparison only. Includes retired sample generations and non-default routing.
   // The first probe of each immutable generation scans its PCM. No device or sink calls.
   [[nodiscard]] std::optional<std::uint64_t> ReplayFingerprint() const;
+  // Full owner-thread mixer checkpoint, including retired generations. Restore keeps
+  // borrowed API contexts, device handles and processor callbacks with the destination.
+  [[nodiscard]] std::optional<std::vector<std::byte>> Checkpoint() const;
+  [[nodiscard]] bool RestoreCheckpoint(std::span<const std::byte> bytes);
   // Requires a fresh mixer. Restores all slots together without calling the sink.
   bool RestorePlayback(const Playback &state);
   explicit GameplayAudio(std::uint32_t sample_rate = 48000, std::uint32_t maximum_voices = 64);

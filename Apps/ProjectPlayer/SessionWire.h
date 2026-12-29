@@ -11,7 +11,8 @@ namespace nexora::player::session_wire {
 // The private pipe is text on Windows. Stream hex through a fixed buffer, with
 // only one final newline, even if the header ends halfway through a chunk.
 inline constexpr std::size_t kInlineBytes = 8u << 20;
-inline constexpr std::size_t kMaxBytes = 2 * foundation::kCheckpointSectionBytes + 128;
+inline constexpr std::size_t kMaxBytes =
+    2 * foundation::kCheckpointSectionBytes + foundation::kCheckpointMixerBytes + 128;
 inline constexpr std::size_t kChunkBytes = 64u << 10;
 
 inline void WriteHex(std::ostream &out, std::span<const std::byte> data) {

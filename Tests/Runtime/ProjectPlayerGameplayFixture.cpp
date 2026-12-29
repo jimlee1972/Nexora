@@ -105,6 +105,17 @@ int32_t Update(void *opaque, double delta) {
     if (state.actions.bind(state.actions.context, 0, 1, &binding))
       return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
   }
+  // A module-owned asset registered after startup has no CLI media handle.
+  // Replacing it on resumed updates requires restoration before the first tick.
+  if (state.updates == 0 || state.updates == 3 || state.updates == 4) {
+    constexpr unsigned char wave[]{'R',  'I',  'F', 'F', 40, 0,    0, 0, 'W', 'A', 'V', 'E',
+                                   'f',  'm',  't', ' ', 16, 0,    0, 0, 1,   0,   1,   0,
+                                   0x80, 0xbb, 0,   0,   0,  0x77, 1, 0, 2,   0,   16,  0,
+                                   'd',  'a',  't', 'a', 4,  0,    0, 0, 0,   0,   0,   0};
+    if ((state.updates && state.mixer.remove_asset(state.mixer.context, 42)) ||
+        state.mixer.register_wave(state.mixer.context, 42, wave, sizeof(wave)))
+      return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
+  }
   ++state.updates;
   return NEXORA_GAMEPLAY_OK;
 }

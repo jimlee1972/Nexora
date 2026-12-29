@@ -1551,7 +1551,8 @@ class ReplayFile:
 # Keep the ordinary JSON response and session formats for small saves. The
 # large frame is private to the launcher and never becomes an MCP argument.
 SESSION_INLINE_BYTES = 8 << 20
-SESSION_WORLD_BYTES = (128 << 20) + 128
+# World and Sprite each have 64 MiB. The mixer carries 128 MiB of PCM plus routing.
+SESSION_WORLD_BYTES = ((64 + 64 + 129) << 20) + 128
 SESSION_CHUNK_BYTES = 64 << 10
 
 

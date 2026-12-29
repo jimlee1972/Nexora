@@ -26,6 +26,18 @@ buffers, mixed-frame telemetry and external processor histories are excluded.
 This allows checking a voice retained across a source replacement even when
 a checkpoint could no longer reconstruct it from the current source.
 
+A full `GameplayAudio::Checkpoint` encodes each distinct live PCM generation
+once, including removed or replaced samples held by voices. The little-endian
+`NXA1` block contains registrations, slot order, voice and next IDs, raw
+fractional cursors, loop and pause flags, bus and render gains, playback rate,
+downmix, dry and auxiliary sends, residency peak and mixed-frame count.
+`RestoreCheckpoint` checks sample bounds, routing, generation references,
+rate, slot capacity and the destination's residency budgets before publishing
+in place. It needs an available output for active slots. The entire block
+fits in 129 MiB. Neither operation opens a device or calls the sink. Borrowed
+API contexts, native output queues and processor histories stay with the
+destination. An invalid block leaves the current mixer unchanged.
+
 The C++ owner may use `CapturePlayback` and `RestorePlayback` for ordinary
 music and SFX voices on current registrations with default render and send
 coefficients. These operations may allocate and must run outside the device
