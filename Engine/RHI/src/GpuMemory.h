@@ -475,9 +475,9 @@ public:
   }
 
   // Reserve only earlier holes. Neither side can be recycled until completion.
-  template <class Records>
+  template <class Records, class Handle = TextureHandle>
   auto Plan(Records &records, Size completed, Lease &target, bool &busy, Size &selected,
-            const std::span<const TextureHandle> *allowed = nullptr,
+            const std::span<const Handle> *allowed = nullptr,
             std::span<const void *const> uploading = {}) -> typename Records::mapped_type * {
     using Record = typename Records::mapped_type;
     // Fully packed pages and trailing gaps cannot accept earlier records.
@@ -506,10 +506,9 @@ public:
         continue;
       if (allowed &&
           (record.slice->alias ||
-           std::ranges::find(
-               *allowed, TextureHandle{static_cast<std::uint32_t>(key),
-                                       static_cast<std::uint32_t>(static_cast<Size>(key) >> 32)}) ==
-               allowed->end()))
+           std::ranges::find(*allowed, Handle{static_cast<std::uint32_t>(key),
+                                              static_cast<std::uint32_t>(static_cast<Size>(key) >>
+                                                                         32)}) == allowed->end()))
         continue;
       const auto &range = *record.slice;
       auto found = holes.find(range.page->kind);
@@ -624,6 +623,7 @@ protected:
   GpuPages pages_;
   std::uint64_t estimated_us_{};
   const std::span<const TextureHandle> *allowed_idle_{};
+  const std::span<const BufferHandle> *allowed_buffers_{};
   GpuPages::Lease driver_reserve_;
   std::shared_ptr<int> recording_pin_;
   void ConfigureMemory(const DeviceCreationOptions &options) {
@@ -671,9 +671,10 @@ protected:
       std::uint64_t selected{};
       auto *texture = pages_.Plan(textures, completed, destination_, busy, selected, allowed_idle_,
                                   upload_records_);
-      auto *buffer = (texture || allowed_idle_)
-                         ? nullptr
-                         : pages_.Plan(buffers, completed, destination_, busy, selected);
+      auto *buffer =
+          (texture || (allowed_buffers_ && allowed_buffers_->empty()))
+              ? nullptr
+              : pages_.Plan(buffers, completed, destination_, busy, selected, allowed_buffers_);
       if (!texture && !buffer) {
         if (!allowed_idle_)
           pages_.Trim();
@@ -820,15 +821,24 @@ public:
   }
   GpuMemoryStep MaintainIdleTextures(std::span<const TextureHandle> idle,
                                      GpuMemoryMaintenance policy) override {
+    return MaintainIdleResources(idle, {}, policy);
+  }
+  GpuMemoryStep MaintainIdleResources(std::span<const TextureHandle> idle,
+                                      std::span<const BufferHandle> buffers,
+                                      GpuMemoryMaintenance policy) override {
     if (!pages_.Automatic())
       return GpuMemoryStep::Idle;
     if ((moving_ || HasRetirements()) && !pool_move_)
       return GpuMemoryStep::Busy;
     struct Reset {
       ManagedDevice &device;
-      ~Reset() { device.allowed_idle_ = nullptr; }
+      ~Reset() {
+        device.allowed_idle_ = nullptr;
+        device.allowed_buffers_ = nullptr;
+      }
     } reset{*this};
     allowed_idle_ = &idle;
+    allowed_buffers_ = &buffers;
     return MaintainGpuMemory(policy);
   }
   GpuMemoryStep MaintainGpuMemory(GpuMemoryMaintenance policy) override {
@@ -856,7 +866,7 @@ public:
       const bool pressure = usage.over_budget_bytes || usage.heap_over_budget_bytes ||
                             usage.adapter_reserved_bytes > usage.adapter_budget_bytes;
       const auto spent = elapsed();
-      if ((allowed_idle_ && allowed_idle_->empty()) ||
+      if ((allowed_idle_ && allowed_idle_->empty() && allowed_buffers_->empty()) ||
           (!pressure && !fragmented && policy.fragmentation_percent != 0) ||
           spent >= policy.microseconds || estimated_us_ > policy.microseconds - spent) {
         estimated_us_ /= 2;

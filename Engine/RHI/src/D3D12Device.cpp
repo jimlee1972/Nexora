@@ -425,8 +425,8 @@ private:
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
   TextureHandle render_target_{};
   std::unordered_map<std::uint64_t, BufferSnapshot> buffer_snapshots_;
-  std::optional<double>
-  GpuMilliseconds(std::chrono::steady_clock::time_point submitted) const noexcept;
+  std::optional<double> GpuMilliseconds(std::chrono::steady_clock::time_point submitted,
+                                        double &start) const noexcept;
 #if NEXORA_D3D12_WORK_GRAPHS
   struct WorkGraphSnapshot final {
     WorkGraphHandle handle;
@@ -922,12 +922,16 @@ public:
           backing.Properties = heap;
           backing.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES;
           backing.SizeInBytes = UINT64(total - offset - skipped) * 65536;
+          const auto spare = chain.reserve ? (std::min)(8u, skipped) : 0u;
+          backing.SizeInBytes += UINT64(spare) * 65536;
           auto charge = pages_.Charge(backing.SizeInBytes);
           if (SUCCEEDED(device_->CreateHeap(&backing, IID_PPV_ARGS(&rec.tiles)))) {
             rec.sample_charge = std::move(charge);
             rec.base = chain.base;
             rec.firstTileMip = first;
             rec.tileCount = total - offset - skipped;
+            if (spare)
+              *chain.reserve = {shape.WidthInTexels, shape.HeightInTexels, spare};
             if (skipped)
               rec.coverage = box;
           }
@@ -1972,8 +1976,11 @@ public:
     if (!value || !capabilities_.gpu_timing_enabled)
       return;
     const auto &validated = static_cast<D3D12CommandList &>(commands);
-    const auto measured = validated.GpuMilliseconds(validated.submitted_at_);
+    double start = -1;
+    const auto measured = validated.GpuMilliseconds(validated.submitted_at_, start);
     std::lock_guard lock{mutex_};
+    if (measured && start >= 0)
+      overlap_.Add(diagnostics_.queue_overlap, validated.native_compute_, start, start + *measured);
     detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::Dx12Timestamps, value,
                              measured);
   }
@@ -2141,8 +2148,12 @@ public:
       WaitForFence(fence_value);
       CollectCompletedSubmissions();
       if (capabilities_.gpu_timing_enabled) {
-        const auto measured = validated->GpuMilliseconds(submitted_at);
+        double start = -1;
+        const auto measured = validated->GpuMilliseconds(submitted_at, start);
         std::lock_guard lock{mutex_};
+        if (measured && start >= 0)
+          overlap_.Add(diagnostics_.queue_overlap, validated->native_compute_, start,
+                       start + *measured);
         detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::Dx12Timestamps,
                                  fence_value, measured);
       }
@@ -2569,6 +2580,7 @@ private:
   std::unordered_map<std::uint64_t, detail::NativeWorkGraph> work_graphs_;
 #endif
   std::unordered_map<std::uint64_t, BufferRecord> buffers_;
+  detail::QueueWindow overlap_;
   DeviceDiagnostics diagnostics_;
   std::atomic<std::uint64_t> timeline_signals_{}, timeline_waits_{};
   mutable std::atomic<std::uint64_t> timeline_queries_{}, timeline_last_good_{};
@@ -2633,7 +2645,8 @@ D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue)
 }
 
 std::optional<double>
-D3D12CommandList::GpuMilliseconds(std::chrono::steady_clock::time_point submitted) const noexcept {
+D3D12CommandList::GpuMilliseconds(std::chrono::steady_clock::time_point submitted,
+                                  double &start) const noexcept {
   if (!timestamp_heap_ || !timestamp_readback_ || !timestamp_frequency_ ||
       device_.fence_->GetCompletedValue() == UINT64_MAX)
     return {};
@@ -2648,6 +2661,16 @@ D3D12CommandList::GpuMilliseconds(std::chrono::steady_clock::time_point submitte
   timestamp_readback_->Unmap(0, &written);
   if (!mapped)
     return {};
+  if (device_.capabilities_.independent_queues_enabled) {
+    auto *queue = native_compute_ ? device_.compute_queue_.Get() : device_.queue_.Get();
+    UINT64 gpu{}, cpu{};
+    LARGE_INTEGER frequency{};
+    if (queue && SUCCEEDED(queue->GetClockCalibration(&gpu, &cpu)) &&
+        QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0)
+      start = static_cast<double>(cpu) * 1000 / static_cast<double>(frequency.QuadPart) +
+              (static_cast<double>(values[0]) - static_cast<double>(gpu)) * 1000 /
+                  static_cast<double>(timestamp_frequency_);
+  }
   return detail::TimestampMilliseconds(values[0], values[1], 64,
                                        1000000000.0 / static_cast<double>(timestamp_frequency_),
                                        detail::CompletionWallMilliseconds(submitted));
@@ -3294,7 +3317,8 @@ void D3D12CommandList::Close() {
 void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> data,
                                   std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
                                   bool deferred, const SampledUpload *chain) {
-  const bool copy = deferred && copy_queue_;
+  const bool patch = chain && chain->patch;
+  const bool copy = deferred && copy_queue_ && !patch;
   const auto type = copy ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
   ComPtr<ID3D12CommandAllocator> finish_allocator;
   ComPtr<ID3D12GraphicsCommandList> finish;
@@ -3338,6 +3362,14 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       const auto description = record.resource->GetDesc();
       device_->GetCopyableFootprints(&description, record.base, count, 0, footprints.data(),
                                      nullptr, nullptr, &total);
+      if (patch) {
+        const auto layout = chain->Patch();
+        auto &tile = footprint.Footprint;
+        tile.Width = chain->region.width;
+        tile.Height = chain->region.height;
+        tile.RowPitch = (layout.pitch + 255u) & ~255u;
+        total = UINT64(tile.RowPitch) * layout.rows;
+      }
       D3D12_HEAP_PROPERTIES heap{};
       heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_READBACK;
       heap.CreationNodeMask = heap.VisibleNodeMask = 1;
@@ -3358,7 +3390,15 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         void *mapped{};
         const D3D12_RANGE empty{};
         Check(readback->Map(0, &empty, &mapped), "Map(texture upload)");
-        if (chain) {
+        if (patch) {
+          const auto layout = chain->Patch();
+          const auto &level = chain->levels[0];
+          const auto stride = footprint.Footprint.RowPitch;
+          for (unsigned y = 0; y < layout.rows; ++y)
+            detail::StageColor(static_cast<std::byte *>(mapped) + y * stride, stride,
+                               level.bytes.subspan(layout.offset + y * level.pitch, layout.pitch),
+                               layout.pitch, record.descriptor.format);
+        } else if (chain) {
           for (UINT i = 0; i < count; ++i) {
             const auto &level = chain->levels[i];
             detail::StageColor(static_cast<std::byte *>(mapped) + footprints[i].Offset,
@@ -3415,8 +3455,10 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         for (UINT i = 0; i < count; ++i) {
           destination.PlacedFootprint = footprints[i];
           source.SubresourceIndex = record.base + i;
-          const auto area = record.coverage;
-          if (!i && !area.Full()) {
+          const auto area = patch ? chain->region : record.coverage;
+          if (patch)
+            list->CopyTextureRegion(&source, area.x, area.y, 0, &destination, nullptr);
+          else if (!i && !area.Full()) {
             const D3D12_BOX box{area.x, area.y, 0, area.x + area.width, area.y + area.height, 1};
             list->CopyTextureRegion(&source, area.x, area.y, 0, &destination, &box);
           } else
@@ -3444,7 +3486,21 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
       auto *uploadQueue = copy ? copy_queue_.Get() : PrepareNativeQueueLocked(QueueType::Graphics);
-      if (record.tiles) {
+      if (patch) {
+        D3D12_TILE_SHAPE shape{};
+        device_->GetResourceTiling(record.resource.Get(), nullptr, nullptr, &shape, nullptr, 0,
+                                   nullptr);
+        Require(record.tiles && shape.WidthInTexels && shape.HeightInTexels,
+                "invalid sparse patch");
+        D3D12_TILED_RESOURCE_COORDINATE start{chain->region.x / shape.WidthInTexels,
+                                              chain->region.y / shape.HeightInTexels, 0,
+                                              record.base};
+        const UINT offset = record.tileCount + chain->patch - 1, countTiles = 1;
+        D3D12_TILE_REGION_SIZE region{1, FALSE, 0, 0, 0};
+        uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region,
+                                        record.tiles.Get(), 1, nullptr, &offset, &countTiles,
+                                        D3D12_TILE_MAPPING_FLAG_NONE);
+      } else if (record.tiles) {
         const bool partial = !record.coverage.Full();
         const UINT detail = partial ? record.region.NumTiles : 0;
         const D3D12_TILED_RESOURCE_COORDINATE starts[] = {{0, 0, 0, record.firstTileMip},

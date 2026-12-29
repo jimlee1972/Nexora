@@ -351,6 +351,7 @@ private:
   std::unordered_map<std::uint64_t, TextureRecord> textures_;
   std::unordered_map<std::uint64_t, BufferRecord> buffers_;
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
+  detail::QueueWindow overlap_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
   mutable std::uint64_t completed_submission_{};
@@ -648,6 +649,12 @@ TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
             layout = nil;
             probe = nil;
             if (bytes && bytes < [device_ heapTextureSizeAndAlignWithDescriptor:full].size) {
+              const auto size = [device_ heapTextureSizeAndAlignWithDescriptor:full].size;
+              const unsigned spare =
+                  chain.reserve && chain.base < tail
+                      ? static_cast<unsigned>((std::min)(decltype(bytes)(8), (size - bytes) / page))
+                      : 0;
+              bytes += spare * page;
               heap.size = bytes;
               auto charge = pages_.Charge(bytes);
               auto backing = [device_ newHeapWithDescriptor:heap];
@@ -662,6 +669,9 @@ TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
                 rec.sparseParent = parent;
                 rec.texture = view;
                 rec.base = chain.base;
+                if (chain.reserve && chain.base < tail)
+                  *chain.reserve = {static_cast<unsigned>(tile.width),
+                                    static_cast<unsigned>(tile.height), spare};
                 rec.tileWidth = tile.width;
                 rec.tileHeight = tile.height;
               }
@@ -847,6 +857,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
         for (unsigned i = 0; i < chain->count; ++i)
           total += align(chain->levels[i].pitch) * chain->levels[i].rows;
       }
+      if (chain && chain->patch)
+        total = align(chain->Patch().pitch) * chain->Patch().rows;
       readback_charge = pages_.Auxiliary(total);
       staging = [device_ newBufferWithLength:total options:MTLResourceStorageModeShared];
       const bool copy = deferred && copy_queue_;
@@ -871,7 +883,7 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                 mipLevel:record.base + i
                                    slice:0];
           }
-          if (record.sparseParent.tailSizeInBytes)
+          if (!chain->patch && record.sparseParent.tailSizeInBytes)
             [states updateTextureMapping:record.sparseParent
                                     mode:MTLSparseTextureMappingModeMap
                                   region:MTLRegionMake2D(0, 0, 1, 1)
@@ -887,7 +899,7 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
         std::size_t offset{};
         for (unsigned i = 0; i < chain->count; ++i) {
           const auto &level = chain->levels[i];
-          const auto stride = align(level.pitch);
+          const auto stride = align(chain->patch ? chain->Patch().pitch : level.pitch);
           SampledRegion box{0, 0, level.width, level.height};
           if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *))
             if (record.sparseParent && record.base + i < record.sparseParent.firstMipmapInTail)
@@ -904,8 +916,9 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
           [blit copyFromBuffer:staging
                      sourceOffset:offset
                 sourceBytesPerRow:stride
-              sourceBytesPerImage:stride * level.rows
-                       sourceSize:MTLSizeMake(box.width, box.height, 1)
+              sourceBytesPerImage:stride *
+                                  (chain->patch ? chain->Patch().rows : level.rows)sourceSize
+                                 :MTLSizeMake(box.width, box.height, 1)
                         toTexture:(record.sparseParent ? record.sparseParent
                                                        : record.texture)destinationSlice:0
                  destinationLevel:record.base + i
@@ -1472,6 +1485,13 @@ void MetalDevice::FinishSubmission(MetalCommandList &commands, std::uint64_t val
     }
   }
   std::lock_guard lock{mutex_};
+  if (measured && independent_ && commands.queue_type_ != QueueType::Copy) {
+    if (@available(macOS 10.15, iOS 10.3, *)) {
+      const double start = commands.command_buffer_.GPUStartTime * 1000;
+      overlap_.Add(diagnostics_.queue_overlap, commands.queue_type_ == QueueType::Compute, start,
+                   start + *measured);
+    }
+  }
   if (succeeded && gpu_timing_enabled_)
     detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::MetalCommandBuffer, value,
                              measured);

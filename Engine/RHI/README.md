@@ -1689,7 +1689,35 @@ and constrain sampling to the published rectangle with clamped bilinear filterin
 Wider footprints and wrapping require the caller to request more coverage. The
 region is one rectangle per asset generation. Moving it publishes a replacement
 under the same fence and recording rules as a base change. The CPU retains the
-full chain. No per-frame shader feedback or in-place mutation is implied.
+full chain.
+
+For additive requests use `PrefetchRegions(index, base, areas)` from the first
+request, with one to 64 rectangles. Poll until true before acquiring the texture.
+Use this result to validate the requested union. `ResidentRegion` describes the
+initial rectangle only. On sparse D3D12, Metal and Vulkan layouts the first
+allocation charges up to eight extra pages. Each poll can submit one missing
+tile after the last use completes. The existing native texture and coarser mips
+stay in place. Acquisition is blocked during transfer. Overlapping requests
+reuse mapped tiles. A packed level or dense fallback already covers the level.
+Exhausting spare pages requests full coverage through normal replacement. A
+budget refusal can defer that replacement. Changing base or evicting the asset
+discards the accumulated region set. The caller supplies regions explicitly.
+
+`GpuResidency::Seal` also offers completed unpinned textures and buffers to
+automatic GPU memory maintenance under a 200 microsecond soft scheduling budget
+and 20 percent fragmentation threshold. Pending relocation can outlive the
+frame. Retain fallback assets until the moving handle becomes available.
+Alias groups remain under device-wide maintenance.
+
+With independent queues and GPU timing enabled, `DeviceDiagnostics::queue_overlap`
+integrates the most recent 32 valid graphics and compute submission intervals.
+`concurrent_compute_percent` divides their intersection by compute coverage
+after merging each lane. Missing lanes leave the percentage unavailable.
+D3D12 calibrates queue clocks against QPC, Vulkan requires 64-bit timestamps
+and Metal uses command buffer GPU time. Queue intervals may include waits.
+This diagnostic describes submission overlap and cannot measure shader occupancy.
+The standalone Presentation surface continues to report its own queue intervals.
+
 Publication waits for recording to end. The old generation remains charged until its last
 submission completes. If both generations cannot fit, promotion can be deferred and a safe
 unpinned demotion can first release the old allocation. Check `Resident` before fallback use.

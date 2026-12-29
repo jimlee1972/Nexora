@@ -19,12 +19,19 @@ struct SampledRegion {
   }
 };
 struct SampledUpload {
+  struct Pages {
+    unsigned width{}, height{}, capacity{};
+  };
+  Pages *reserve{};
+  unsigned patch{}; // One-based spare page index. Zero initializes the mip chain.
   SampledRegion region{};
   bool SparseRequested() const { return base || !region.Full(); }
   SampledRegion Coverage(unsigned i, unsigned tileWidth, unsigned tileHeight) const {
     const auto &level = levels.at(i);
     if (!tileWidth || !tileHeight || tileWidth > 65536 || tileHeight > 65536)
       throw std::invalid_argument("invalid tile dimensions");
+    if (patch)
+      return region;
     if (i || region.Full())
       return {0, 0, level.width, level.height};
     // Include one filtering texel on each side before rounding out to tile edges.
@@ -40,6 +47,16 @@ struct SampledUpload {
     std::span<const std::byte> bytes;
     std::uint32_t width{}, height{}, pitch{}, rows{};
   };
+  struct PatchLayout {
+    unsigned pitch{}, rows{}, offset{};
+  };
+  PatchLayout Patch() const {
+    const auto &level = levels[0];
+    const unsigned block = encoding == TextureEncoding::Raw ? 1u : 4u;
+    const auto unit = level.pitch / ((level.width + block - 1) / block);
+    return {((region.width + block - 1) / block) * unit, (region.height + block - 1) / block,
+            (region.y / block) * level.pitch + (region.x / block) * unit};
+  }
   TextureDescriptor descriptor;
   TextureEncoding encoding;
   std::array<Level, 32> levels{};

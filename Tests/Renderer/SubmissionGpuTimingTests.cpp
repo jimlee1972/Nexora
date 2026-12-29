@@ -29,6 +29,20 @@ void Draw(rhi::CommandList &commands, rhi::TextureHandle target, rhi::PipelineHa
   }
 }
 void TestValidationUnavailable() {
+  rhi::QueueOverlap sample;
+  rhi::detail::QueueWindow window;
+  window.Add(sample, true, 10, 20);
+  Require(!sample.concurrent_compute_percent, "missing graphics lane treated as idle");
+  window.Add(sample, false, 15, 18);
+  window.Add(sample, false, 8, 16);
+  window.Add(sample, false, 1, 1);
+  Require(sample.graphics_samples == 2 && sample.compute_samples == 1 && sample.graphics_ms == 10 &&
+              sample.overlap_ms == 8 && sample.concurrent_compute_percent == 80,
+          "overlap counted twice");
+  for (int i = 0; i < 32; ++i)
+    window.Add(sample, false, 30 + i, 31 + i);
+  Require(!sample.concurrent_compute_percent && sample.compute_samples == 0,
+          "expired compute samples retained");
   auto device = rhi::CreateDeviceWithOptions(rhi::Backend::Null, {true, true});
   Require(!device->Capabilities().recording_resource_reuse_enabled &&
               device->Diagnostics().command_pool_reuses == 0 &&

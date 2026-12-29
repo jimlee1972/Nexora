@@ -131,6 +131,7 @@ struct DeviceDiagnostics final {
   std::uint64_t indirect_draw_calls{};
   std::uint64_t readbacks{};
   SubmissionGpuTiming gpu_timing{};
+  QueueOverlap queue_overlap{};
   std::uint64_t ray_dispatch_calls{};
   std::uint64_t inline_ray_dispatch_calls{};
   std::uint64_t sampler_feedback_dispatch_calls{};
@@ -281,6 +282,7 @@ protected:
   }
 
 private:
+  friend class GpuResidency;
   struct Ticket {
     TextureHandle handle{};
     std::uint64_t serial{};
@@ -294,7 +296,7 @@ private:
   virtual bool ColorReady() { return true; }
   virtual TextureHandle CreateUploadTexture(const TextureDescriptor &d) { return CreateTexture(d); }
   std::uint64_t Begin(TextureDescriptor d, std::span<const std::byte> bytes,
-                      const SampledUpload *chain) {
+                      const SampledUpload *chain, TextureHandle existing = {}) {
     const auto pitch = chain ? chain->levels[0].pitch : ColorPitch(d, bytes.size());
     for (upload_slot_ = 0; upload_slot_ < MaxUploads; ++upload_slot_)
       if (!uploads_[upload_slot_].serial)
@@ -305,7 +307,8 @@ private:
       throw std::overflow_error("upload serial exhausted");
     if (GetBackend() == Backend::Vulkan)
       d.initial_state = ResourceState::Undefined;
-    auto handle = chain ? CreateSampled(*chain) : CreateUploadTexture(d);
+    auto handle =
+        existing.IsValid() ? existing : (chain ? CreateSampled(*chain) : CreateUploadTexture(d));
     if (!handle.IsValid())
       throw std::runtime_error("invalid upload texture");
     try {
@@ -313,7 +316,8 @@ private:
     } catch (const DeviceLostError &) {
       throw;
     } catch (...) {
-      DestroyTexture(handle);
+      if (!existing.IsValid())
+        DestroyTexture(handle);
       throw;
     }
     uploads_[upload_slot_] = {handle, ++upload_serial_};
@@ -463,6 +467,11 @@ public:
   // Other members of the group remain valid.
   [[nodiscard]] virtual GpuMemoryProfile ProfileGpuMemory(std::uint64_t = 0) const { return {}; }
   // Only idle, non-aliased pool textures are candidates for automatic relocation.
+  virtual GpuMemoryStep MaintainIdleResources(std::span<const TextureHandle> textures,
+                                              std::span<const BufferHandle>,
+                                              GpuMemoryMaintenance policy) {
+    return MaintainIdleTextures(textures, policy);
+  }
   virtual GpuMemoryStep MaintainIdleTextures(std::span<const TextureHandle>, GpuMemoryMaintenance) {
     return GpuMemoryStep::Idle;
   }

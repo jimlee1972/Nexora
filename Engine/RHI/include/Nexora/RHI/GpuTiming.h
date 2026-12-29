@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -21,7 +23,64 @@ struct SubmissionGpuTiming final {
   std::optional<double> milliseconds;
   friend bool operator==(const SubmissionGpuTiming &, const SubmissionGpuTiming &) = default;
 };
+struct QueueOverlap {
+  unsigned graphics_samples{}, compute_samples{};
+  double graphics_ms{}, compute_ms{}, overlap_ms{};
+  std::optional<double> concurrent_compute_percent;
+};
 namespace detail {
+// Integrate the union on each lane. Completion callbacks can arrive out of order.
+class QueueWindow {
+  struct Interval {
+    double begin{}, end{};
+    bool compute{};
+  };
+  std::array<Interval, 32> samples_{};
+  unsigned next_{};
+
+public:
+  void Add(QueueOverlap &out, bool compute, double begin, double end) noexcept {
+    if (!std::isfinite(begin) || !std::isfinite(end) || begin < 0 || end <= begin)
+      return;
+    samples_[next_++ % samples_.size()] = {begin, end, compute};
+    struct Event {
+      double time;
+      int graphics, compute;
+    };
+    std::array<Event, 64> events{};
+    unsigned n = 0;
+    out = {};
+    for (auto x : samples_) {
+      if (x.end == 0)
+        continue;
+      if (x.compute)
+        ++out.compute_samples;
+      else
+        ++out.graphics_samples;
+      events[n++] = {x.begin, !x.compute, x.compute};
+      events[n++] = {x.end, x.compute ? 0 : -1, x.compute ? -1 : 0};
+    }
+    std::sort(events.begin(), events.begin() + n, [](auto a, auto b) { return a.time < b.time; });
+    int g = 0, c = 0;
+    double last = events[0].time;
+    for (unsigned i = 0; i < n; ++i) {
+      auto e = events[i];
+      const double dt = e.time - last;
+      if (g)
+        out.graphics_ms += dt;
+      if (c)
+        out.compute_ms += dt;
+      if (g && c)
+        out.overlap_ms += dt;
+      g += e.graphics;
+      c += e.compute;
+      last = e.time;
+    }
+    if (out.graphics_ms > 0 && out.compute_ms > 0)
+      out.concurrent_compute_percent = 100 * (out.overlap_ms / out.compute_ms);
+  }
+};
+
 // CPU completion bounds establish a single-wrap interval for reduced-width native counters.
 // This never replaces native timestamps with CPU duration.
 inline std::optional<double> TimestampMilliseconds(std::uint64_t begin, std::uint64_t end,

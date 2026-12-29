@@ -23,7 +23,8 @@ struct ResidencyPlan {
         out.levels.emplace_back(level.begin(), level.end());
       return out;
     }
-    std::uint64_t Begin(Device &device, unsigned base, SampledRegion area = {}) const {
+    template <class F>
+    std::uint64_t Visit(Device &device, unsigned base, SampledRegion area, F send) const {
       std::vector<std::span<const std::byte>> spans(levels.begin(), levels.end());
       const SampledUpload all(descriptor, encoding, spans);
       if (base >= all.count)
@@ -37,8 +38,8 @@ struct ResidencyPlan {
       if (encoding == TextureEncoding::Raw ||
           (device.SupportsSampled(encoding) &&
            (device.GetBackend() != Backend::Direct3D12 || aligned)))
-        return device.BeginSampledUpload(tail, encoding, spans, base, descriptor.width,
-                                         descriptor.height, area);
+        return send(
+            SampledUpload(tail, encoding, spans, base, descriptor.width, descriptor.height, area));
       std::vector<std::vector<std::byte>> decoded;
       for (unsigned i = 0; i < checked.count; ++i) {
         auto d = tail;
@@ -47,8 +48,18 @@ struct ResidencyPlan {
         decoded.push_back(detail::ExpandBlocks(d, encoding, spans[i]));
         spans[i] = decoded.back();
       }
-      return device.BeginSampledUpload(tail, TextureEncoding::Raw, spans, base, descriptor.width,
-                                       descriptor.height, area);
+      return send(SampledUpload(tail, TextureEncoding::Raw, spans, base, descriptor.width,
+                                descriptor.height, area));
+    }
+    std::uint64_t Begin(Device &device, unsigned base, SampledRegion area = {}) const {
+      return Visit(device, base, area, [&](const SampledUpload &upload) {
+        std::array<std::span<const std::byte>, 32> data{};
+        for (unsigned i = 0; i < upload.count; ++i)
+          data[i] = upload.levels[i].bytes;
+        return device.BeginSampledUpload(upload.descriptor, upload.encoding,
+                                         std::span(data).first(upload.count), base,
+                                         descriptor.width, descriptor.height, area);
+      });
     }
   };
   struct Asset {
@@ -96,16 +107,22 @@ class GpuResidency final {
     std::uint64_t ticket{};
     unsigned base{}, requested{};
     SampledRegion area{}, requestedArea{};
+    SampledUpload::Pages pages{}, nextPages{};
+    std::vector<SampledRegion> additions;
+    SampledRegion pendingTile{};
     TextureHandle previous{};
     std::uint64_t previousFence{};
     std::uint64_t fence{}, use{};
     unsigned priority{};
     bool pinned{}, recording{}, seen{};
+    bool Patching() const noexcept { return ticket && !pendingTile.Full(); }
     bool Loaded() const noexcept { return buffer.IsValid() || texture.IsValid(); }
   };
   Device &device_;
   std::shared_ptr<const ResidencyPlan> plan_;
   std::vector<Slot> slots_;
+  std::vector<TextureHandle> idle_;
+  std::vector<BufferHandle> buffers_;
   std::uint64_t clock_{}, evictions_{}, reloads_{};
 
   // Slots are sized once at construction. Only scan active transfers during a poll.
@@ -123,6 +140,14 @@ class GpuResidency final {
         auto handle = device_.PollColorUpload(slot.ticket);
         if (!handle.IsValid())
           continue;
+        if (handle == slot.texture) {
+          slot.additions.push_back(slot.pendingTile);
+          slot.ticket = 0;
+          pending = nullptr;
+          continue;
+        }
+        slot.pages = slot.nextPages;
+        slot.additions.clear();
         slot.previous = slot.texture;
         slot.previousFence = slot.fence;
         slot.fence = 0;
@@ -194,6 +219,8 @@ class GpuResidency final {
       throw std::invalid_argument("residency asset kind mismatch");
     if (device_.RequiresRecreation())
       throw DeviceLostError("residency device lost");
+    if (slot.Patching())
+      throw std::logic_error("tile upload still pending");
     if (slot.Loaded() && ((buffer && slot.buffer == device_.GpuMemoryUsage().pending_buffer) ||
                           (!buffer && device_.IsTextureMoving(slot.texture))))
       throw std::logic_error("resource relocation still pending");
@@ -225,6 +252,8 @@ public:
       : device_(device), plan_(std::move(plan)) {
     if (!plan_)
       throw std::invalid_argument("missing residency plan");
+    idle_.reserve(plan_->assets.size());
+    buffers_.reserve(plan_->assets.size());
     for (const auto &asset : plan_->assets) {
       auto &slot = slots_.emplace_back();
       slot.priority = asset.priority;
@@ -243,17 +272,87 @@ public:
   // False means pending or busy. Poll each frame, even when the requested level changes.
   [[nodiscard]] std::optional<unsigned> ResidentBase(std::size_t id) const {
     const auto &slot = slots_.at(id);
-    if (!slot.texture.IsValid())
+    if (slot.Patching() || !slot.texture.IsValid())
       return {};
     return slot.base;
   }
   [[nodiscard]] std::optional<SampledRegion> ResidentRegion(std::size_t id) const {
     const auto &slot = slots_.at(id);
-    if (!slot.texture.IsValid())
+    if (slot.Patching() || !slot.texture.IsValid())
       return {};
     return slot.area;
   }
+  // Grow an immutable sampled mip in place, one previously unmapped tile per poll.
+  // A bounded spare-page reserve is charged on first allocation.
+  [[nodiscard]] bool PrefetchRegions(std::size_t id, unsigned base,
+                                     std::span<const SampledRegion> areas) {
+    Publish();
+    auto &slot = slots_.at(id);
+    auto *source = std::get_if<ResidencyPlan::Filtered>(&plan_->assets.at(id).source);
+    if (!source || areas.empty() || areas.size() > 64 || base > 14 || base >= source->levels.size())
+      throw std::invalid_argument("invalid sampled regions");
+    const unsigned width = (std::max)(1u, source->descriptor.width >> base),
+                   height = (std::max)(1u, source->descriptor.height >> base);
+    for (auto area : areas)
+      area.Validate(width, height);
+    if (slot.ticket || slot.previous.IsValid())
+      return false;
+    if (!slot.Loaded() || slot.base != base)
+      return Request(id, base, areas.front(), true);
+    if (device_.IsTextureMoving(slot.texture))
+      return false;
+    if (slot.area.Full())
+      return true;
+    const auto [w, h, capacity] = slot.pages;
+    if (!w || !h)
+      return Prefetch(id, base);
+    auto coverage = [&](SampledRegion a) {
+      if (a.Full())
+        return SampledRegion{0, 0, width, height};
+      const auto x = (a.x ? a.x - 1 : 0) / w * w, y = (a.y ? a.y - 1 : 0) / h * h;
+      return SampledRegion{x, y, (std::min)(width, (a.x + a.width + w) / w * w) - x,
+                           (std::min)(height, (a.y + a.height + h) / h * h) - y};
+    };
+    auto first = coverage(slot.area);
+    for (auto a : areas) {
+      auto box = coverage(a);
+      for (unsigned y = box.y; y < box.y + box.height; y += h)
+        for (unsigned x = box.x; x < box.x + box.width; x += w) {
+          if (x >= first.x && x < first.x + first.width && y >= first.y &&
+              y < first.y + first.height)
+            continue;
+          SampledRegion tile{x, y, (std::min)(width - x, w), (std::min)(height - y, h)};
+          if (std::find(slot.additions.begin(), slot.additions.end(), tile) != slot.additions.end())
+            continue;
+          if (slot.additions.size() >= capacity)
+            return Prefetch(id, base);
+          device_.CollectCompletedSubmissions();
+          if (slot.recording || slot.fence > device_.CompletedSubmissionValue())
+            return false;
+          auto next = std::find(active_.begin(), active_.end(), nullptr);
+          if (next == active_.end())
+            return false;
+          slot.additions.reserve(capacity);
+          slot.ticket = source->Visit(device_, base, tile, [&](SampledUpload upload) {
+            upload.patch = static_cast<unsigned>(slot.additions.size() + 1);
+            upload.count = 1;
+            return device_.Begin(upload.descriptor, upload.levels[0].bytes, &upload, slot.texture);
+          });
+          if (slot.ticket) {
+            slot.pendingTile = tile;
+            *next = &slot;
+          }
+          return false;
+        }
+    }
+    return true;
+  }
   [[nodiscard]] bool Prefetch(std::size_t id, unsigned base = 0, SampledRegion area = {}) {
+    return Request(id, base, area, false);
+  }
+
+private:
+  bool Request(std::size_t id, unsigned base, SampledRegion area, bool grow) {
     Publish();
     auto &slot = slots_.at(id);
     const auto *source = std::get_if<ResourcePlan::Texture>(&plan_->assets.at(id).source);
@@ -270,6 +369,8 @@ public:
       area.Validate((std::max)(1u, chain->descriptor.width >> base),
                     (std::max)(1u, chain->descriptor.height >> base));
     }
+    if (slot.Patching())
+      return false;
     if (slot.Loaded() && slot.base == base && slot.area == area)
       return !device_.IsTextureMoving(slot.texture);
     if (slot.ticket || slot.previous.IsValid())
@@ -281,11 +382,23 @@ public:
     auto pixels = source ? source->Pixels(scratch) : std::span<const std::byte>{};
     for (;;) {
       try {
-        slot.ticket = chain ? chain->Begin(device_, base, area)
-                            : device_.BeginColorUpload(source->descriptor, pixels);
+        slot.pendingTile = {};
+        slot.nextPages = {};
+        slot.ticket =
+            chain ? chain->Visit(device_, base, area,
+                                 [&](SampledUpload upload) {
+                                   if (!device_.SupportsSampled(upload.encoding))
+                                     throw std::invalid_argument("unsupported sampled encoding");
+                                   if (grow && !area.Full())
+                                     upload.reserve = &slot.nextPages;
+                                   return device_.Begin(upload.descriptor, upload.levels[0].bytes,
+                                                        &upload);
+                                 })
+                  : device_.BeginColorUpload(source->descriptor, pixels);
         if (slot.ticket) {
           slot.requested = base;
-          slot.requestedArea = area;
+          // Dense fallback and a packed finest mip already cover every request.
+          slot.requestedArea = grow && !slot.nextPages.width ? SampledRegion{} : area;
           *next = &slot;
         }
         return false;
@@ -306,6 +419,8 @@ public:
       }
     }
   }
+
+public:
   [[nodiscard]] TextureHandle Stream(ResidencyPlan::Mips range, std::size_t level) {
     if (level >= range.count || range.first > slots_.size() ||
         range.count > slots_.size() - range.first)
@@ -343,7 +458,19 @@ public:
         slot.fence = (std::max)(submission, slot.fence);
         slot.recording = false;
       }
-    Maintain();
+    if (!Maintain() && !device_.RequiresRecreation()) {
+      const auto completed = device_.CompletedSubmissionValue();
+      idle_.clear();
+      buffers_.clear();
+      for (const auto &slot : slots_)
+        if (!slot.recording && !slot.pinned && !slot.ticket && slot.fence <= completed) {
+          if (slot.texture.IsValid())
+            idle_.push_back(slot.texture);
+          if (slot.buffer.IsValid())
+            buffers_.push_back(slot.buffer);
+        }
+      (void)device_.MaintainIdleResources(idle_, buffers_, {200, 20});
+    }
   }
   bool EvictOne(unsigned maximumPriority = ~0U) { return EvictOne(maximumPriority, nullptr); }
 
@@ -388,7 +515,10 @@ public:
             hot(usage.adapter_reserved_bytes, usage.adapter_budget_bytes)) &&
            EvictOne();
   }
-  bool Resident(std::size_t id) const { return slots_.at(id).Loaded(); }
+  bool Resident(std::size_t id) const {
+    const auto &slot = slots_.at(id);
+    return slot.Loaded() && !slot.Patching();
+  }
   std::uint64_t Evictions() const { return evictions_; }
   std::uint64_t Reloads() const { return reloads_; }
 };

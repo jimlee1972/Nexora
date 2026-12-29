@@ -26,7 +26,9 @@ short-lived allocations from new live leases and rank live growth by source.
 [Interval and page reports](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
 cover skin compute, copy timing and retained mesh page compaction. Setup usage deltas
 inform automatic private reserves. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
-support a tile-aligned region with dense fallback. Native verification is pending.
+support incremental tile updates for multiple regions with bounded spare pages.
+RHI diagnostics measure independent compute overlap. Residency maintenance
+includes idle textures and buffers. Native verification is pending.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
 adds static scene cooking, paused and continuous execution, movement script authoring
 and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,
@@ -52,7 +54,9 @@ CLI build without a native gameplay module. Music and SFX voice cursors resume
 with matching WAVE data and available audio output.
 [Direct session restore](../../Tools/CLI/README.md#direct-session-restore) adds trusted
 V3 migration bytes, multiple 3D scenes, entity mappings and queued requests.
-Native acceptance is pending. Sprite and external binding state remain excluded.
+[Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
+Sprite, hot reload and native binding sessions through verified fixed steps.
+Native acceptance is pending.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
 multi-scene packages and trusted deterministic modules. It runs callbacks
 again and checks all World scene records and controller progress. V3 modules

@@ -621,6 +621,7 @@ private:
   std::unordered_map<std::uint64_t, TextureRecord> textures_;
   std::unordered_map<std::uint64_t, BufferRecord> buffers_;
   std::unordered_map<std::uint64_t, PipelineRecord> pipelines_;
+  detail::QueueWindow overlap_;
   DeviceDiagnostics diagnostics_{};
   std::uint64_t submitted_submission_{};
   mutable std::uint64_t completed_submission_{};
@@ -668,6 +669,8 @@ struct VulkanDevice::TextureRecord final {
   VkDescriptorPool sampled_pool{};
   VkDescriptorSet sampled_set{};
   struct Mapping {
+    VkDeviceSize spareOffset{}, pageBytes{};
+    VkExtent3D tile{};
     std::vector<VkSparseImageMemoryBind> levels;
     std::vector<VkSparseMemoryBind> opaque;
   };
@@ -1601,6 +1604,7 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
           if (format.aspectMask == VK_IMAGE_ASPECT_COLOR_BIT) {
             color = true;
             const auto tile = format.imageGranularity;
+            map->tile = tile;
             for (unsigned mip = chain->base;
                  mip < info.mipLevels && mip < range.imageMipTailFirstLod; ++mip) {
               const auto level = chain->Coverage(mip - chain->base, tile.width, tile.height);
@@ -1625,6 +1629,14 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
         }
         if (valid && color && offset && offset < memory.size) {
           record.base = chain->base;
+          if (chain->reserve && !map->levels.empty()) {
+            const auto spare = static_cast<unsigned>(
+                (std::min)(VkDeviceSize(8), (memory.size - offset) / memory.alignment));
+            map->spareOffset = offset;
+            map->pageBytes = memory.alignment;
+            offset += spare * memory.alignment;
+            *chain->reserve = {map->tile.width, map->tile.height, spare};
+          }
           record.mapping = std::move(map);
           record.allocation_size = offset;
         } else {
@@ -2195,7 +2207,11 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       regions[i] = {byte_count, 0,
                     0,          {VK_IMAGE_ASPECT_COLOR_BIT, target->base + i, 0, 1},
                     {0, 0, 0},  {level.width, level.height, 1}};
-      if (!i && target->mapping && !target->mapping->levels.empty()) {
+      if (chain->patch) {
+        regions[i].imageOffset = {static_cast<int>(chain->region.x),
+                                  static_cast<int>(chain->region.y), 0};
+        regions[i].imageExtent = {chain->region.width, chain->region.height, 1};
+      } else if (!i && target->mapping && !target->mapping->levels.empty()) {
         const auto &bind = target->mapping->levels.front();
         regions[i].imageOffset = bind.offset;
         regions[i].imageExtent = bind.extent;
@@ -2354,8 +2370,17 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
         b.memory = target->memory;
       for (auto &b : map.opaque)
         b.memory = target->memory;
-      const VkSparseImageMemoryBindInfo tiles{image, static_cast<unsigned>(map.levels.size()),
-                                              map.levels.data()};
+      VkSparseImageMemoryBind patch{};
+      if (chain->patch)
+        patch = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
+                 regions[0].imageOffset,
+                 regions[0].imageExtent,
+                 target->memory,
+                 map.spareOffset + (chain->patch - 1) * map.pageBytes,
+                 0};
+      const VkSparseImageMemoryBindInfo tiles{
+          image, chain->patch ? 1u : static_cast<unsigned>(map.levels.size()),
+          chain->patch ? &patch : map.levels.data()};
       const VkSparseImageOpaqueMemoryBindInfo tail{image, static_cast<unsigned>(map.opaque.size()),
                                                    map.opaque.data()};
       const VkSemaphoreCreateInfo sem{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0};
@@ -2364,7 +2389,7 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       bind.sType = VK_STRUCTURE_TYPE_BIND_SPARSE_INFO;
       bind.imageBindCount = map.levels.empty() ? 0 : 1;
       bind.pImageBinds = &tiles;
-      bind.imageOpaqueBindCount = map.opaque.empty() ? 0 : 1;
+      bind.imageOpaqueBindCount = chain->patch || map.opaque.empty() ? 0 : 1;
       bind.pImageOpaqueBinds = &tail;
       bind.signalSemaphoreCount = 1;
       bind.pSignalSemaphores = &bound;
@@ -2964,11 +2989,13 @@ std::uint64_t VulkanDevice::SubmitOwned(std::unique_ptr<CommandList> commands) {
 
 void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t value) {
   std::optional<double> measured;
+  double begin_ms{};
   if (value && capabilities_.gpu_timing_enabled && commands.timestamps_ != VK_NULL_HANDLE) {
     std::array<std::uint64_t, 4> values{};
     const auto result = functions_.GetQueryPoolResults(
         device_, commands.timestamps_, 0, 2, sizeof(values), values.data(),
         2 * sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+    begin_ms = static_cast<double>(values[0]) * timestamp_period_ns_ / 1e6;
     if (result == VK_SUCCESS && values[1] && values[3])
       measured =
           detail::TimestampMilliseconds(values[0], values[2], timestamp_bits_, timestamp_period_ns_,
@@ -2979,6 +3006,10 @@ void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t v
   commands.framebuffers_.clear();
   std::lock_guard lock{mutex_};
   commands.completed_token_ = value;
+  if (measured && capabilities_.independent_queues_enabled && timestamp_bits_ == 64 &&
+      commands.queue_type_ != QueueType::Copy)
+    overlap_.Add(diagnostics_.queue_overlap, commands.queue_type_ == QueueType::Compute, begin_ms,
+                 begin_ms + *measured);
   if (value && capabilities_.gpu_timing_enabled)
     detail::PublishGpuTiming(diagnostics_.gpu_timing, GpuTimingSource::VulkanTimestamps, value,
                              measured);

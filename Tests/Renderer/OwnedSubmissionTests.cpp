@@ -246,6 +246,24 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       device.WaitIdle();
       Require(cache.Prefetch(4, 0) && cache.ResidentRegion(4)->Full(),
               "region reused for a full request");
+      const std::array regions{SampledRegion{32, 32, 4, 4}, SampledRegion{990, 990, 4, 4},
+                               SampledRegion{32, 32, 4, 4}};
+      Reject([&] { (void)cache.PrefetchRegions(4, 0, {}); });
+      Require(!cache.PrefetchRegions(4, 1, std::array{SampledRegion{8, 8, 1, 1}}),
+              "published before transfer");
+      device.WaitIdle();
+      Require(!cache.PrefetchRegions(4, 0, regions), "published before initial mapping");
+      device.WaitIdle();
+      bool ready = false;
+      for (int i = 0; i < 12 && !ready; ++i) {
+        ready = cache.PrefetchRegions(4, 0, regions);
+        device.WaitIdle();
+      }
+      Require(ready, "multi-region request did not converge");
+      const auto stable = cache.Texture(4);
+      Require(cache.PrefetchRegions(4, 0, regions) && cache.Texture(4) == stable,
+              "duplicate tiles replaced the handle");
+      cache.Seal(0);
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {
@@ -662,6 +680,17 @@ void ResidencyPolicy() {
   Require(later->bytes > base && early->bytes == base && later->bytes <= 2 * base,
           "unstable pipeline calibration");
 
+  MoveDevice cold(false, true);
+  const std::array other{BufferHandle{3, 6}}, eligible{BufferHandle{3, 7}};
+  Require(cold.MaintainIdleResources({}, other, {1000000, 0}) == GpuMemoryStep::Idle &&
+              !cold.starts,
+          "stale buffer moved");
+  Require(cold.MaintainIdleResources({}, eligible, {1000000, 0}) == GpuMemoryStep::Pending,
+          "idle buffer skipped");
+  cold.complete = true;
+  Require(cold.MaintainIdleResources({}, {}, {0, 20}) == GpuMemoryStep::Moved,
+          "buffer copy not polled");
+  cold.DestroyBuffer({3, 7});
   MoveDevice pool(true, true);
   const std::array stale{TextureHandle{3, 6}}, idle{TextureHandle{3, 7}};
   Require(pool.MaintainIdleTextures(stale, {1000000, 0}) == GpuMemoryStep::Idle && !pool.starts,
