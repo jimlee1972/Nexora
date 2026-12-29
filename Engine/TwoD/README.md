@@ -537,4 +537,10 @@ The bridge stays in place so a borrowed gameplay API remains valid.
 At 1280 by 720, the Player checks geometry and resolves draw, mask and emission
 textures to package Atlas IDs. It also compares sampling, clipping and lighting
 settings. A changed GPU texture number alone does not affect the check.
-Discard the candidate on any failure. Native round-trip acceptance is pending.
+Discard the candidate on any failure.
+
+The Linux Vulkan fixture `twod.player_session_reload` launches the CLI and a new
+Player for each load. It compares captured frames after immediate re-saves,
+checks the migrated module can read and edit the same pooled instance, and
+changes a draw signature under a valid file checksum to exercise rejection.
+Native round-trip acceptance is pending.

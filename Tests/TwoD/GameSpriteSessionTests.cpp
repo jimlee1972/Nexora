@@ -13,8 +13,10 @@
 #include "Nexora/TwoD/PhysicsSession.h"
 #endif
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
 
 namespace {
@@ -24,8 +26,7 @@ void Check(bool value, const char *message) {
   if (!value)
     throw std::runtime_error(message);
 }
-std::shared_ptr<const runtime::LoadedGameProject>
-Project(bool withTiles = false, bool withAnimator = false, bool withMasks = false) {
+runtime::GameProjectPackage SpritePackage(bool withTiles, bool withAnimator, bool withMasks) {
   auto package = testscene::Package();
   const twod::Image image{1, 2, 2, twod::Bytes(16, std::byte{255})};
   const auto atlas = twod::PackAtlas(atlas_id, std::span(&image, 1), 8);
@@ -105,7 +106,11 @@ Project(bool withTiles = false, bool withAnimator = false, bool withMasks = fals
   package.assets.push_back(testscene::Cook(clip_id, "sprite_clip", twod::EncodeClip(clip),
                                            twod::ClipDependencies(clip)));
   package.animation_clips = {clip_id};
-  auto project = runtime::LoadGameProjectPackage(package);
+  return package;
+}
+std::shared_ptr<const runtime::LoadedGameProject>
+Project(bool withTiles = false, bool withAnimator = false, bool withMasks = false) {
+  auto project = runtime::LoadGameProjectPackage(SpritePackage(withTiles, withAnimator, withMasks));
   Check(bool(project), "source game package");
   return std::make_shared<const runtime::LoadedGameProject>(std::move(*project));
 }
@@ -1268,8 +1273,21 @@ void MainBodyOnly() {
 }
 #endif
 } // namespace
-int main() {
+int main(int argc, char **argv) {
   try {
+    if (argc == 3 && std::string_view(argv[1]) == "--write-game") {
+      const auto bytes =
+          nexora::runtime::EncodeGameProjectPackage(SpritePackage(false, false, true));
+      Check(bool(bytes), "Sprite game encoding");
+      std::ofstream output(argv[2], std::ios::binary | std::ios::trunc);
+      output.write(reinterpret_cast<const char *>(bytes->data()),
+                   static_cast<std::streamsize>(bytes->size()));
+      output.close();
+      Check(bool(output), "Sprite game write");
+      return 0;
+    }
+    if (argc != 1)
+      return 2;
     Run();
     MainTilemap();
     MainMasks();

@@ -2,7 +2,8 @@
 
 [Player 圖集快取](../../Apps/TwoDPlayer/README.md#indexed-streaming) 可在暖機時預載尚未顯示的 Sprite 區域，隨鏡頭移動重用稀疏圖塊，並在必要時改用完整貼圖。邏輯用量與實體配置分開回報。原生像素與記憶體壓力驗收待辦。
 
-[主程式 Player 存檔](../../Engine/TwoD/README.md#main-player-checkpoints) 在連續存檔時保留動態 Sprite 狀態，還原時核對實際繪圖綁定。原生驗收待辦。
+[主程式 Player 存檔](../../Engine/TwoD/README.md#main-player-checkpoints) 在連續存檔時保留動態 Sprite 狀態，還原時核對實際繪圖綁定。
+Linux Vulkan 測試 `twod.player_session_reload` 涵蓋延後取得 API、遮罩畫面回讀、V3 模組替換、物件池把手與錯誤指紋。原生驗收待辦。
 
 ### 索引串流待原生驗收
 

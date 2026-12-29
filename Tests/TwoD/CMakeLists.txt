@@ -46,6 +46,19 @@ add_executable(NexoraGameSpriteSessionTests GameSpriteSessionTests.cpp)
 target_link_libraries(NexoraGameSpriteSessionTests PRIVATE Nexora::TwoD)
 nexora_apply_defaults(NexoraGameSpriteSessionTests)
 add_test(NAME twod.game_sprite_session COMMAND NexoraGameSpriteSessionTests)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NEXORA_ENABLE_PROJECT_PLAYER_NATIVE
+   AND TARGET NexoraProjectPlayer AND NEXORA_ENABLE_NATIVE_BACKENDS
+   AND NEXORA_ENABLE_VULKAN_BACKEND AND NEXORA_PLAYER_XVFB)
+  add_library(NexoraSpriteSessionGameplayFixture MODULE SessionGameplayFixture.cpp)
+  target_link_libraries(NexoraSpriteSessionGameplayFixture PRIVATE Nexora::Foundation)
+  nexora_apply_defaults(NexoraSpriteSessionGameplayFixture)
+  add_test(NAME twod.player_session_reload
+    COMMAND "${Python3_EXECUTABLE}" -I "${PROJECT_SOURCE_DIR}/Tools/CLI/TestSpriteSession.py"
+      "$<TARGET_FILE:NexoraGameSpriteSessionTests>" "$<TARGET_FILE:NexoraSpriteSessionGameplayFixture>"
+      "$<TARGET_FILE:NexoraProjectPlayer>" "${NEXORA_PLAYER_XVFB}")
+  set_tests_properties(twod.player_session_reload PROPERTIES TIMEOUT 180
+    LABELS "twod;cli;vulkan;virtual-display")
+endif()
 add_executable(NexoraGameplayGenerationTests GameplayGenerationTests.cpp)
 target_link_libraries(NexoraGameplayGenerationTests PRIVATE Nexora::TwoD)
 nexora_apply_defaults(NexoraGameplayGenerationTests)
