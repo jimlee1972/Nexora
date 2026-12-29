@@ -9784,8 +9784,8 @@ std::uint32_t EditorImGuiHost::Render(nexora::rhi::Device &device,
   collect_fonts();
   const auto memory = device.GpuMemoryUsage();
   if (memory.pending_texture.IsValid()) {
-    if (memory.pending_texture == target || (memory.pending_texture == renderer.font_texture &&
-                                             renderer.font_generation == state_->font_generation))
+    if (device.IsTextureMoving(target) || (device.IsTextureMoving(renderer.font_texture) &&
+                                           renderer.font_generation == state_->font_generation))
       return 0;
     for (const auto *list : draw->CmdLists)
       for (const auto &command : list->CmdBuffer) {
@@ -9795,7 +9795,7 @@ std::uint32_t EditorImGuiHost::Render(nexora::rhi::Device &device,
         const auto index = static_cast<std::uint32_t>(id);
         if (index && index < renderer.textures.size()) {
           const auto &slot = renderer.textures[index];
-          if (slot.live && slot.generation == (id >> 32U) && slot.texture == memory.pending_texture)
+          if (slot.live && slot.generation == (id >> 32U) && device.IsTextureMoving(slot.texture))
             return 0;
         }
       }

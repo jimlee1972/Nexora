@@ -1,4 +1,5 @@
 #pragma once
+#include "GpuMemory.h"
 #include "Nexora/RHI/ShadingRateImage.h"
 #include <cstring>
 #include <stdexcept>
@@ -14,15 +15,17 @@ inline void CheckRateImage(HRESULT result, const char *operation) {
 }
 struct NativeShadingRateImage final {
   ShadingRateImageDescriptor descriptor;
+  GpuPages::Lease charge;
   ComPtr<ID3D12Resource> texture;
 };
 struct PendingShadingRateImage final {
   NativeShadingRateImage image;
+  GpuPages::Lease charge;
   ComPtr<ID3D12Resource> upload;
   ComPtr<ID3D12CommandAllocator> allocator;
   ComPtr<ID3D12GraphicsCommandList> commands;
 };
-inline PendingShadingRateImage BuildShadingRateImage(ID3D12Device &device,
+inline PendingShadingRateImage BuildShadingRateImage(GpuPages &pages, ID3D12Device &device,
                                                      const ShadingRateImageDescriptor &descriptor,
                                                      UINT tile,
                                                      std::span<const std::uint8_t> rates) {
@@ -44,6 +47,9 @@ inline PendingShadingRateImage BuildShadingRateImage(ID3D12Device &device,
   texture.Format = DXGI_FORMAT_R8_UINT;
   texture.SampleDesc.Count = 1;
   texture.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+  if (pages.Enabled())
+    result.image.charge =
+        pages.Auxiliary(device.GetResourceAllocationInfo(0, 1, &texture).SizeInBytes);
   CheckRateImage(device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &texture,
                                                 D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
                                                 IID_PPV_ARGS(&result.image.texture)),
@@ -65,6 +71,8 @@ inline PendingShadingRateImage BuildShadingRateImage(ID3D12Device &device,
   upload.SampleDesc.Count = 1;
   upload.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
   heap.Type = D3D12_HEAP_TYPE_UPLOAD;
+  if (pages.Enabled())
+    result.charge = pages.Auxiliary(device.GetResourceAllocationInfo(0, 1, &upload).SizeInBytes);
   CheckRateImage(device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &upload,
                                                 D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
                                                 IID_PPV_ARGS(&result.upload)),

@@ -36,6 +36,7 @@ class GpuPages final {
   bool retain_{}, automatic_{};
   Size cap_{}, detected_limit_{};
   GpuMemoryStatistics stats_{};
+  std::vector<TextureHandle> pending_siblings_;
   struct HeapState {
     Size reserved{}, limit{UINT64_MAX};
   };
@@ -79,6 +80,16 @@ public:
     GpuPages *pool{};
     Page *page{};
     Size offset{}, bytes{}, alignment{};
+    bool alias{}, auxiliary{};
+    Size active{}, submitted{}, sequence{};
+    void Use(Size key, Size value, Size order) noexcept {
+      if (alias && (value > submitted || (value == submitted && order >= sequence))) {
+        active = key;
+        submitted = value;
+        sequence = order;
+      }
+    }
+    bool IsPaged() const noexcept { return page->kind != 0; }
     Range() = default;
     Range(const Range &) = delete;
     Range &operator=(const Range &) = delete;
@@ -105,7 +116,7 @@ public:
   // account for externally owned resources and never admit another allocation.
   template <class Factory>
   Lease Allocate(Size bytes, Size alignment, Size kind, Factory create,
-                 const Range *before = nullptr, std::size_t heap = 0) {
+                 const Range *before = nullptr, std::size_t heap = 0, bool auxiliary = false) {
     if (before)
       heap = before->page->heap;
     if (heap >= heaps_.size() || !Enabled() || !bytes || !alignment ||
@@ -174,6 +185,9 @@ public:
     result->offset = start;
     result->bytes = bytes;
     result->alignment = alignment;
+    result->auxiliary = auxiliary;
+    if (auxiliary)
+      stats_.auxiliary_bytes += bytes;
     result->pool = this;
     return result;
   }
@@ -182,6 +196,13 @@ public:
     if (!Enabled())
       return {};
     return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap);
+  }
+  Lease Auxiliary(Size bytes, std::size_t heap = 0) {
+    if (!Enabled())
+      return {};
+    if (bytes == UINT64_MAX)
+      throw GpuBudgetExceeded{};
+    return Allocate(bytes, 1, 0, [](Size) { return std::shared_ptr<void>{}; }, nullptr, heap, true);
   }
   bool Automatic() const noexcept { return automatic_; }
   void Refresh(BudgetSample sample) {
@@ -284,7 +305,7 @@ public:
       if (range.bytes > hole.largest || range.page->id < hole.page ||
           (range.page->id == hole.page && range.offset <= hole.offset))
         continue;
-      if (record.last_use > completed) {
+      if (record.last_use > completed || range.submitted > completed) {
         busy = true;
         continue;
       }
@@ -311,15 +332,20 @@ public:
   }
   bool IsPending(TextureHandle handle) const {
     std::lock_guard lock{mutex_};
-    return handle.IsValid() && stats_.pending_texture == handle;
+    return handle.IsValid() && (stats_.pending_texture == handle ||
+                                std::find(pending_siblings_.begin(), pending_siblings_.end(),
+                                          handle) != pending_siblings_.end());
   }
   bool IsPending(BufferHandle handle) const {
     std::lock_guard lock{mutex_};
     return handle.IsValid() && stats_.pending_buffer == handle;
   }
-  void Pending(Size bytes, Size key = 0, bool texture = false) {
+  void Pending(Size bytes, Size key = 0, bool texture = false, bool alias = false,
+               std::vector<TextureHandle> siblings = {}) {
     std::lock_guard lock{mutex_};
     stats_.pending_move_bytes = bytes;
+    pending_siblings_ = std::move(siblings);
+    stats_.pending_alias_count = alias ? pending_siblings_.size() + 1 : 0;
     stats_.pending_texture = {};
     stats_.pending_buffer = {};
     auto index = static_cast<std::uint32_t>(key),
@@ -337,6 +363,10 @@ public:
     record.last_use = 0;
     std::lock_guard lock{mutex_};
     ++stats_.relocations;
+    if (stats_.pending_alias_count)
+      ++stats_.alias_group_moves;
+    pending_siblings_.clear();
+    stats_.pending_alias_count = 0;
     stats_.moved_bytes += record.slice->bytes;
     stats_.pending_move_bytes = 0;
     stats_.pending_texture = {};
@@ -355,6 +385,8 @@ private:
     page.occupied.erase(range.offset);
     --stats_.allocation_count;
     stats_.live_bytes -= range.bytes;
+    if (range.auxiliary)
+      stats_.auxiliary_bytes -= range.bytes;
     if (page.occupied.empty() &&
         (!page.kind || !retain_ || stats_.reserved_bytes > stats_.budget_bytes ||
          heaps_[page.heap].reserved > heaps_[page.heap].limit)) {
@@ -384,9 +416,19 @@ protected:
   // index so a stale or unrelated handle never consumes a pending release.
   TextureHandle retiring_texture_{};
   BufferHandle retiring_buffer_{};
+  struct AliasMember {
+    TextureHandle handle;
+    void *record;
+    std::shared_ptr<void> native;
+    bool retire{};
+  };
+  std::vector<AliasMember> aliases_;
+  bool preserve_texture_{};
   GpuPages::Lease destination_;
   void CheckAccess(const void *record) const {
-    if (record == moving_)
+    if (record == moving_ || (moving_ && moving_texture_ &&
+                              std::any_of(aliases_.begin(), aliases_.end(),
+                                          [&](const auto &m) { return m.record == record; })))
       throw std::logic_error("resource relocation pending");
   }
   virtual BudgetSample SampleBudget() = 0;
@@ -408,14 +450,41 @@ protected:
         pages_.Trim();
         return busy ? GpuMemoryStep::Busy : GpuMemoryStep::Idle;
       }
-      moving_texture_ = texture != nullptr;
-      moving_ = texture ? static_cast<void *>(texture) : static_cast<void *>(buffer);
-      pages_.Pending(destination_->bytes, selected, moving_texture_);
       try {
+        preserve_texture_ = true;
+        if (texture && texture->slice->alias) {
+          const auto active = texture->slice->active;
+          auto found = textures.find(active);
+          preserve_texture_ = found != textures.end() && found->second.slice == texture->slice;
+          if (preserve_texture_) {
+            selected = active;
+            texture = &found->second;
+          }
+          destination_->alias = true;
+          destination_->active = preserve_texture_ ? active : 0;
+          for (auto &[key, record] : textures) {
+            if (&record != texture && record.slice == texture->slice)
+              aliases_.push_back(
+                  {{static_cast<std::uint32_t>(key),
+                    static_cast<std::uint32_t>(static_cast<std::uint64_t>(key) >> 32)},
+                   &record,
+                   {},
+                   false});
+          }
+        }
+        moving_texture_ = texture != nullptr;
+        moving_ = texture ? static_cast<void *>(texture) : static_cast<void *>(buffer);
+        std::vector<TextureHandle> siblings;
+        siblings.reserve(aliases_.size());
+        for (const auto &member : aliases_)
+          siblings.push_back(member.handle);
+        pages_.Pending(destination_->bytes, selected, moving_texture_, destination_->alias,
+                       std::move(siblings));
         start(texture, buffer);
       } catch (...) {
         if (!quarantined_) {
           moving_ = nullptr;
+          aliases_.clear();
           destination_.reset();
           pages_.Pending(0);
         }
@@ -428,9 +497,22 @@ protected:
         moving_texture_ ? nullptr : static_cast<typename Buffers::mapped_type *>(moving_);
     if (!finish(texture, buffer))
       return GpuMemoryStep::Pending;
-    if (texture)
+    if (texture) {
+      // All native siblings are replaced before releasing the common source lease.
+      for (auto &member : aliases_) {
+        auto &other = *static_cast<typename Textures::mapped_type *>(member.record);
+        member.native.reset();
+        other.slice = destination_;
+        ++other.revision;
+        other.last_use = 0;
+        if constexpr (requires { other.logical_state; })
+          other.logical_state = ResourceState::Undefined;
+      }
+      if constexpr (requires { texture->logical_state; })
+        if (!preserve_texture_)
+          texture->logical_state = ResourceState::Undefined;
       pages_.Commit(*texture, std::move(destination_));
-    else
+    } else
       pages_.Commit(*buffer, std::move(destination_));
     moving_ = nullptr;
     return GpuMemoryStep::Moved;
@@ -438,31 +520,51 @@ protected:
   bool quarantined_{};
   // Advance holds the backend mutex. Release only after it returns, since destruction
   // re-enters that mutex and must observe the newly committed native object.
+  bool HasRetirements() const {
+    return retiring_texture_.IsValid() || retiring_buffer_.IsValid() ||
+           std::any_of(aliases_.begin(), aliases_.end(), [](auto &m) { return m.retire; });
+  }
   GpuMemoryStep Progress(bool wait) {
-    const bool retiring = retiring_texture_.IsValid() || retiring_buffer_.IsValid();
+    const bool retiring = HasRetirements();
     if (moving_ || !retiring) {
       auto result = Advance(wait);
-      if (result != GpuMemoryStep::Moved || !retiring)
+      if (result != GpuMemoryStep::Moved)
         return result;
     }
+    for (auto &m : aliases_)
+      if (m.retire) {
+        DestroyTexture(m.handle);
+        m.retire = false;
+      }
+    aliases_.clear();
     if (retiring_texture_.IsValid()) {
       DestroyTexture(retiring_texture_);
       retiring_texture_ = {};
-    } else {
+    } else if (retiring_buffer_.IsValid()) {
       DestroyBuffer(retiring_buffer_);
       retiring_buffer_ = {};
     }
-    pages_.Trim();
-    return GpuMemoryStep::Retired;
+    if (retiring)
+      pages_.Trim();
+    return retiring ? GpuMemoryStep::Retired : GpuMemoryStep::Moved;
   }
   void DrainMove() {
-    if (!quarantined_ && (moving_ || retiring_texture_.IsValid() || retiring_buffer_.IsValid()) &&
-        Progress(true) == GpuMemoryStep::Pending)
+    if (!quarantined_ && (moving_ || HasRetirements()) && Progress(true) == GpuMemoryStep::Pending)
       throw std::runtime_error("GPU relocation drain failed");
   }
 
 public:
+  bool IsTextureMoving(TextureHandle h) const override { return pages_.IsPending(h); }
   void RetireTexture(TextureHandle handle) override {
+    for (auto &m : aliases_)
+      if (m.handle == handle) {
+        if (m.retire)
+          throw std::logic_error("alias already retired");
+        if (moving_) {
+          m.retire = true;
+          return;
+        }
+      }
     if (retiring_texture_.IsValid() && retiring_texture_ == handle)
       throw std::logic_error("texture already retired");
     if (moving_ && moving_texture_ && pages_.IsPending(handle))
@@ -484,8 +586,7 @@ public:
     pages_.Refresh(SampleBudget());
   }
   GpuMemoryStep PumpGpuMemory() override {
-    if (!moving_ && !retiring_texture_.IsValid() && !retiring_buffer_.IsValid() &&
-        pages_.Automatic())
+    if (!moving_ && !HasRetirements() && pages_.Automatic())
       RefreshGpuMemoryBudget();
     return Progress(false);
   }

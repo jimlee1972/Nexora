@@ -1493,7 +1493,7 @@ with a full render-target write, and keep the group alive until all uses retire.
 [RenderGraph lifetime planner](../Renderer/README.md#native-transient-heap-aliasing).
 D3D12 activates placed resources with aliasing barriers. Vulkan binds alias-enabled images to
 one allocation and orders prior accesses before initial layout transitions. Metal requires
-placement heap support and native handoffs. Its event gate orders heap use after prior graphics
+placement heaps or managed linear texture pages, plus native handoffs. Its event gate orders heap use after prior graphics
 work, including same-queue switches between distinct textures.
 
 ### Pending native acceptance
@@ -1525,7 +1525,7 @@ Automatic mode samples the selected device at creation and before each new
 | --- | --- | --- |
 | Vulkan | Per-heap samples with `VK_EXT_memory_budget` | Per-heap capacity |
 | D3D12 | DXGI local segment budget and process usage | Dedicated video or shared system capacity |
-| Metal | Recommended working set and current allocation size | Explicit budget required if unavailable |
+| Metal | Recommended working set and current allocation size | One quarter of physical memory as a system estimate |
 
 The automatic limit reserves 20% headroom and subtracts estimated external usage
 (`max(reported usage - managed reservations, 0)`). Capacity fallback has no usage sample.
@@ -1550,13 +1550,19 @@ use an exact-sized block if it fits the budget. Releasing a range joins adjacent
 Initialize data before use. In managed mode `enable_gpu_memory_reuse` retains empty pages
 within budget and replaces the exact-match resource cache.
 
-`GpuMemoryUsage()` reports reserved page capacity plus dedicated texture requirements.
-A shared texture heap counts once through its last alias. Live bytes include native padding.
-Fragmented bytes sum the free space outside each page's largest hole. Peak, reclaimed bytes,
-refusals and relocation counters are cumulative. This is an application budget for RHI
-buffers and textures. Driver residency, pipelines, acceleration structures, backend scratch,
-readback and upload staging are outside its scope. Metal charges requested buffer capacity
-and texture heap requirements. Allow headroom for platform overhead.
+`GpuMemoryUsage()` reports reserved pages and dedicated charges. Live bytes include native
+padding. A shared texture range counts once through its last alias. Fragmented bytes sum
+the free space outside each page's largest hole. Peak, reclaimed bytes, refusals and
+relocation counters are cumulative.
+
+`auxiliary_bytes` is included in live and reserved totals. It covers device constants,
+readback and backend staging allocations, including Vulkan indirect buffers and D3D12
+uploads, timestamp readback, Work Graph backing storage, shading rate images, sampler
+feedback surfaces, ray tracing structures, scratch and shader tables. Shared charges last
+through the final owner. Leave room for these allocations when sizing a budget. A readback
+can fail under pressure even when its source already fits. Driver overhead, command and
+pipeline internals, and standalone presentation and render surfaces remain outside this
+accounting. Metal uses requested buffer capacity and texture heap or linear requirements.
 
 At a coordinator maintenance point, use the following operations.
 
@@ -1579,9 +1585,9 @@ Native allocation, driver submission and the allocator scan still consume CPU ti
 | --- | --- |
 | `Idle` | No compatible earlier gap is available. |
 | `Busy` | Retry after recording or GPU use retires. |
-| `Pending` | Avoid the handle in `pending_texture` or `pending_buffer`. Poll again on a later frame. |
+| `Pending` | Avoid `pending_buffer` and all handles for which `IsTextureMoving(handle)` returns true. Poll again on a later frame. |
 | `Moved` | Use the same public handle. The old range has been released. |
-| `Retired` | The owner surrendered this resource during relocation. Both ranges are now free. |
+| `Retired` | The device released one or more surrendered handles. Surviving aliases keep the destination. |
 
 Both ranges count toward live bytes during the copy. `pending_move_bytes` identifies the
 temporary duplicate. The destination always fits an existing page. Unrelated resources stay
@@ -1607,11 +1613,30 @@ resources. These operations require a healthy device and serialized coordinator 
 Ordinary textures use device-local Vulkan image pages, D3D12 render-target heaps or Metal
 placement heaps. Vulkan restores the image layout after copying and D3D12 restores the resource
 state and refreshes the RTV. Metal blits on a private maintenance queue. Undefined contents
-can be discarded. Dirty D3D12 uploads retain their authoritative staging data. Shared alias
-groups remain fixed. D3D12 placed color targets with a defined initial state activate and
-clear on their first recorded use. Only an accepted submission or readback commits that
-initialization. Moving an untouched target preserves its pending initialization. Metal systems
-before placement heap support retain dedicated texture allocations. All remain budgeted.
+can be discarded. Dirty D3D12 uploads retain their authoritative staging data. D3D12 placed
+color targets with a defined initial state activate and clear on their first recorded use. Only an accepted submission or readback commits that
+initialization. Moving an untouched target preserves its pending initialization.
+
+On macOS 10.13 or iOS 11 and later, managed Metal devices without placement heaps use
+private buffer pages with aligned texture offsets and row pitches. Set
+`metal_linear_texture_pages` on a managed Metal device to exercise this path on newer
+systems. Forced mode rejects missing alignment support. Older devices or missing alignment
+support in automatic selection use dedicated textures charged by estimated padded rows.
+These dedicated textures cannot move or alias. Metal aliasing requires a native timeline
+and queue handoffs.
+
+### Moving a texture alias group
+
+A group becomes eligible when all recording and submitted uses retire. Each group consumes
+one move. Maintenance recreates all views and preserves only the last active member's
+defined contents. If that member was destroyed, the remaining members start undefined.
+Activate each inactive member with a full write. The coordinator publishes replacements
+together. Handles stay stable.
+
+`pending_texture` identifies the representative. Use `IsTextureMoving(handle)` to check
+any sibling. `pending_alias_count` includes the representative and `alias_group_moves`
+counts completed group relocations. Owners may surrender individual handles during the
+copy. The old range stays charged until completion, even if the whole group retires.
 
 Native acceptance is pending. Run the queue and graph pool models plus the native queue probes
 on each platform. Verify budget changes, pending handle protection, unrelated work, copied

@@ -912,8 +912,8 @@ Other allocation failures propagate. A return while over budget destroys the ret
 Leased and quarantined entries remain protected. Budget changes do not call into pools from
 another thread. Use the pool's owner-thread `Trim()` to reclaim idle textures immediately.
 
-Pool hits, pressure eviction and explicit trimming skip the texture reported as moving by
-`GpuMemoryUsage()`. Closing the pool transfers any moving idle texture to the device. The
+Pool hits, pressure eviction and explicit trimming skip all moving textures, including siblings
+identified by `IsTextureMoving(handle)`. Closing the pool transfers any moving idle texture to the device. The
 device also accepts moving transients discarded when an execution returns its leases.
 Continue polling `PumpGpuMemory()` or drain the device at shutdown. Pool accounting ends at
 ownership transfer. The device charges both ranges until the copy finishes.

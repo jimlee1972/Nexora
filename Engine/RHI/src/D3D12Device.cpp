@@ -401,6 +401,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
     D3D12_CPU_DESCRIPTOR_HANDLE rtv;
     bool placed;
+    std::uint64_t order{};
   };
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   D3D12Device &device_;
@@ -420,6 +421,7 @@ private:
   };
   // These references retire after every native command-list interface, even on abandonment.
   std::array<WorkGraphSnapshot, detail::WorkGraphListCapacity> work_graph_snapshots_{};
+  std::array<detail::GpuPages::Lease, detail::WorkGraphListCapacity> graph_charges_{};
   std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, detail::WorkGraphListCapacity>
       work_graph_backing_{};
   std::size_t work_graph_snapshot_count_{};
@@ -462,6 +464,7 @@ private:
       throw std::logic_error("rate-image pipeline requires an explicit matching image binding");
   }
   Microsoft::WRL::ComPtr<ID3D12QueryHeap> timestamp_heap_;
+  detail::GpuPages::Lease timestamp_charge_;
   Microsoft::WRL::ComPtr<ID3D12Resource> timestamp_readback_;
   Microsoft::WRL::ComPtr<ID3D12CommandAllocator> allocator_;
   Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> list_;
@@ -803,7 +806,7 @@ public:
         2, 0};
     RequireGraphicsCapabilities(Capabilities(), requirements);
     std::lock_guard lock{mutex_};
-    auto build = detail::BuildShadingRateImage(*device_.Get(), descriptor,
+    auto build = detail::BuildShadingRateImage(pages_, *device_.Get(), descriptor,
                                                capabilities_.shading_rate_image_tile_size, rates);
     Check(build.commands->Close(), "Close immutable rate-image upload");
     ID3D12CommandList *commands = build.commands.Get();
@@ -882,31 +885,29 @@ public:
         const auto requirements = device_->GetResourceAllocationInfo(0, 1, &resource_description);
         if (requirements.SizeInBytes == UINT64_MAX)
           throw std::invalid_argument("unsupported texture size");
+        (void)ToState(descriptor.initial_state);
+        record.initialize = descriptor.initial_state != ResourceState::Undefined;
+        record.slice =
+            pages_.Allocate(requirements.SizeInBytes, requirements.Alignment, 2, [&](auto size) {
+              auto native = std::make_shared<ComPtr<ID3D12Heap>>();
+              D3D12_HEAP_DESC h{};
+              h.Properties = heap;
+              h.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES;
+              h.Alignment = requirements.Alignment;
+              h.SizeInBytes = size;
+              Check(device_->CreateHeap(&h, IID_PPV_ARGS(native->GetAddressOf())), "texture page");
+              return native;
+            });
+        record.slice->alias = placed;
         if (placed)
-          record.slice = pages_.Charge(requirements.SizeInBytes);
-        else {
-          (void)ToState(descriptor.initial_state);
-          record.initialize = descriptor.initial_state != ResourceState::Undefined;
-          record.slice =
-              pages_.Allocate(requirements.SizeInBytes, requirements.Alignment, 2, [&](auto size) {
-                auto native = std::make_shared<ComPtr<ID3D12Heap>>();
-                D3D12_HEAP_DESC h{};
-                h.Properties = heap;
-                h.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_RT_DS_TEXTURES;
-                h.Alignment = requirements.Alignment;
-                h.SizeInBytes = size;
-                Check(device_->CreateHeap(&h, IID_PPV_ARGS(native->GetAddressOf())),
-                      "texture page");
-                return native;
-              });
-          Check(device_->CreatePlacedResource(record.slice->Storage<ComPtr<ID3D12Heap>>().Get(),
-                                              record.slice->offset, &resource_description,
-                                              D3D12_RESOURCE_STATE_COMMON, &clear,
-                                              IID_PPV_ARGS(&record.resource)),
-                "place texture");
-        }
+          record.heap = record.slice->Storage<ComPtr<ID3D12Heap>>();
+        Check(device_->CreatePlacedResource(record.slice->Storage<ComPtr<ID3D12Heap>>().Get(),
+                                            record.slice->offset, &resource_description,
+                                            D3D12_RESOURCE_STATE_COMMON, &clear,
+                                            IID_PPV_ARGS(&record.resource)),
+              "place texture");
       }
-      if (placed) {
+      if (placed && !record.resource) {
         if (owner.IsValid()) {
           std::lock_guard lock{mutex_};
           auto &root = ValidateTextureLocked(owner);
@@ -925,9 +926,9 @@ public:
           desc.Alignment = info.Alignment;
           Check(device_->CreateHeap(&desc, IID_PPV_ARGS(&record.heap)), "CreateHeap(transient)");
         }
-        Check(device_->CreatePlacedResource(record.heap.Get(), 0, &resource_description,
-                                            D3D12_RESOURCE_STATE_COMMON, &clear,
-                                            IID_PPV_ARGS(&record.resource)),
+        Check(device_->CreatePlacedResource(
+                  record.heap.Get(), record.slice ? record.slice->offset : 0, &resource_description,
+                  D3D12_RESOURCE_STATE_COMMON, &clear, IID_PPV_ARGS(&record.resource)),
               "CreatePlacedResource(transient)");
       } else if (!pages_.Enabled() && capabilities_.gpu_memory_reuse_enabled) {
         std::lock_guard lock{mutex_};
@@ -1001,6 +1002,7 @@ public:
     heap.VisibleNodeMask = 1;
     BufferRecord record;
     record.descriptor = descriptor;
+    record.upload_charge = ChargeAuxiliary(resource);
     auto gpu_resource_description = resource;
     gpu_resource_description.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
     auto gpu_heap = heap;
@@ -1088,8 +1090,18 @@ public:
                     destination_->Storage<ComPtr<ID3D12Heap>>().Get(), destination_->offset, &desc,
                     D3D12_RESOURCE_STATE_COMMON, t ? &clear : nullptr, IID_PPV_ARGS(&w.target)),
                 "place relocation");
+          for (auto &m : aliases_) {
+            auto target = std::make_shared<ComPtr<ID3D12Resource>>();
+            Check(device_->CreatePlacedResource(destination_->Storage<ComPtr<ID3D12Heap>>().Get(),
+                                                destination_->offset, &desc,
+                                                D3D12_RESOURCE_STATE_COMMON, &clear,
+                                                IID_PPV_ARGS(target->GetAddressOf())),
+                  "place alias sibling");
+            m.native = target;
+          }
           // Discard undefined images. A dirty upload buffer still owns the newest contents.
-          if (t ? !t->initialize && t->logical_state != ResourceState::Undefined
+          if (t ? preserve_texture_ && !t->initialize &&
+                      t->logical_state != ResourceState::Undefined
                 : !b->upload_dirty) {
             Check(device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&w.fence)),
                   "relocation fence");
@@ -1141,6 +1153,15 @@ public:
               return false;
           }
           if (t) {
+            if (destination_->alias) {
+              t->heap = destination_->Storage<ComPtr<ID3D12Heap>>();
+              for (auto &m : aliases_) {
+                auto &other = *static_cast<TextureRecord *>(m.record);
+                other.resource = std::move(*static_cast<ComPtr<ID3D12Resource> *>(m.native.get()));
+                other.heap = t->heap;
+                device_->CreateRenderTargetView(other.resource.Get(), nullptr, other.rtv);
+              }
+            }
             t->resource = std::move(w.target);
             device_->CreateRenderTargetView(t->resource.Get(), nullptr, t->rtv);
           } else {
@@ -1467,7 +1488,7 @@ public:
     std::lock_guard lock{mutex_};
     Require(!pending_ray_build_, "a previous accepted ray build failed; recreate the device");
     auto completed = CompleteRayBuild(detail::BuildNativeRayScene(
-        *ray_device_.Get(), triangles, {}, nullptr, capabilities_.ray_scene_refit_enabled,
+        pages_, *ray_device_.Get(), triangles, {}, nullptr, capabilities_.ray_scene_refit_enabled,
         options.allow_compaction, transforms));
     const auto handle = ray_scene_pool_.Create();
     try {
@@ -1489,7 +1510,7 @@ public:
     std::lock_guard lock{mutex_};
     Require(!pending_ray_build_, "a previous accepted ray build failed; recreate the device");
     auto completed =
-        CompleteRayBuild(detail::BuildNativeRayScene(*ray_device_.Get(), triangles, masks));
+        CompleteRayBuild(detail::BuildNativeRayScene(pages_, *ray_device_.Get(), triangles, masks));
     const auto handle = ray_scene_pool_.Create();
     try {
       ray_scenes_.emplace(Key(handle), std::move(completed.scene));
@@ -1513,8 +1534,8 @@ public:
     if (!source.updatable || source.opacity_micromaps || source.triangle_count != triangles.size())
       throw std::invalid_argument("ray refit requires an ordinary same-topology scene");
     Require(!pending_ray_build_, "a previous accepted ray build failed; recreate the device");
-    auto replacement =
-        CompleteRayBuild(detail::BuildNativeRayScene(*ray_device_.Get(), triangles, {}, &source));
+    auto replacement = CompleteRayBuild(
+        detail::BuildNativeRayScene(pages_, *ray_device_.Get(), triangles, {}, &source));
     // Move assignment of native ComPtrs cannot allocate. Publish only after the update fence.
     ray_scenes_.at(Key(scene)) = std::move(replacement.scene);
     ++diagnostics_.ray_scene_refits;
@@ -1531,7 +1552,7 @@ public:
             "transforming stale ray scene");
     Require(!pending_ray_build_, "a previous accepted ray build failed; recreate the device");
     auto replacement = CompleteRayBuild(detail::RefitNativeRayTransforms(
-        *ray_device_.Get(), ray_scenes_.at(Key(scene)), transforms));
+        pages_, *ray_device_.Get(), ray_scenes_.at(Key(scene)), transforms));
     ray_scenes_.at(Key(scene)) = std::move(replacement.scene);
     ++diagnostics_.ray_scene_transform_updates;
   }
@@ -1546,7 +1567,7 @@ public:
       throw std::invalid_argument("ordinary rebuild cannot replace OMM linkage");
     Require(!pending_ray_build_, "a previous accepted ray build failed; recreate the device");
     auto replacement = CompleteRayBuild(detail::BuildNativeRayScene(
-        *ray_device_.Get(), triangles, {}, nullptr, capabilities_.ray_scene_refit_enabled,
+        pages_, *ray_device_.Get(), triangles, {}, nullptr, capabilities_.ray_scene_refit_enabled,
         ray_scenes_.at(Key(scene)).allow_compaction,
         detail::RayTransforms(ray_scenes_.at(Key(scene)))));
     ray_scenes_.at(Key(scene)) = std::move(replacement.scene);
@@ -1564,14 +1585,14 @@ public:
       throw std::invalid_argument("compaction requires an explicitly opted ordinary scene");
     Require(!pending_ray_build_, "a previous accepted ray build failed; recreate the device");
     const auto before = source.bottom->GetDesc().Width + source.top->GetDesc().Width;
-    auto query = CompleteRayBuild(detail::QueryRayCompaction(*ray_device_.Get(), source));
+    auto query = CompleteRayBuild(detail::QueryRayCompaction(pages_, *ray_device_.Get(), source));
     const auto bottom_bytes =
         detail::ReadRayCompactedSize(query, 0, source.bottom->GetDesc().Width);
-    auto relink = CompleteRayBuild(
-        detail::CompactRayBottomAndRelinkTop(*ray_device_.Get(), std::move(query), bottom_bytes));
+    auto relink = CompleteRayBuild(detail::CompactRayBottomAndRelinkTop(
+        pages_, *ray_device_.Get(), std::move(query), bottom_bytes));
     const auto top_bytes = detail::ReadRayCompactedSize(relink, 0, source.top->GetDesc().Width);
-    auto compacted =
-        CompleteRayBuild(detail::CompactRayTop(*ray_device_.Get(), std::move(relink), top_bytes));
+    auto compacted = CompleteRayBuild(
+        detail::CompactRayTop(pages_, *ray_device_.Get(), std::move(relink), top_bytes));
     const auto after =
         compacted.scene.bottom->GetDesc().Width + compacted.scene.top->GetDesc().Width;
     ray_scenes_.at(Key(scene)) = std::move(compacted.scene);
@@ -1630,7 +1651,8 @@ public:
 #else
     throw std::invalid_argument("ray recipe was not built with pinned Slang artifacts");
 #endif
-    auto program = detail::CreateNativeRayProgram(*ray_device_.Get(), descriptor.mode, bytes);
+    auto program =
+        detail::CreateNativeRayProgram(pages_, *ray_device_.Get(), descriptor.mode, bytes);
     std::lock_guard lock{mutex_};
     const auto handle = ray_program_pool_.Create();
     try {
@@ -1691,8 +1713,8 @@ public:
 #else
     throw std::invalid_argument("sampler feedback artifacts were not built");
 #endif
-    auto program = detail::CreateNativeFeedbackProgram(*feedback_device_.Get(), bytes(*write.Get()),
-                                                       bytes(*pack.Get()));
+    auto program = detail::CreateNativeFeedbackProgram(pages_, *feedback_device_.Get(),
+                                                       bytes(*write.Get()), bytes(*pack.Get()));
     std::lock_guard lock{mutex_};
     const auto handle = feedback_program_pool_.Create();
     try {
@@ -1878,6 +1900,8 @@ public:
         texture.logical_state = entry.second.state; // Non-simultaneous textures do not decay.
         texture.initialize = false;
         texture.last_use = next_fence_ + 1;
+        if (texture.slice)
+          texture.slice->Use(entry.first, texture.last_use, entry.second.order);
         ++texture.revision;
       }
       validated->MarkSubmitted();
@@ -2047,7 +2071,7 @@ private:
     ComputeShaderVariant compute_shader{ComputeShaderVariant::GPUDriven};
   };
   struct BufferRecord final {
-    detail::GpuPages::Lease slice;
+    detail::GpuPages::Lease slice, upload_charge;
     BufferDescriptor descriptor;
     ComPtr<ID3D12Resource> resource;
     ComPtr<ID3D12Resource> gpu_resource;
@@ -2131,6 +2155,7 @@ private:
     heap.Type = D3D12_HEAP_TYPE_UPLOAD;
     heap.CreationNodeMask = 1;
     heap.VisibleNodeMask = 1;
+    constants_charge_ = ChargeAuxiliary(description);
     Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &description,
                                            D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
                                            IID_PPV_ARGS(&constants_)),
@@ -2291,6 +2316,15 @@ private:
   ComPtr<ID3D12Fence> fence_;
   ComPtr<ID3D12RootSignature> root_signature_;
   ComPtr<ID3D12CommandSignature> draw_indirect_signature_;
+  detail::GpuPages::Lease ChargeAuxiliary(const D3D12_RESOURCE_DESC &desc) {
+    if (!pages_.Enabled())
+      return {};
+    const auto bytes = device_->GetResourceAllocationInfo(0, 1, &desc).SizeInBytes;
+    if (!bytes || bytes == UINT64_MAX)
+      throw std::runtime_error("invalid D3D12 auxiliary requirements");
+    return pages_.Auxiliary(bytes);
+  }
+  detail::GpuPages::Lease constants_charge_;
   ComPtr<ID3D12Resource> constants_;
   ComPtr<ID3DBlob> vertex_shader_;
   ComPtr<ID3DBlob> pixel_shader_;
@@ -2360,6 +2394,11 @@ D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue)
     storage.Height = storage.DepthOrArraySize = storage.MipLevels = 1;
     storage.SampleDesc.Count = 1;
     storage.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    try {
+      timestamp_charge_ = device_.ChargeAuxiliary(storage);
+    } catch (const GpuBudgetExceeded &) {
+      return;
+    } // Optional timestamps must not block recording.
     if (SUCCEEDED(device_.device_->CreateQueryHeap(&query, IID_PPV_ARGS(&timestamp_heap_))) &&
         SUCCEEDED(device_.device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &storage,
                                                            D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
@@ -2368,6 +2407,7 @@ D3D12CommandList::D3D12CommandList(D3D12Device &device, QueueType queue)
     } else {
       timestamp_heap_.Reset();
       timestamp_readback_.Reset();
+      timestamp_charge_.reset();
     }
   }
 }
@@ -2445,7 +2485,8 @@ D3D12CommandList::TextureSnapshot &D3D12CommandList::SnapshotTexture(TextureHand
             .emplace(key, TextureSnapshot{handle, texture.revision, texture.logical_state,
                                           texture.descriptor.format, texture.descriptor.width,
                                           texture.descriptor.height, texture.resource, texture.rtv,
-                                          texture.heap.Get() != nullptr || bool(texture.slice)})
+                                          texture.heap.Get() != nullptr || bool(texture.slice),
+                                          texture_snapshots_.size()})
             .first;
     D3D12Device::InitializeTexture(*list_.Get(), texture);
   }
@@ -2854,10 +2895,12 @@ void D3D12CommandList::DispatchWorkGraph(WorkGraphInput input) {
     description.SampleDesc = {1, 0};
     description.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
     description.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+    auto charge = device_.ChargeAuxiliary(description);
     Check(device_.device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &description,
                                                    D3D12_RESOURCE_STATE_UNORDERED_ACCESS, nullptr,
                                                    IID_PPV_ARGS(&backing)),
           "CreateCommittedResource(Work Graph private backing)");
+    graph_charges_[static_cast<std::size_t>(work_graph_dispatches_)] = std::move(charge);
   }
   // Each dispatch owns a fresh context and INITIALIZE, including rebinds in this same list.
   auto &owned = work_graph_backing_[static_cast<std::size_t>(work_graph_dispatches_)];
@@ -2945,7 +2988,8 @@ void D3D12CommandList::DispatchSamplerFeedback(SamplerFeedbackProgramHandle prog
     throw std::logic_error("sampler feedback buffers are smaller than the admitted shape");
   auto *requests = PrepareBuffer(input, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
   auto *packed = PrepareBuffer(output, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-  auto context = detail::CreateNativeFeedbackContext(*device_.feedback_device_.Get(), selected);
+  auto context = detail::CreateNativeFeedbackContext(device_.pages_,
+                                                     *device_.feedback_device_.Get(), selected);
   if (!feedback_list_)
     Check(list_.As(&feedback_list_), "QueryInterface(sampler feedback list1)");
   auto &snapshot = feedback_snapshots_[feedback_snapshot_count_];
@@ -3004,6 +3048,7 @@ void D3D12CommandList::Close() {
 }
 void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) {
   WaitIdle();
+  detail::GpuPages::Lease readback_charge;
   ComPtr<ID3D12Resource> readback;
   ComPtr<ID3D12CommandAllocator> allocator;
   ComPtr<ID3D12GraphicsCommandList> list;
@@ -3038,6 +3083,7 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
       storage.DepthOrArraySize = storage.MipLevels = 1;
       storage.SampleDesc.Count = 1;
       storage.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+      readback_charge = ChargeAuxiliary(storage);
       Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &storage,
                                              D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
                                              IID_PPV_ARGS(&readback)),
@@ -3117,6 +3163,7 @@ void D3D12Device::ReadTextureForTesting(TextureHandle texture, std::span<std::by
 void D3D12Device::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset,
                                        std::span<std::byte> data) {
   WaitIdle();
+  detail::GpuPages::Lease readback_charge;
   ComPtr<ID3D12Resource> readback;
   ComPtr<ID3D12CommandAllocator> allocator;
   ComPtr<ID3D12GraphicsCommandList> list;
@@ -3141,6 +3188,7 @@ void D3D12Device::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offset
     readback_description.MipLevels = 1;
     readback_description.SampleDesc.Count = 1;
     readback_description.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    readback_charge = ChargeAuxiliary(readback_description);
     Check(device_->CreateCommittedResource(&readback_heap, D3D12_HEAP_FLAG_NONE,
                                            &readback_description, D3D12_RESOURCE_STATE_COPY_DEST,
                                            nullptr, IID_PPV_ARGS(&readback)),

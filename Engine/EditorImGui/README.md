@@ -1014,7 +1014,7 @@ privacy, not an extension signature verifier or a telemetry transport implementa
   complete packet before resource/metric/encoder changes or callback invocation. Public-RHI
   Render returns zero; native Render returns InvalidDescriptor. Callback payloads are never run.
 - The public RHI upload ring skips buffers undergoing relocation and prefers completed slots.
-  Render returns zero if the target or a required texture is moving. Poll GPU maintenance
+  Render returns zero if the target or a required texture belongs to a moving allocation. Poll GPU maintenance
   before retrying. Buffer growth first allocates a replacement. Under budget pressure it
   retries at the exact size, then releases completed spare slots before a final attempt.
   A failed allocation preserves the selected buffer and its capacity. The ring advances

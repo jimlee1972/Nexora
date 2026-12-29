@@ -47,6 +47,10 @@ std::unique_ptr<Device> CreateDeviceWithOptions(Backend backend,
   }
   if (options.enable_d3d12_preview_runtime && backend != Backend::Direct3D12)
     throw std::invalid_argument("preview runtime is D3D12-only");
+  if (options.metal_linear_texture_pages &&
+      (backend != Backend::Metal ||
+       (!options.gpu_memory_budget_bytes && !options.auto_gpu_memory_budget)))
+    throw std::invalid_argument("linear texture pages require a managed Metal device");
   if ((options.gpu_memory_budget_bytes || options.auto_gpu_memory_budget) &&
       (backend == Backend::Null || !options.gpu_buffer_page_bytes ||
        options.gpu_buffer_page_bytes % 65536 != 0))

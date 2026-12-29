@@ -1,4 +1,5 @@
 #pragma once
+#include "GpuMemory.h"
 #include "Nexora/RHI/SamplerFeedback.h"
 #include <algorithm>
 #include <array>
@@ -28,11 +29,12 @@ FeedbackRoot(ID3D12Device &device, const D3D12_ROOT_SIGNATURE_DESC &description)
   return root;
 }
 struct NativeFeedbackProgram final {
+  GpuPages::Lease paired_charge;
   Microsoft::WRL::ComPtr<ID3D12Resource> paired;
   Microsoft::WRL::ComPtr<ID3D12RootSignature> write_root, pack_root;
   Microsoft::WRL::ComPtr<ID3D12PipelineState> write, pack;
 };
-inline NativeFeedbackProgram CreateNativeFeedbackProgram(ID3D12Device8 &device,
+inline NativeFeedbackProgram CreateNativeFeedbackProgram(GpuPages &pages, ID3D12Device8 &device,
                                                          std::span<const std::byte> write,
                                                          std::span<const std::byte> pack) {
   NativeFeedbackProgram result;
@@ -89,6 +91,9 @@ inline NativeFeedbackProgram CreateNativeFeedbackProgram(ID3D12Device8 &device,
   paired.SampleDesc.Count = 1;
   paired.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
   // Feedback addresses texture metadata only; no shader samples its uninitialized color data.
+  if (pages.Enabled())
+    result.paired_charge =
+        pages.Auxiliary(device.GetResourceAllocationInfo(0, 1, &paired).SizeInBytes);
   CheckFeedback(device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &paired,
                                                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,
                                                nullptr, IID_PPV_ARGS(&result.paired)),
@@ -96,11 +101,12 @@ inline NativeFeedbackProgram CreateNativeFeedbackProgram(ID3D12Device8 &device,
   return result;
 }
 struct NativeFeedbackContext final {
+  GpuPages::Lease opaque_charge, decoded_charge;
   Microsoft::WRL::ComPtr<ID3D12Resource> opaque, decoded;
   Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> shader_heap, clear_heap;
   UINT increment{};
 };
-inline NativeFeedbackContext CreateNativeFeedbackContext(ID3D12Device8 &device,
+inline NativeFeedbackContext CreateNativeFeedbackContext(GpuPages &pages, ID3D12Device8 &device,
                                                          const NativeFeedbackProgram &program) {
   NativeFeedbackContext result;
   D3D12_HEAP_PROPERTIES heap{};
@@ -116,6 +122,9 @@ inline NativeFeedbackContext CreateNativeFeedbackContext(ID3D12Device8 &device,
   feedback.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
   feedback.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
   feedback.SamplerFeedbackMipRegion = {SamplerFeedbackRegionExtent, SamplerFeedbackRegionExtent, 1};
+  if (pages.Enabled())
+    result.opaque_charge =
+        pages.Auxiliary(device.GetResourceAllocationInfo2(0, 1, &feedback, nullptr).SizeInBytes);
   CheckFeedback(device.CreateCommittedResource2(&heap, D3D12_HEAP_FLAG_NONE, &feedback,
                                                 D3D12_RESOURCE_STATE_UNORDERED_ACCESS, nullptr,
                                                 nullptr, IID_PPV_ARGS(&result.opaque)),
@@ -127,6 +136,9 @@ inline NativeFeedbackContext CreateNativeFeedbackContext(ID3D12Device8 &device,
   decoded.Format = DXGI_FORMAT_R8_UINT;
   decoded.SampleDesc.Count = 1;
   decoded.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+  if (pages.Enabled())
+    result.decoded_charge =
+        pages.Auxiliary(device.GetResourceAllocationInfo(0, 1, &decoded).SizeInBytes);
   CheckFeedback(device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &decoded,
                                                D3D12_RESOURCE_STATE_RESOLVE_DEST, nullptr,
                                                IID_PPV_ARGS(&result.decoded)),

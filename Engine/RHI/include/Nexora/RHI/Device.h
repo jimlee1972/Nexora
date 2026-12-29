@@ -23,14 +23,22 @@ public:
   using std::runtime_error::runtime_error;
 };
 enum class GpuMemoryStep { Idle, Busy, Pending, Moved, Retired };
-enum class GpuBudgetSource { Manual, AdapterCapacity, VulkanBudget, DxgiBudget, MetalWorkingSet };
+enum class GpuBudgetSource {
+  Manual,
+  AdapterCapacity,
+  VulkanBudget,
+  DxgiBudget,
+  MetalWorkingSet,
+  SystemEstimate
+};
 struct GpuMemoryStatistics final {
   GpuBudgetSource budget_source{};
   TextureHandle pending_texture{};
   BufferHandle pending_buffer{};
   std::uint64_t reported_budget_bytes{}, reported_usage_bytes{}, pending_move_bytes{};
   std::uint64_t budget_bytes{}, reserved_bytes{}, live_bytes{}, peak_bytes{}, over_budget_bytes{};
-  std::uint64_t heap_over_budget_bytes{};
+  std::uint64_t heap_over_budget_bytes{}, auxiliary_bytes{}, pending_alias_count{},
+      alias_group_moves{};
   std::uint64_t empty_bytes{}, fragmented_bytes{}, largest_free_range{}, page_count{},
       allocation_count{};
   std::uint64_t reclaimed_bytes{}, budget_refusals{}, relocations{}, moved_bytes{};
@@ -70,6 +78,7 @@ struct DeviceCreationOptions final {
   std::uint64_t gpu_buffer_page_bytes{4ULL << 20};
   // A nonzero manual budget also caps automatic detection.
   bool auto_gpu_memory_budget{};
+  bool metal_linear_texture_pages{};
 };
 struct DeviceDiagnostics final {
   std::uint64_t submitted_command_lists{};
@@ -308,11 +317,16 @@ public:
   [[nodiscard]] virtual DeviceDiagnostics Diagnostics() const noexcept = 0;
   [[nodiscard]] virtual GpuMemoryStatistics GpuMemoryUsage() const { return {}; }
   virtual void RefreshGpuMemoryBudget() { throw std::logic_error("automatic budget disabled"); }
+  // Includes every member of a pending alias group.
+  virtual bool IsTextureMoving(TextureHandle texture) const {
+    return texture.IsValid() && GpuMemoryUsage().pending_texture == texture;
+  }
   // Coordinator only. Transfer ownership of a completed resource, including one being
   // relocated. Never use the handle again after a successful handoff.
   virtual void RetireTexture(TextureHandle texture) { DestroyTexture(texture); }
   virtual void RetireBuffer(BufferHandle buffer) { DestroyBuffer(buffer); }
-  // Poll until Moved before reusing a retained resource. Retired ends its lifetime.
+  // Moved and Retired both complete a move. Retired releases surrendered handles only.
+  // Other members of the group remain valid.
   virtual GpuMemoryStep PumpGpuMemory() { throw std::logic_error("GPU compaction disabled"); }
   virtual void SetGpuMemoryBudget(std::uint64_t) { throw std::logic_error("GPU budget disabled"); }
   virtual std::uint64_t TrimGpuMemory() { return 0; }

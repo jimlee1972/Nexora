@@ -151,30 +151,54 @@ class MoveDevice final : public detail::ManagedDevice {
   struct Record {
     detail::GpuPages::Lease slice;
     std::uint64_t last_use{}, revision{};
+    ResourceState logical_state{ResourceState::RenderTarget};
   };
   std::map<std::uint64_t, Record> buffers, textures;
   static constexpr std::uint64_t key = (7ULL << 32) | 3;
   detail::BudgetSample SampleBudget() override { return {}; }
   GpuMemoryStep Advance(bool wait) override {
     return Step(
-        buffers, textures, 0, [&](auto *, auto *) { ++starts; },
+        buffers, textures, completed,
+        [&](auto *, auto *) {
+          ++starts;
+          if (fail_start)
+            throw std::runtime_error("abort group");
+        },
         [&](auto *, auto *) { return wait || complete; });
   }
   template <class Map, class Handle> void Release(Map &records, Handle h) {
-    if (h.index != 3 || h.generation != 7 || !records.contains(key))
+    const auto id = (std::uint64_t(h.generation) << 32) | h.index;
+    if (!records.contains(id))
       throw std::logic_error("invalid resource");
-    CheckAccess(&records.at(key));
+    CheckAccess(&records.at(id));
     if (fail_release) {
       fail_release = false;
       throw std::runtime_error("release failure");
     }
-    records.erase(key);
+    records.erase(id);
     ++releases;
   }
 
 public:
   unsigned starts{}, releases{};
-  bool complete{}, fail_release{};
+  bool complete{}, fail_release{}, fail_start{};
+  std::uint64_t completed{};
+  void Group() {
+    auto &root = textures.at(key);
+    root.slice->alias = true;
+    textures[key + 1].slice = root.slice;
+    textures[key + 2].slice = root.slice;
+    root.slice->Use(key + 1, 5, 2);
+    root.slice->Use(key, 5, 1);
+  }
+  void VerifyGroup() {
+    const auto &root = textures.at(key), &active = textures.at(key + 1);
+    Require(root.slice == active.slice && active.slice->offset == 0 &&
+                active.logical_state == ResourceState::RenderTarget &&
+                root.logical_state == ResourceState::Undefined && active.revision == 1 &&
+                root.revision == 1,
+            "group publication was not atomic");
+  }
   explicit MoveDevice(bool texture) {
     DeviceCreationOptions options;
     options.gpu_memory_budget_bytes = options.gpu_buffer_page_bytes = 65536;
@@ -202,6 +226,40 @@ public:
   DeviceDiagnostics Diagnostics() const noexcept override { return {}; }
 };
 void RetirementModel() {
+  MoveDevice aliases(true);
+  aliases.Group();
+  Require(aliases.PumpGpuMemory() == GpuMemoryStep::Busy, "moved an in-flight alias group");
+  aliases.completed = 5;
+  aliases.fail_start = true;
+  Reject([&] { (void)aliases.PumpGpuMemory(); });
+  Require(aliases.GpuMemoryUsage().allocation_count == 1 && !aliases.IsTextureMoving({3, 7}),
+          "group rollback leaked its destination");
+  aliases.fail_start = false;
+  Require(aliases.PumpGpuMemory() == GpuMemoryStep::Pending &&
+              aliases.GpuMemoryUsage().pending_alias_count == 3 &&
+              aliases.GpuMemoryUsage().pending_texture == TextureHandle{4, 7} &&
+              aliases.IsTextureMoving({3, 7}) && aliases.IsTextureMoving({5, 7}),
+          "pending group lost member or active order");
+  Reject([&] { aliases.DestroyTexture({3, 7}); });
+  aliases.RetireTexture({5, 7});
+  aliases.complete = true;
+  Require(aliases.PumpGpuMemory() == GpuMemoryStep::Retired && aliases.releases == 1 &&
+              aliases.GpuMemoryUsage().allocation_count == 1 &&
+              aliases.GpuMemoryUsage().alias_group_moves == 1,
+          "group was charged or moved more than once");
+  aliases.VerifyGroup();
+  aliases.DestroyTexture({3, 7});
+  aliases.DestroyTexture({4, 7});
+  Require(!aliases.GpuMemoryUsage().live_bytes, "last alias leaked a charge");
+  MoveDevice all(true);
+  all.Group();
+  all.completed = 5;
+  Require(all.PumpGpuMemory() == GpuMemoryStep::Pending, "group retirement admission");
+  for (unsigned i = 3; i <= 5; ++i)
+    all.RetireTexture({i, 7});
+  all.WaitIdle();
+  Require(all.releases == 3 && !all.GpuMemoryUsage().reserved_bytes, "idle group retirement");
+
   MoveDevice images(true);
   const TextureHandle image{3, 7};
   Require(images.PumpGpuMemory() == GpuMemoryStep::Pending, "expected delayed texture copy");
@@ -304,6 +362,16 @@ void MemoryModel() {
     pages.Allocate(1, 256, 1, [](auto) -> std::shared_ptr<int> { throw std::bad_alloc{}; });
   });
   Require(!pages.Usage().page_count, "failed page creation leaked quota");
+  auto staging = pages.Auxiliary(page);
+  auto submitted = staging;
+  staging.reset();
+  Require(pages.Usage().auxiliary_bytes == page && pages.Usage().live_bytes == page &&
+              pages.Usage().reserved_bytes == page,
+          "shared staging charged once");
+  Reject([&] { pages.Auxiliary(1); });
+  submitted.reset();
+  Require(!pages.Usage().auxiliary_bytes && !pages.Usage().reserved_bytes,
+          "last submission releases staging");
   pages.SetBudget(0);
   Reject([&] { pages.Allocate(1, 1, 1, create); });
   detail::GpuPages detected;
@@ -496,10 +564,13 @@ void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
 }
 void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
   constexpr std::uint64_t page = 256 * 1024;
-  options.gpu_memory_budget_bytes = 2 * page;
+  options.gpu_memory_budget_bytes = 4 * 1024 * 1024;
   options.gpu_buffer_page_bytes = page;
   options.enable_gpu_memory_reuse = true;
   auto device = CreateDeviceWithOptions(backend, options);
+  const auto baseline = device->GpuMemoryUsage().auxiliary_bytes;
+  Require(baseline && baseline == device->GpuMemoryUsage().live_bytes,
+          "missing device constants charge");
   std::array<BufferHandle, 4> buffers{};
   for (auto &b : buffers)
     b = device->CreateBuffer({page / 2, "managed"});
@@ -513,26 +584,32 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
   verify();
   device->DestroyBuffer(buffers[0]);
   device->DestroyBuffer(buffers[2]);
-  device->SetGpuMemoryBudget(page);
+  const auto auxiliary = device->GpuMemoryUsage().auxiliary_bytes;
+  if (backend == Backend::Direct3D12)
+    Require(auxiliary > baseline, "missing upload budget");
+  device->SetGpuMemoryBudget(page + auxiliary);
   auto list = device->CreateCommandList(QueueType::Graphics);
   Require(device->PumpGpuMemory() == GpuMemoryStep::Busy, "recording pin ignored");
   Reject([&] { (void)device->DefragmentGpuMemory(1); });
   list.reset();
-  Require(device->DefragmentGpuMemory(1) == 1 && device->GpuMemoryUsage().reserved_bytes == page,
+  Require(device->DefragmentGpuMemory(1) == 1 &&
+              device->GpuMemoryUsage().reserved_bytes == page + auxiliary,
           "native page relocation");
+  device->SetGpuMemoryBudget(4 * 1024 * 1024);
   verify();
   device->DestroyBuffer(buffers[1]);
   device->DestroyBuffer(buffers[3]);
-  Require(device->TrimGpuMemory() == page && !device->GpuMemoryUsage().live_bytes, "native trim");
+  Require(device->TrimGpuMemory() == page && device->GpuMemoryUsage().live_bytes == baseline,
+          "native trim");
   device->SetGpuMemoryBudget(4 * 1024 * 1024);
   const TextureDescriptor desc{16, 16, TextureFormat::Rgba8Unorm, ResourceState::Undefined,
                                "budget"};
   auto texture = device->CreateTexture(desc);
-  Require(device->GpuMemoryUsage().live_bytes > 0, "unaccounted texture");
+  Require(device->GpuMemoryUsage().live_bytes > baseline, "unaccounted texture");
   device->SetGpuMemoryBudget(0);
   Reject([&] { (void)device->CreateTexture(desc); });
   device->DestroyTexture(texture);
-  Require(!device->GpuMemoryUsage().reserved_bytes, "texture charge leak");
+  Require(device->GpuMemoryUsage().reserved_bytes == baseline, "texture charge leak");
   if (device->Capabilities().texture_heap_aliasing) {
     device->SetGpuMemoryBudget(4 * 1024 * 1024);
     auto root = device->CreateHeapTexture(desc, {});
@@ -542,7 +619,33 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
     device->DestroyTexture(root);
     Require(bytes && device->GpuMemoryUsage().live_bytes == bytes, "shared heap charge lifetime");
     device->DestroyTexture(child);
-    Require(!device->GpuMemoryUsage().live_bytes, "alias charge leak");
+    Require(device->GpuMemoryUsage().live_bytes == baseline, "alias charge leak");
+    device->SetGpuMemoryBudget(4 * 1024 * 1024);
+    auto gap = device->CreateHeapTexture(desc, {});
+    root = device->CreateHeapTexture(desc, {});
+    child = device->CreateHeapTexture(desc, root);
+    auto clear = [&](TextureHandle texture) {
+      auto list = device->CreateCommandList(QueueType::Graphics);
+      list->Transition({texture, ResourceState::Undefined, ResourceState::RenderTarget});
+      list->BeginRendering({texture, 16, 16});
+      list->EndRendering();
+      (void)device->Submit(*list);
+    };
+    clear(child);
+    std::array<std::byte, 1024> old_pixels{}, new_pixels{};
+    device->ReadTextureForTesting(child, old_pixels);
+    device->DestroyTexture(gap);
+    Require(device->DefragmentGpuMemory(1) == 1 && device->GpuMemoryUsage().alias_group_moves == 1,
+            "alias relocation count");
+    device->ReadTextureForTesting(child, new_pixels);
+    Require(new_pixels == old_pixels, "active alias contents lost");
+    clear(root);
+    device->ReadTextureForTesting(root, new_pixels);
+    Require(new_pixels == old_pixels, "inactive alias could not be activated");
+    device->DestroyTexture(root);
+    device->DestroyTexture(child);
+    device->TrimGpuMemory();
+    Require(device->GpuMemoryUsage().reserved_bytes == baseline, "alias page leaked");
   }
   device->SetGpuMemoryBudget(4 * 1024 * 1024);
   auto hole = device->CreateTexture(desc);
@@ -614,7 +717,14 @@ int QueueNative() {
   options.enable_owned_deferred_submission = true;
   if constexpr (backend == Backend::Direct3D12)
     options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
-  CheckManagedMemory(backend, options);
+  if constexpr (backend == Backend::Metal) {
+    auto metal = options;
+    metal.enable_native_queue_handoffs = true;
+    CheckManagedMemory(backend, metal);
+    metal.metal_linear_texture_pages = true;
+    CheckManagedMemory(backend, metal);
+  } else
+    CheckManagedMemory(backend, options);
   auto ordinary = CreateDeviceWithOptions(backend, options);
   const auto support = ordinary->Capabilities().native_queue_handoff_support;
   if constexpr (backend == Backend::Vulkan) {

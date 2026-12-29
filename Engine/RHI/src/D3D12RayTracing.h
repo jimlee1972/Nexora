@@ -1,4 +1,5 @@
 #pragma once
+#include "GpuMemory.h"
 #include "Nexora/RHI/RayTracing.h"
 #include <algorithm>
 #include <cstring>
@@ -18,8 +19,16 @@ inline void CheckRay(HRESULT result, const char *operation) {
     throw std::runtime_error(std::string(operation) + " failed with HRESULT " +
                              std::to_string(static_cast<unsigned long>(result)));
 }
-inline ComPtr<ID3D12Resource> RayBuffer(ID3D12Device &device, UINT64 size, bool upload,
-                                        D3D12_RESOURCE_STATES state, bool readback = false) {
+// Snapshots share both the resource and its single allocation charge.
+struct RayResource {
+  GpuPages::Lease charge;
+  ComPtr<ID3D12Resource> native;
+  ID3D12Resource *Get() const noexcept { return native.Get(); }
+  ID3D12Resource *operator->() const noexcept { return native.Get(); }
+  explicit operator bool() const noexcept { return Get() != nullptr; }
+};
+inline RayResource RayBuffer(GpuPages &pages, ID3D12Device &device, UINT64 size, bool upload,
+                             D3D12_RESOURCE_STATES state, bool readback = false) {
   if (!size || size > RayAllocationLimit)
     throw std::invalid_argument("ray allocation exceeds bounded size: " + std::to_string(size));
   D3D12_HEAP_PROPERTIES heap{};
@@ -38,9 +47,12 @@ inline ComPtr<ID3D12Resource> RayBuffer(ID3D12Device &device, UINT64 size, bool 
   description.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
   if (!upload && !readback)
     description.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-  ComPtr<ID3D12Resource> result;
+  RayResource result;
+  if (pages.Enabled())
+    result.charge =
+        pages.Auxiliary(device.GetResourceAllocationInfo(0, 1, &description).SizeInBytes);
   CheckRay(device.CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &description, state, nullptr,
-                                          IID_PPV_ARGS(&result)),
+                                          IID_PPV_ARGS(&result.native)),
            "Create ray buffer");
   return result;
 }
@@ -53,13 +65,13 @@ inline void ValidateRayPrebuild(const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PR
                              std::to_string(size.ResultDataMaxSizeInBytes) +
                              " scratch=" + std::to_string(size.ScratchDataSizeInBytes));
 }
-inline ComPtr<ID3D12Resource> RayScratchBuffer(ID3D12Device &device, UINT64 size) {
+inline RayResource RayScratchBuffer(GpuPages &pages, ID3D12Device &device, UINT64 size) {
   // Software implementations may build without scratch storage. Keep result allocations nonzero.
   if (!size)
     return {};
-  return RayBuffer(device, size, false, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+  return RayBuffer(pages, device, size, false, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 }
-inline D3D12_GPU_VIRTUAL_ADDRESS RayScratchAddress(const ComPtr<ID3D12Resource> &scratch) {
+inline D3D12_GPU_VIRTUAL_ADDRESS RayScratchAddress(const RayResource &scratch) {
   return scratch ? scratch->GetGPUVirtualAddress() : 0;
 }
 inline void UploadRayBytes(ID3D12Resource &resource, std::span<const std::byte> bytes) {
@@ -73,9 +85,9 @@ inline void UploadRayBytes(ID3D12Resource &resource, std::span<const std::byte> 
 struct NativeRayScene final {
 #if NEXORA_ENABLE_D3D12_OPACITY_MICROMAPS
   // Declared first: linked OMM storage outlives the BLAS/TLAS that reference it.
-  ComPtr<ID3D12Resource> opacity_input, opacity_descriptors, opacity_indices, opacity_array;
+  RayResource opacity_input, opacity_descriptors, opacity_indices, opacity_array;
 #endif
-  ComPtr<ID3D12Resource> vertices, instances, bottom, top;
+  RayResource vertices, instances, bottom, top;
   bool opacity_micromaps{};
   bool updatable{};
   bool allow_compaction{};
@@ -88,11 +100,11 @@ struct PendingRayScene final {
   // An out-of-place update reads old AS storage until its build completion, even on late failure.
   NativeRayScene source;
   NativeRayScene scene;
-  ComPtr<ID3D12Resource> bottom_scratch, top_scratch;
-  ComPtr<ID3D12Resource> compact_info, compact_readback;
+  RayResource bottom_scratch, top_scratch;
+  RayResource compact_info, compact_readback;
   std::uint32_t compact_info_count{};
 #if NEXORA_ENABLE_D3D12_OPACITY_MICROMAPS
-  ComPtr<ID3D12Resource> opacity_scratch;
+  RayResource opacity_scratch;
 #endif
   ComPtr<ID3D12CommandAllocator> allocator;
   ComPtr<ID3D12GraphicsCommandList4> commands;
@@ -127,7 +139,7 @@ inline void ValidateRayInstanceBounds(const NativeRayScene &scene,
 inline std::span<const RayInstanceTransform> RayTransforms(const NativeRayScene &scene) {
   return {scene.transforms.data(), scene.instance_count};
 }
-inline void UploadRayInstances(ID3D12Device5 &device, NativeRayScene &scene) {
+inline void UploadRayInstances(GpuPages &pages, ID3D12Device5 &device, NativeRayScene &scene) {
   std::array<D3D12_RAYTRACING_INSTANCE_DESC, RayMaximumInstances> instances{};
   for (std::uint32_t i = 0; i < scene.instance_count; ++i) {
     auto &instance = instances[i];
@@ -138,10 +150,10 @@ inline void UploadRayInstances(ID3D12Device5 &device, NativeRayScene &scene) {
     instance.AccelerationStructure = scene.bottom->GetGPUVirtualAddress();
   }
   const auto bytes = std::as_bytes(std::span{instances.data(), scene.instance_count});
-  scene.instances = RayBuffer(device, bytes.size(), true, D3D12_RESOURCE_STATE_GENERIC_READ);
+  scene.instances = RayBuffer(pages, device, bytes.size(), true, D3D12_RESOURCE_STATE_GENERIC_READ);
   UploadRayBytes(*scene.instances.Get(), bytes);
 }
-inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
+inline PendingRayScene BuildNativeRayScene(GpuPages &pages, ID3D12Device5 &device,
                                            std::span<const RayTriangle> triangles,
                                            std::span<const std::uint8_t> opacity_masks = {},
                                            const NativeRayScene *source = nullptr,
@@ -195,7 +207,7 @@ inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
   if (source)
     result.source = *source;
   result.scene.vertices =
-      RayBuffer(device, triangles.size_bytes(), true, D3D12_RESOURCE_STATE_GENERIC_READ);
+      RayBuffer(pages, device, triangles.size_bytes(), true, D3D12_RESOURCE_STATE_GENERIC_READ);
   UploadRayBytes(*result.scene.vertices.Get(), std::as_bytes(triangles));
   D3D12_RAYTRACING_GEOMETRY_DESC geometry{};
   geometry.Type = D3D12_RAYTRACING_GEOMETRY_TYPE_TRIANGLES;
@@ -223,11 +235,11 @@ inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
       indices[i] = static_cast<UINT>(i);
     }
     result.scene.opacity_input =
-        RayBuffer(device, sizeof(input), true, D3D12_RESOURCE_STATE_GENERIC_READ);
+        RayBuffer(pages, device, sizeof(input), true, D3D12_RESOURCE_STATE_GENERIC_READ);
     result.scene.opacity_descriptors =
-        RayBuffer(device, sizeof(descriptors), true, D3D12_RESOURCE_STATE_GENERIC_READ);
+        RayBuffer(pages, device, sizeof(descriptors), true, D3D12_RESOURCE_STATE_GENERIC_READ);
     result.scene.opacity_indices =
-        RayBuffer(device, sizeof(indices), true, D3D12_RESOURCE_STATE_GENERIC_READ);
+        RayBuffer(pages, device, sizeof(indices), true, D3D12_RESOURCE_STATE_GENERIC_READ);
     UploadRayBytes(*result.scene.opacity_input.Get(), std::as_bytes(std::span{input}));
     UploadRayBytes(*result.scene.opacity_descriptors.Get(), std::as_bytes(std::span{descriptors}));
     UploadRayBytes(*result.scene.opacity_indices.Get(), std::as_bytes(std::span{indices}));
@@ -246,9 +258,9 @@ inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
     D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO size{};
     device.GetRaytracingAccelerationStructurePrebuildInfo(&opacity, &size);
     ValidateRayPrebuild(size, "OMM");
-    result.scene.opacity_array = RayBuffer(device, size.ResultDataMaxSizeInBytes, false,
+    result.scene.opacity_array = RayBuffer(pages, device, size.ResultDataMaxSizeInBytes, false,
                                            D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
-    result.opacity_scratch = RayScratchBuffer(device, size.ScratchDataSizeInBytes);
+    result.opacity_scratch = RayScratchBuffer(pages, device, size.ScratchDataSizeInBytes);
     linkage = {{result.scene.opacity_indices->GetGPUVirtualAddress(), sizeof(std::uint32_t)},
                DXGI_FORMAT_R32_UINT,
                0,
@@ -270,11 +282,12 @@ inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
   D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO bottom_size{};
   device.GetRaytracingAccelerationStructurePrebuildInfo(&bottom, &bottom_size);
   ValidateRayPrebuild(bottom_size, "BLAS", updatable);
-  result.scene.bottom = RayBuffer(device, bottom_size.ResultDataMaxSizeInBytes, false,
+  result.scene.bottom = RayBuffer(pages, device, bottom_size.ResultDataMaxSizeInBytes, false,
                                   D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
-  result.bottom_scratch = RayScratchBuffer(device, source ? bottom_size.UpdateScratchDataSizeInBytes
-                                                          : bottom_size.ScratchDataSizeInBytes);
-  UploadRayInstances(device, result.scene);
+  result.bottom_scratch = RayScratchBuffer(pages, device,
+                                           source ? bottom_size.UpdateScratchDataSizeInBytes
+                                                  : bottom_size.ScratchDataSizeInBytes);
+  UploadRayInstances(pages, device, result.scene);
   D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS top{};
   top.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
   top.Flags = bottom.Flags;
@@ -284,10 +297,11 @@ inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
   D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO top_size{};
   device.GetRaytracingAccelerationStructurePrebuildInfo(&top, &top_size);
   ValidateRayPrebuild(top_size, "TLAS", updatable);
-  result.scene.top = RayBuffer(device, top_size.ResultDataMaxSizeInBytes, false,
+  result.scene.top = RayBuffer(pages, device, top_size.ResultDataMaxSizeInBytes, false,
                                D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
-  result.top_scratch = RayScratchBuffer(device, source ? top_size.UpdateScratchDataSizeInBytes
-                                                       : top_size.ScratchDataSizeInBytes);
+  result.top_scratch = RayScratchBuffer(pages, device,
+                                        source ? top_size.UpdateScratchDataSizeInBytes
+                                               : top_size.ScratchDataSizeInBytes);
   if (source) {
     bottom.Flags |= D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PERFORM_UPDATE;
     top.Flags |= D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PERFORM_UPDATE;
@@ -322,7 +336,8 @@ inline PendingRayScene BuildNativeRayScene(ID3D12Device5 &device,
   result.commands->ResourceBarrier(1, &barrier);
   return result;
 }
-inline PendingRayScene RefitNativeRayTransforms(ID3D12Device5 &device, const NativeRayScene &source,
+inline PendingRayScene RefitNativeRayTransforms(GpuPages &pages, ID3D12Device5 &device,
+                                                const NativeRayScene &source,
                                                 std::span<const RayInstanceTransform> transforms) {
   if (!source.updatable || source.opacity_micromaps || !source.bottom || !source.top)
     throw std::invalid_argument("instance transforms require an ordinary updatable source scene");
@@ -335,7 +350,7 @@ inline PendingRayScene RefitNativeRayTransforms(ID3D12Device5 &device, const Nat
   pending.source = source;
   pending.scene = source; // Keep the existing BLAS and object-space vertex storage.
   std::copy(transforms.begin(), transforms.end(), pending.scene.transforms.begin());
-  UploadRayInstances(device, pending.scene);
+  UploadRayInstances(pages, device, pending.scene);
   D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS inputs{};
   inputs.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
   inputs.Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PREFER_FAST_TRACE |
@@ -348,9 +363,9 @@ inline PendingRayScene RefitNativeRayTransforms(ID3D12Device5 &device, const Nat
   D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO size{};
   device.GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &size);
   ValidateRayPrebuild(size, "instance transform TLAS", true);
-  pending.scene.top = RayBuffer(device, size.ResultDataMaxSizeInBytes, false,
+  pending.scene.top = RayBuffer(pages, device, size.ResultDataMaxSizeInBytes, false,
                                 D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
-  pending.top_scratch = RayScratchBuffer(device, size.UpdateScratchDataSizeInBytes);
+  pending.top_scratch = RayScratchBuffer(pages, device, size.UpdateScratchDataSizeInBytes);
   BeginRaySceneCommands(device, pending);
   inputs.Flags |= D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PERFORM_UPDATE;
   const D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC update{
@@ -366,11 +381,12 @@ inline PendingRayScene RefitNativeRayTransforms(ID3D12Device5 &device, const Nat
 struct NativeRayProgram final {
   RayTracingMode mode{};
   ComPtr<ID3D12RootSignature> root;
-  ComPtr<ID3D12Resource> table;
+  RayResource table;
   ComPtr<ID3D12StateObject> state;
   ComPtr<ID3D12PipelineState> compute;
 };
-inline NativeRayProgram CreateNativeRayProgram(ID3D12Device5 &device, RayTracingMode mode,
+inline NativeRayProgram CreateNativeRayProgram(GpuPages &pages, ID3D12Device5 &device,
+                                               RayTracingMode mode,
                                                std::span<const std::byte> code) {
   NativeRayProgram result;
   result.mode = mode;
@@ -436,7 +452,7 @@ inline NativeRayProgram CreateNativeRayProgram(ID3D12Device5 &device, RayTracing
       throw std::invalid_argument("ray library lacks required shader-table export");
     std::memcpy(records.data() + index * 64, identifier, D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES);
   }
-  result.table = RayBuffer(device, records.size(), true, D3D12_RESOURCE_STATE_GENERIC_READ);
+  result.table = RayBuffer(pages, device, records.size(), true, D3D12_RESOURCE_STATE_GENERIC_READ);
   UploadRayBytes(*result.table.Get(), records);
   return result;
 }

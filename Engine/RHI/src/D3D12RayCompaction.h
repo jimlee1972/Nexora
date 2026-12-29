@@ -11,13 +11,15 @@ inline void RayCompactionDependency(ID3D12GraphicsCommandList4 &commands,
   barrier.UAV.pResource = &resource;
   commands.ResourceBarrier(1, &barrier);
 }
-inline void QueryRayCompactedSizes(ID3D12Device5 &device, PendingRayScene &pending,
+inline void QueryRayCompactedSizes(GpuPages &pages, ID3D12Device5 &device, PendingRayScene &pending,
                                    std::span<const D3D12_GPU_VIRTUAL_ADDRESS> addresses) {
   if (addresses.empty() || addresses.size() > 2)
     throw std::invalid_argument("invalid bounded compaction query count");
   const auto bytes = addresses.size_bytes();
-  pending.compact_info = RayBuffer(device, bytes, false, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-  pending.compact_readback = RayBuffer(device, bytes, false, D3D12_RESOURCE_STATE_COPY_DEST, true);
+  pending.compact_info =
+      RayBuffer(pages, device, bytes, false, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+  pending.compact_readback =
+      RayBuffer(pages, device, bytes, false, D3D12_RESOURCE_STATE_COPY_DEST, true);
   pending.compact_info_count = static_cast<std::uint32_t>(addresses.size());
   const D3D12_RAYTRACING_ACCELERATION_STRUCTURE_POSTBUILD_INFO_DESC description{
       pending.compact_info->GetGPUVirtualAddress(),
@@ -50,14 +52,15 @@ inline UINT64 ReadRayCompactedSize(PendingRayScene &completed, std::uint32_t ind
   // an unaligned original buffer width even when the native compacted result fits exactly.
   return bytes;
 }
-inline ComPtr<ID3D12Resource> RayCompactionBuffer(ID3D12Device5 &device, UINT64 bytes) {
-  auto buffer =
-      RayBuffer(device, bytes, false, D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
+inline RayResource RayCompactionBuffer(GpuPages &pages, ID3D12Device5 &device, UINT64 bytes) {
+  auto buffer = RayBuffer(pages, device, bytes, false,
+                          D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
   if (buffer->GetGPUVirtualAddress() % D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BYTE_ALIGNMENT)
     throw std::runtime_error("unaligned native compaction destination address");
   return buffer;
 }
-inline PendingRayScene QueryRayCompaction(ID3D12Device5 &device, const NativeRayScene &source) {
+inline PendingRayScene QueryRayCompaction(GpuPages &pages, ID3D12Device5 &device,
+                                          const NativeRayScene &source) {
   if (!source.updatable || source.opacity_micromaps || !source.allow_compaction || !source.bottom ||
       !source.top)
     throw std::invalid_argument("compaction requires an ordinary triangle scene");
@@ -66,14 +69,14 @@ inline PendingRayScene QueryRayCompaction(ID3D12Device5 &device, const NativeRay
   pending.scene = source;
   BeginRaySceneCommands(device, pending);
   const std::array addresses{source.bottom->GetGPUVirtualAddress()};
-  QueryRayCompactedSizes(device, pending, addresses);
+  QueryRayCompactedSizes(pages, device, pending, addresses);
   return pending;
 }
-inline PendingRayScene CompactRayBottomAndRelinkTop(ID3D12Device5 &device, PendingRayScene pending,
-                                                    UINT64 bottom_bytes) {
+inline PendingRayScene CompactRayBottomAndRelinkTop(GpuPages &pages, ID3D12Device5 &device,
+                                                    PendingRayScene pending, UINT64 bottom_bytes) {
   BeginRaySceneCommands(device, pending);
-  pending.scene.bottom = RayCompactionBuffer(device, bottom_bytes);
-  UploadRayInstances(device, pending.scene);
+  pending.scene.bottom = RayCompactionBuffer(pages, device, bottom_bytes);
+  UploadRayInstances(pages, device, pending.scene);
   D3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS inputs{};
   inputs.Type = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
   inputs.Flags = D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PREFER_FAST_TRACE |
@@ -85,9 +88,9 @@ inline PendingRayScene CompactRayBottomAndRelinkTop(ID3D12Device5 &device, Pendi
   D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO size{};
   device.GetRaytracingAccelerationStructurePrebuildInfo(&inputs, &size);
   ValidateRayPrebuild(size, "compaction TLAS relink", true);
-  pending.scene.top = RayBuffer(device, size.ResultDataMaxSizeInBytes, false,
+  pending.scene.top = RayBuffer(pages, device, size.ResultDataMaxSizeInBytes, false,
                                 D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
-  pending.top_scratch = RayScratchBuffer(device, size.UpdateScratchDataSizeInBytes);
+  pending.top_scratch = RayScratchBuffer(pages, device, size.UpdateScratchDataSizeInBytes);
   pending.commands->CopyRaytracingAccelerationStructure(
       pending.scene.bottom->GetGPUVirtualAddress(), pending.source.bottom->GetGPUVirtualAddress(),
       D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_COMPACT);
@@ -99,15 +102,15 @@ inline PendingRayScene CompactRayBottomAndRelinkTop(ID3D12Device5 &device, Pendi
   pending.commands->BuildRaytracingAccelerationStructure(&update, 0, nullptr);
   RayCompactionDependency(*pending.commands.Get(), *pending.scene.top.Get());
   const std::array addresses{pending.scene.top->GetGPUVirtualAddress()};
-  QueryRayCompactedSizes(device, pending, addresses);
+  QueryRayCompactedSizes(pages, device, pending, addresses);
   return pending;
 }
-inline PendingRayScene CompactRayTop(ID3D12Device5 &device, PendingRayScene pending,
-                                     UINT64 top_bytes) {
+inline PendingRayScene CompactRayTop(GpuPages &pages, ID3D12Device5 &device,
+                                     PendingRayScene pending, UINT64 top_bytes) {
   BeginRaySceneCommands(device, pending);
   // The completed relink's TLAS must remain alive as the final compact copy's source.
   pending.source = pending.scene;
-  pending.scene.top = RayCompactionBuffer(device, top_bytes);
+  pending.scene.top = RayCompactionBuffer(pages, device, top_bytes);
   pending.commands->CopyRaytracingAccelerationStructure(
       pending.scene.top->GetGPUVirtualAddress(), pending.source.top->GetGPUVirtualAddress(),
       D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE_COMPACT);

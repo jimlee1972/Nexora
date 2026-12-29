@@ -62,7 +62,8 @@ struct RenderGraphTexturePool::State final {
     auto oldest = entries.size();
     for (std::size_t i = 0; i < entries.size(); ++i) {
       const auto &e = entries[i];
-      if (e.handle.IsValid() && !e.leased && !e.quarantined && e.handle != pending &&
+      if (e.handle.IsValid() && !e.leased && !e.quarantined &&
+          (!pending.IsValid() || !device.IsTextureMoving(e.handle)) &&
           (oldest == entries.size() || e.last_return < entries[oldest].last_return))
         oldest = i;
     }
@@ -84,7 +85,8 @@ struct RenderGraphTexturePool::State final {
     }
     for (std::size_t i = 0; i < entries.size(); ++i) {
       auto &e = entries[i];
-      if (e.handle.IsValid() && !e.leased && !e.quarantined && e.handle != usage.pending_texture &&
+      if (e.handle.IsValid() && !e.leased && !e.quarantined &&
+          (!usage.pending_texture.IsValid() || !device.IsTextureMoving(e.handle)) &&
           e.width == d.width && e.height == d.height && e.format == d.format) {
         e.leased = true;
         ++hits;
@@ -151,7 +153,7 @@ struct RenderGraphTexturePool::State final {
     const auto pending = device.GpuMemoryUsage().pending_texture;
     for (std::size_t i = 0; i < entries.size(); ++i)
       if (entries[i].handle.IsValid() && !entries[i].leased &&
-          (closed || entries[i].handle != pending)) {
+          (closed || !pending.IsValid() || !device.IsTextureMoving(entries[i].handle))) {
         Destroy(i);
         ++count;
       }
