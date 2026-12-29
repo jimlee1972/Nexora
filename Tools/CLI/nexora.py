@@ -3,17 +3,21 @@
 
 import argparse
 import base64
+import collections
 import concurrent.futures
 import json
 import math
+import os
 import re
 import struct
 import subprocess
 import sys
+import tempfile
+import threading
 import zlib
 from pathlib import Path
 
-VERSION = "1.2"
+VERSION = "1.3"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE = 1024 * 1024
 
@@ -267,6 +271,106 @@ register(
     "CPU orthographic mesh preview, looking down -Z. Center is world XY and span is visible height.",
     obj(SCENE, frames=FRAMES, center=vector(2), span=NUMBER),
 )
+register(
+    "project_build",
+    "Cook a saved scene, camera and imported meshes into a static Player package. Requires the current revision.",
+    obj(EDIT, dryRun=DRY),
+)
+register(
+    "project_output",
+    "Check the static Player package against the saved scene and referenced assets.",
+    obj(SCENE),
+)
+DEVICE = {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 3,
+    "description": "0 unconditional, 1 physical key, 2 mouse button, 3 gamepad.",
+}
+CONTROL_CODE = {"type": "integer", "minimum": 0, "maximum": 255}
+PROGRAM = {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 32,
+    "items": obj({"device": DEVICE, "control": CONTROL_CODE, "velocity": vector(3)}),
+}
+register(
+    "gameplay_create",
+    "Create one unbound movement script for a scene. Velocity is local units per second.",
+    obj({**EDIT, "rules": PROGRAM}, dryRun=DRY),
+)
+register(
+    "gameplay_inspect",
+    "Read the scene movement script, binding and revision tokens.",
+    obj(SCENE),
+)
+register(
+    "gameplay_update",
+    "Replace movement rules. Reload the paused Player to apply them.",
+    obj({**EDIT, "scriptRevision": TOKEN, "rules": PROGRAM}, dryRun=DRY),
+)
+register(
+    "gameplay_bind",
+    "Bind the movement script to an entity ID. Use zero to unbind.",
+    obj({**EDIT, "scriptRevision": TOKEN, "id": TOKEN}, dryRun=DRY),
+)
+
+BACKENDS = choice("automatic", "vulkan", "dx12", "metal")
+CONTROL = {
+    "player_start": (
+        "Start a paused native Player. Supply project and scene for a CLI build, or omit both for a fixed package.",
+        obj({}, **SCENE, backend=BACKENDS),
+    ),
+    "player_status": (
+        "Read simulation tick and optional entity local position.",
+        obj({}, id=ID),
+    ),
+    "player_step": (
+        "Advance the paused Player a relative number of fixed 60 Hz ticks.",
+        obj({"frames": {"type": "integer", "minimum": 1, "maximum": 600}}),
+    ),
+    "player_pause": ("Pause before the next simulation tick.", obj({})),
+    "player_resume": ("Resume continuous native Player simulation.", obj({})),
+    "player_stop": ("Stop and drain this session's Player.", obj({})),
+    "player_snapshot": (
+        "Redraw the paused Player and capture its presented frame without advancing.",
+        obj({}),
+    ),
+    "player_profile": ("Read live Player GPU timing and allocation samples.", obj({})),
+    "player_input": (
+        "Queue input for the next tick. Device 1 key, 2 mouse button, 3 gamepad. Values 0/1 or signed axis -1 to 1.",
+        obj(
+            {
+                "device": {**DEVICE, "minimum": 1},
+                "control": CONTROL_CODE,
+                "value": NUMBER,
+            }
+        ),
+    ),
+    "player_pointer": (
+        "Queue absolute XY pointer position and optional wheel delta for the next tick.",
+        obj({"position": vector(2)}, wheel=vector(2)),
+    ),
+    "gameplay_reload": (
+        "Replace the paused CLI-built Player's movement program without restarting.",
+        obj({}),
+    ),
+    "gameplay_reload_module": (
+        "Migrate the paused Player to the launcher's trusted replacement V3 module.",
+        obj({}),
+    ),
+    "player_logs": (
+        "Read bounded native log and stderr tails for the current or last controlled run.",
+        obj({}),
+    ),
+    "player_errors": (
+        "Read last controlled process exit, command error and crash diagnostics.",
+        obj({}),
+    ),
+}
+for tool_name, (description, schema) in CONTROL.items():
+    register(tool_name, description, schema)
+
 PLAYER = {"player_capture": 1, "profiler_gpu": 60}
 for tool_name, default_frames in PLAYER.items():
     register(
@@ -508,14 +612,326 @@ def failure(code, message):
     return {"ok": False, "code": code, "message": message}
 
 
+def summarize_gpu(gpu):
+    times = []
+    last = 0
+    for sample in gpu["samples"]:
+        sequence = sample["submission"]
+        require(
+            type(sequence) is int and last < sequence <= gpu["last_submission"],
+            "Invalid timing order",
+        )
+        last = sequence
+        duration = sample["milliseconds"]
+        if duration is not None:
+            require(
+                type(duration) in (int, float)
+                and math.isfinite(duration)
+                and duration >= 0,
+                "Invalid GPU duration",
+            )
+            times.append(duration)
+    times.sort()
+    gpu["measured_samples"] = len(times)
+    gpu["mean_ms"] = math.fsum(times) / len(times) if times else None
+    gpu["p95_ms"] = times[math.ceil(len(times) * 0.95) - 1] if times else None
+
+
+class ControlledPlayer:
+    """One process per control session. Only serialized requests reach stdin."""
+
+    def __init__(self, config):
+        self.config = config
+        self.process = None
+        self.project = None
+        self.directory = None
+        self.stderr = collections.deque(maxlen=32)
+        self.reader = None
+        self.exit_code = None
+        self.last_error = None
+        self.pid = None
+
+    def close(self):
+        self.finish()
+        if self.directory:
+            self.directory.cleanup()
+            self.directory = None
+
+    def finish(self):
+        proc, self.process = self.process, None
+        if proc is None:
+            return
+        try:
+            proc.stdin.close()
+            proc.wait(timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            proc.kill()
+            proc.wait()
+        finally:
+            self.exit_code = proc.returncode
+            proc.stdout.close()
+            self.reader.join(timeout=1)
+            proc.stderr.close()
+
+    def diagnostics(self, errors):
+        if self.process and self.process.poll() is not None:
+            self.finish()
+        result = {
+            "pid": self.pid,
+            "exitCode": self.exit_code,
+            "alive": self.process is not None,
+            "lastError": self.last_error,
+            "stderr": b"".join(self.stderr.copy()).decode(errors="replace")[-16384:],
+        }
+        if self.directory:
+            root = Path(self.directory.name)
+            for folder in root.glob(f"run-*-{self.pid}-*"):
+                if (
+                    folder.is_symlink()
+                    or not folder.is_dir()
+                    or folder.resolve().parent != root.resolve()
+                ):
+                    continue
+                for file in ("crash.log", "context.txt") if errors else ("game.log",):
+                    path = folder / file
+                    try:
+                        if (
+                            path.is_symlink()
+                            or not path.is_file()
+                            or path.stat().st_nlink != 1
+                            or path.resolve().parent != folder.resolve()
+                        ):
+                            continue
+                        with path.open("rb") as stream:
+                            stream.seek(max(0, stream.seek(0, 2) - 16384))
+                            result[file] = stream.read(16384).decode(errors="replace")
+                    except OSError:
+                        continue
+        return result
+
+    def launch(self, package, backend):
+        self.close()
+        self.directory = tempfile.TemporaryDirectory(prefix="nexora-player-")
+        self.stderr.clear()
+        self.last_error = self.exit_code = self.pid = None
+        config = self.config
+        command = [
+            str(config.executable),
+            "--run-game-package" if config.game else "--run-package",
+            str(package),
+            "--control",
+            f"--backend={backend}",
+        ]
+        if config.module:
+            command.append("--gameplay-module=" + str(config.module))
+        if config.replacement:
+            command.append("--reload-module=" + str(config.replacement))
+        proc = subprocess.Popen(
+            command,
+            cwd=config.executable.parent,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env={**os.environ, "NEXORA_LOG_DIR": self.directory.name},
+        )
+        self.process = proc
+        self.pid = proc.pid
+
+        def drain():
+            while data := proc.stderr.read1(2048):
+                self.stderr.append(data)
+
+        self.reader = threading.Thread(target=drain, daemon=True)
+        self.reader.start()
+
+    def exchange(self, line):
+        proc = self.process
+
+        def read():
+            if line:
+                proc.stdin.write((line + "\n").encode("ascii"))
+                proc.stdin.flush()
+            return proc.stdout.readline(72 * 1024 * 1024)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            try:
+                response = pool.submit(read).result(timeout=60)
+            except concurrent.futures.TimeoutError:
+                proc.kill()
+                raise
+        require(response.endswith(b"\n"), "Player stopped without a complete reply")
+        result = parse(response.decode())
+        require(
+            isinstance(result, dict) and type(result.get("ok")) is bool,
+            "Invalid Player response",
+        )
+        if not result.pop("ok"):
+            code = result.get("code", "player_failed")
+            self.last_error = code
+            return failure(
+                code,
+                "Player rejected command. Check pause state, input codes, bindings and module compatibility.",
+            )
+        if "capture" in result:
+            image = result["capture"]
+            require(
+                image["submission"] == result["gpu"]["last_submission"],
+                "Capture submission mismatch",
+            )
+            result["pngBase64"] = png(
+                image.pop("rgba8"), image["width"], image["height"], rgba=True
+            )
+        if "gpu" in result:
+            summarize_gpu(result["gpu"])
+        return {"ok": True, "result": result}
+
+    def load_program(self, commands, optional=False):
+        if not self.project:
+            return failure(
+                "unsupported", "Movement scripts require a CLI project build"
+            )
+        source = commands.call("gameplay_inspect", self.project)
+        if not source["ok"]:
+            return source
+        script = source["result"]
+        if not script["exists"]:
+            return (
+                None
+                if optional
+                else failure("not_found", "Create a gameplay script first")
+            )
+        checked = commands.call("project_output", self.project)
+        if not checked["ok"]:
+            return checked
+        if (
+            checked["result"]["buildRevision"] != self.build_revision
+            or script["revision"] != self.revision
+        ):
+            return failure("conflict", "Restart with the updated scene")
+        fields = ["script", script["id"], *program_fields(script["rules"])]
+        reply = self.exchange(" ".join(map(str, fields)))
+        if reply["ok"]:
+            reply["result"]["scriptRevision"] = script["scriptRevision"]
+        return reply
+
+    def call(self, commands, name, args):
+        if name in ("player_logs", "player_errors"):
+            return {"ok": True, "result": self.diagnostics(name == "player_errors")}
+        if self.process and self.process.poll() is not None:
+            self.finish()
+        try:
+            if name == "player_start":
+                if self.process:
+                    return failure("conflict", "Stop the current Player first")
+                package = self.config.package
+                self.project = None
+                if package:
+                    require(
+                        not ("project" in args or "scene" in args),
+                        "The launcher fixed the package",
+                    )
+                else:
+                    require(
+                        "project" in args and "scene" in args,
+                        "Supply project and scene",
+                    )
+                    self.project = {k: args[k] for k in SCENE}
+                    checked = commands.call("project_output", self.project)
+                    if not checked["ok"]:
+                        return checked
+                    self.revision = checked["result"]["revision"]
+                    self.build_revision = checked["result"]["buildRevision"]
+                    package = (
+                        commands.root / args["project"] / checked["result"]["package"]
+                    )
+                self.launch(package, args.get("backend", "automatic"))
+                reply = self.exchange(None)
+                if self.project and reply["ok"]:
+                    reply = self.load_program(commands, True) or reply
+                if not reply["ok"]:
+                    self.finish()
+                return reply
+            if not self.process:
+                return failure(
+                    "not_running", "Start a native Player in this session first"
+                )
+            if name == "player_stop":
+                self.finish()
+                if self.exit_code:
+                    return failure(
+                        "player_failed", "Player drain failed. Inspect player_errors."
+                    )
+                return {"ok": True, "result": {"stopped": True}}
+            if name == "gameplay_reload":
+                return self.load_program(commands)
+            if name == "gameplay_reload_module":
+                if not self.config.replacement:
+                    return failure("unsupported", "No replacement module authorized")
+                line = "reload"
+            elif name == "player_input":
+                line = "input {device} {control} {value}".format(**args)
+            elif name == "player_pointer":
+                line = "input 4 " + " ".join(
+                    map(str, [*args["position"], *args.get("wheel", [0, 0])])
+                )
+            elif name == "player_status":
+                line = "status " + args.get("id", "0")
+            elif name == "player_step":
+                line = "step " + str(args["frames"])
+            elif name == "player_snapshot":
+                line = "capture"
+            else:
+                line = name.removeprefix("player_")
+            return self.exchange(line)
+        except (
+            concurrent.futures.TimeoutError,
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            RecursionError,
+            OverflowError,
+        ) as exc:
+            self.last_error = str(exc)[:512] or "Player timed out"
+            self.finish()
+            return failure(
+                "player_failed",
+                "Player did not complete the request. Inspect player_errors and player_logs.",
+            )
+
+
+def program_fields(rules):
+    result = [len(rules)]
+    for rule in rules:
+        result.extend([rule["device"], rule["control"], *rule["velocity"]])
+    return result
+
+
 class Player:
     """Only the launcher can authorize a specific binary and package."""
 
-    def __init__(self, executable, package, game=False):
+    def __init__(self, executable, package, game=False, module=None, replacement=None):
         self.executable = Path(executable).resolve(strict=True)
-        self.package = Path(package).resolve(strict=True)
+        self.package = Path(package).resolve(strict=True) if package else None
+        self.module = Path(module).resolve(strict=True) if module else None
+        self.replacement = (
+            Path(replacement).resolve(strict=True) if replacement else None
+        )
         require(
-            self.executable.is_file() and self.package.is_file(),
+            not self.module or self.module.is_file(),
+            "Expected a trusted gameplay module",
+        )
+        require(
+            not self.replacement
+            or (
+                self.module
+                and self.replacement.is_file()
+                and not self.module.samefile(self.replacement)
+            ),
+            "Supply distinct trusted module files",
+        )
+        require(
+            self.executable.is_file() and (not self.package or self.package.is_file()),
             "Expected Player and package files",
         )
         if sys.platform == "win32":
@@ -582,28 +998,7 @@ class Player:
                 ),
                 "Invalid GPU report",
             )
-            times = []
-            last = 0
-            for sample in gpu["samples"]:
-                sequence = sample["submission"]
-                require(
-                    type(sequence) is int and last < sequence <= gpu["last_submission"],
-                    "Invalid timing order",
-                )
-                last = sequence
-                duration = sample["milliseconds"]
-                if duration is not None:
-                    require(
-                        type(duration) in (int, float)
-                        and math.isfinite(duration)
-                        and duration >= 0,
-                        "Invalid GPU duration",
-                    )
-                    times.append(duration)
-            times.sort()
-            gpu["measured_samples"] = len(times)
-            gpu["mean_ms"] = math.fsum(times) / len(times) if times else None
-            gpu["p95_ms"] = times[math.ceil(len(times) * 0.95) - 1] if times else None
+            summarize_gpu(gpu)
             if capture:
                 image = report["capture"]
                 require(
@@ -637,6 +1032,7 @@ class Commands:
 
     def __init__(self, root, host, writable=False, player=None):
         self.player = player
+        self.control = ControlledPlayer(player) if player else None
         self.root = Path(root).resolve(strict=True)
         self.host = Path(host).resolve()
         self.writable = writable
@@ -647,6 +1043,11 @@ class Commands:
         )
 
     def close(self):
+        if self.control:
+            self.control.close()
+        self.close_preview()
+
+    def close_preview(self):
         proc, self.child = self.child, None
         if proc is None:
             return
@@ -676,7 +1077,7 @@ class Commands:
         elif self.child is None:
             return failure("not_running", "Use runtime_start in the same session first")
         elif name == "runtime_stop":
-            self.close()
+            self.close_preview()
             return {"ok": True, "command": name, "result": {"stopped": True}}
         else:
             lines = [LIVE[name]]
@@ -698,7 +1099,7 @@ class Commands:
             require(response.endswith(b"\n"), "Truncated Play response")
             report = parse(response.decode())
             if not report["ok"]:
-                self.close()
+                self.close_preview()
             elif name == "runtime_capture":
                 frame = report["result"]
                 frame["pngBase64"] = png(frame.pop("rgb"))
@@ -710,13 +1111,19 @@ class Commands:
             OSError,
             concurrent.futures.TimeoutError,
         ):
-            self.close()
+            self.close_preview()
             return failure("host_error", "Play session ended without a valid reply")
 
     def tools(self):
         for name, (description, schema, _, _) in COMMANDS.items():
             writes = "dryRun" in schema["properties"]
-            if name in PLAYER and self.player is None:
+            if name in CONTROL and (
+                not self.control
+                or (name == "gameplay_reload_module" and not self.player.replacement)
+                or (name == "gameplay_reload" and self.player.package)
+            ):
+                continue
+            if name in PLAYER and (not self.player or not self.player.package):
                 continue
             if self.writable or not writes:
                 yield {
@@ -725,10 +1132,11 @@ class Commands:
                     "inputSchema": schema,
                     "annotations": {
                         "readOnlyHint": name not in PLAYER
+                        and name not in CONTROL
                         and not writes
                         and name
                         not in ("runtime_start", "runtime_advance", "runtime_stop"),
-                        "openWorldHint": name in PLAYER,
+                        "openWorldHint": name in PLAYER or name in CONTROL,
                         "destructiveHint": writes,
                     },
                 }
@@ -739,8 +1147,15 @@ class Commands:
         _, schema, verb, action = COMMANDS[name]
         try:
             validate(args, schema)
+            if name in CONTROL:
+                if not self.control:
+                    return failure("player_disabled", "Configure --player at launch")
+                reply = self.control.call(self, name, args)
+                if not reply["ok"] and reply["code"] != "player_failed":
+                    self.control.last_error = reply["code"] + ": " + reply["message"]
+                return {"command": name, "mode": "control", **reply}
             if name in PLAYER:
-                if self.player is None:
+                if self.player is None or not self.player.package:
                     return failure(
                         "player_disabled",
                         "Configure --player and --package or --game-package at launch",
@@ -762,6 +1177,12 @@ class Commands:
                 lines.extend([args.get("offset", 0), args.get("limit", 64)])
             if "revision" in args:
                 lines.append(args["revision"])
+            if "scriptRevision" in args:
+                lines.append(args["scriptRevision"])
+            if verb in ("gameplay_create", "gameplay_update"):
+                lines.extend(program_fields(args["rules"]))
+            if verb == "gameplay_bind":
+                lines.append(args["id"])
             if verb == "scene_edit":
                 edits = [dict(args, op=action)] if action else args["operations"]
                 lines.append(len(edits))
@@ -944,6 +1365,14 @@ def main():
     parser.add_argument(
         "--player", type=Path, help="Trusted native NexoraProjectPlayer executable"
     )
+    parser.add_argument(
+        "--gameplay-module",
+        type=Path,
+        help="Trusted V3 module for controlled Player only",
+    )
+    parser.add_argument(
+        "--reload-module", type=Path, help="Distinct trusted V3 migration candidate"
+    )
     packages = parser.add_mutually_exclusive_group()
     packages.add_argument("--package", type=Path, help="Fixed static project package")
     packages.add_argument(
@@ -964,12 +1393,19 @@ def main():
     try:
         package = options.package or options.game_package
         require(
-            bool(options.player) == bool(package),
-            "Supply --player with exactly one package",
+            options.player
+            or not (package or options.gameplay_module or options.reload_module),
+            "Package or gameplay options require --player",
         )
         player = (
-            Player(options.player, package, options.game_package is not None)
-            if package
+            Player(
+                options.player,
+                package,
+                options.game_package is not None,
+                options.gameplay_module,
+                options.reload_module,
+            )
+            if options.player
             else None
         )
         commands = Commands(options.root, options.host, options.write, player)
@@ -1004,7 +1440,8 @@ def main():
                 arguments["dryRun"] = True
             name = f"{options.group}_{options.action}"
             require(
-                name not in LIVE, "Use session or mcp for retained runtime commands"
+                name not in LIVE and name not in CONTROL,
+                "Use session or mcp for retained runtime commands",
             )
             report = commands.call(name, arguments)
     except (ValueError, OSError, RecursionError) as exc:

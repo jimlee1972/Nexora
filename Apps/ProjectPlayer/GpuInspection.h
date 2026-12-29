@@ -30,6 +30,8 @@ class GpuInspection final {
     if (timing.completedSubmission &&
         (samples_.empty() || timing.completedSubmission > samples_.back().completedSubmission))
       samples_.push_back(timing);
+    if (samples_.size() > 600)
+      samples_.erase(samples_.begin());
   }
   static const char *Source(Nexora::Presentation::GpuTimingSource source) {
     using TimingSource = Nexora::Presentation::GpuTimingSource;
@@ -163,6 +165,7 @@ public:
       }
     }
     out.write(block, static_cast<std::streamsize>(used));
+    pixels_.clear();
     out << R"("})";
   }
 };

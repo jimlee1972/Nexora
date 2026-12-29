@@ -67,14 +67,15 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     std::cerr << "Configured game startup scene could not be queued\n";
     return 1;
   }
-  const auto created = CreateRenderSurface({.title = "Nexora Game",
-                                            .width = 960,
-                                            .height = 640,
-                                            .backend = options.backend,
-                                            .enableGpuTiming = options.gpu_profile,
-                                            .gpuMemory = {.automatic = true},
-                                            .budgetRecovery = SurfaceBudgetRecovery::Resize,
-                                            .enableFrameCapture = options.capture_frame});
+  const auto created =
+      CreateRenderSurface({.title = "Nexora Game",
+                           .width = 960,
+                           .height = 640,
+                           .backend = options.backend,
+                           .enableGpuTiming = options.gpu_profile || options.control,
+                           .gpuMemory = {.automatic = true},
+                           .budgetRecovery = SurfaceBudgetRecovery::Resize,
+                           .enableFrameCapture = options.capture_frame || options.control});
   if (!created) {
     std::cerr << "Native game unavailable: " << created.reason << '\n';
     return 1;
@@ -90,6 +91,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
   GpuInspection inspection;
+  PlayerControl control;
   PlayerMeshLod meshLod;
   std::uint64_t sprite_evictions{}, sprite_upload_bytes{};
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -122,6 +124,9 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   double accumulator{}, audio_accumulator{};
   constexpr double fixed_delta = 1.0 / 60.0;
   while (!options.maximum_frames || frames < options.maximum_frames) {
+    if (options.control && !control.Next(gameplay, module, surface, gpuBudget, inspection,
+                                         options.reload_module, false))
+      break;
     if (options.maximum_frames && std::chrono::steady_clock::now() > deadline) {
       std::cerr << "Native game stalled beyond its bounded run deadline\n";
       failed = true;
@@ -140,7 +145,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     const auto acquired = gpuBudget.Begin(surface, resetTextures);
     if (surface.CloseRequested())
       break;
-    if (module_loaded)
+    if (module_loaded && !options.control)
       gameplay.CaptureNativeInput(surface);
     const auto action = RecoveryAction(acquired);
     if (action == SurfaceAction::Suspend || action == SurfaceAction::RecreateSurface) {
@@ -163,8 +168,16 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       failed = true;
       break;
     }
+    if (options.control && !control.Apply(gameplay)) {
+      std::cerr << "Controlled game input failed\n";
+      failed = true;
+      break;
+    }
     const auto now = std::chrono::steady_clock::now();
-    const auto delta = std::min(std::chrono::duration<double>(now - previous_tick).count(), 0.25);
+    const auto delta =
+        options.control
+            ? (control.Advance() ? fixed_delta : 0.0)
+            : std::min(std::chrono::duration<double>(now - previous_tick).count(), 0.25);
     previous_tick = now;
     accumulator += delta;
     while (accumulator >= fixed_delta) {
@@ -188,7 +201,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     }
     if (failed)
       break;
-    if (module_loaded) {
+    if (module_loaded && (!options.control || control.Advance())) {
       if (!module.Update(delta)) {
         std::cerr << "Game module callback failed\n";
         failed = true;
@@ -205,7 +218,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         audio_accumulator -= count;
       }
     }
-    gameplay.world.EndFrame();
+    if (!control.Capture())
+      gameplay.world.EndFrame();
 #if defined(NEXORA_PROJECT_PLAYER_2D)
     if (sprite_session && !sprite_session->Reconcile()) {
       std::cerr << "Live game Sprite metadata reconciliation failed\n";
@@ -277,6 +291,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     bool drawn{};
     auto candidate_status = SurfaceStatus::Ready;
     const auto processed =
+        control.Capture() ||
         session.Process([&](const runtime::GameSceneView &view,
                             std::string &error) -> std::unique_ptr<runtime::GameScenePresentation> {
           const auto items = runtime::CaptureGameSceneRenderItems(view, &error);
@@ -320,6 +335,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
           return prepared;
         });
     if (!processed) {
+      if (options.control && gpuBudget.Deferred()) {
+        failed = true;
+        break;
+      }
       // Startup is host-owned. Nothing has been published and no module is running yet.
       if (!published && gpuBudget.Deferred() && std::chrono::steady_clock::now() < deadline &&
           session.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
@@ -372,6 +391,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       const auto result = data ? record(*data, !refreshed->instances.empty(), sprites)
                                : SurfaceStatus::InvalidDescriptor;
       if (gpuBudget.Deferred()) {
+        if (options.control) {
+          failed = true;
+          break;
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         continue;
       }
@@ -381,9 +404,9 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         break;
       }
     }
-    const auto presented =
-        inspection.Present(surface, gpuBudget, resetTextures, options.gpu_profile,
-                           options.capture_frame && frames + 1 == options.maximum_frames);
+    const auto presented = inspection.Present(
+        surface, gpuBudget, resetTextures, options.gpu_profile || options.control,
+        control.Capture() || (options.capture_frame && frames + 1 == options.maximum_frames));
     if (presented == SurfaceStatus::Ready) {
       ++frames;
 #if defined(_WIN32)
@@ -410,13 +433,17 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
           previous_tick = std::chrono::steady_clock::now();
         }
       }
-    } else if (RecoveryAction(presented) != SurfaceAction::RecreateSurface &&
-               RecoveryAction(presented) != SurfaceAction::Suspend) {
+      if (options.control)
+        control.Delivered(gameplay, module, surface, gpuBudget, inspection);
+    } else if (options.control || (RecoveryAction(presented) != SurfaceAction::RecreateSurface &&
+                                   RecoveryAction(presented) != SurfaceAction::Suspend)) {
       std::cerr << "Native game presentation failed: " << ToString(presented) << '\n';
       failed = true;
       break;
     }
   }
+  if (options.control && failed)
+    control.ReportFailure(module);
   session.Stop();
   module.Unload();
   const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
@@ -431,6 +458,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   const auto current = session.View();
   const auto primary =
       std::ranges::find(current.instances, current.primary, &runtime::GameSceneInstance::scene);
+  if (options.control)
+    return 0;
   std::cout << "{\"status\":\"RENDERED_GAME_PACKAGE\",\"native_rendering\":true,"
                "\"start_scene\":\""
             << project->StartupScene().ToString() << "\",\"active_scene\":\""

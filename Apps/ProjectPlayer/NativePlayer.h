@@ -5,6 +5,7 @@
 #include "GameplayPlayer.h"
 #include "GpuInspection.h"
 #include "Nexora/Presentation/RenderSurface.h"
+#include "PlayerControl.h"
 #include "StaticView.h"
 
 #include <chrono>
@@ -19,7 +20,8 @@ struct NativeOptions final {
   std::filesystem::path atlas_directory;
   std::filesystem::path
       gameplay_module; // Explicit trusted executable code; never package discovery.
-  bool gpu_profile{}, capture_frame{};
+  std::filesystem::path reload_module;
+  bool gpu_profile{}, capture_frame{}, control{};
   std::uint32_t maximum_frames{}; // Zero runs until a real close request.
 };
 
@@ -34,19 +36,21 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   PlayerGameplay gameplay;
   runtime::GameplayModuleHost module(gameplay.Host());
   const bool has_gameplay = !options.gameplay_module.empty();
-  if (has_gameplay && (!gameplay.Initialize(project, options.save_directory) ||
-                       !module.Load(options.gameplay_module))) {
+  const bool active_world = has_gameplay || options.control;
+  if ((active_world && !gameplay.Initialize(project, options.save_directory)) ||
+      (has_gameplay && !module.Load(options.gameplay_module))) {
     std::cerr << "ProjectPlayer gameplay initialization failed\n";
     return 1;
   }
-  const auto created = CreateRenderSurface({.title = "Nexora Project Player",
-                                            .width = 960,
-                                            .height = 640,
-                                            .backend = options.backend,
-                                            .enableGpuTiming = options.gpu_profile,
-                                            .gpuMemory = {.automatic = true},
-                                            .budgetRecovery = SurfaceBudgetRecovery::Resize,
-                                            .enableFrameCapture = options.capture_frame});
+  const auto created =
+      CreateRenderSurface({.title = "Nexora Project Player",
+                           .width = 960,
+                           .height = 640,
+                           .backend = options.backend,
+                           .enableGpuTiming = options.gpu_profile || options.control,
+                           .gpuMemory = {.automatic = true},
+                           .budgetRecovery = SurfaceBudgetRecovery::Resize,
+                           .enableFrameCapture = options.capture_frame || options.control});
   if (!created) {
     std::cerr << "Native ProjectPlayer unavailable: " << created.reason << '\n';
     return 1;
@@ -58,6 +62,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
   GpuInspection inspection;
+  PlayerControl control;
   PlayerMeshLod meshLod;
   std::uint64_t frames{};
   bool failed{};
@@ -67,6 +72,9 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   double accumulator{}, audio_accumulator{};
   constexpr double fixed_delta = 1.0 / 60.0;
   while (!options.maximum_frames || frames < options.maximum_frames) {
+    if (options.control && !control.Next(gameplay, module, surface, gpuBudget, inspection,
+                                         options.reload_module, true))
+      break;
     if (options.maximum_frames && std::chrono::steady_clock::now() > deadline) {
       std::cerr << "Native ProjectPlayer stalled beyond its bounded run deadline\n";
       failed = true;
@@ -77,7 +85,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       break;
     // BeginFrame owns a fresh event batch even when presentation is suspended.
     // Consume focus/release events before a retry can replace that batch.
-    if (has_gameplay)
+    if (has_gameplay && !options.control)
       gameplay.CaptureNativeInput(surface);
     const auto action = RecoveryAction(acquired);
     if (action == SurfaceAction::Suspend || action == SurfaceAction::RecreateSurface) {
@@ -95,9 +103,17 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       failed = true;
       break;
     }
-    if (has_gameplay) {
+    if (options.control && !control.Apply(gameplay)) {
+      std::cerr << "Controlled gameplay failed\n";
+      failed = true;
+      break;
+    }
+    if (has_gameplay && (!options.control || control.Advance())) {
       const auto now = std::chrono::steady_clock::now();
-      const auto delta = std::min(std::chrono::duration<double>(now - previous_tick).count(), 0.25);
+      const auto delta =
+          options.control
+              ? (control.Advance() ? fixed_delta : 0.0)
+              : std::min(std::chrono::duration<double>(now - previous_tick).count(), 0.25);
       previous_tick = now;
       accumulator += delta;
       while (accumulator >= fixed_delta) {
@@ -126,7 +142,10 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
         }
         audio_accumulator -= samples;
       }
-      gameplay.world.EndFrame();
+    }
+    if (active_world) {
+      if (!control.Capture())
+        gameplay.world.EndFrame();
       if (!view->RefreshWorld(project, gameplay.world.InternalWorld())) {
         std::cerr << "ProjectPlayer gameplay invalidated admitted StaticView objects\n";
         failed = true;
@@ -134,7 +153,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       }
     }
     const auto extent = surface.FrameInfo();
-    const auto &draw_world = has_gameplay ? gameplay.world.InternalWorld() : project.WorldView();
+    const auto &draw_world = active_world ? gameplay.world.InternalWorld() : project.WorldView();
     auto draw = view->DrawData(draw_world, static_cast<float>(extent.width) /
                                                static_cast<float>(extent.height));
     if (!draw) {
@@ -147,6 +166,10 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       return surface.DrawScene(meshLod.Select(*draw, gpuBudget.Level()));
     });
     if (gpuBudget.Deferred()) {
+      if (options.control) {
+        failed = true;
+        break;
+      }
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
       continue;
     }
@@ -156,8 +179,8 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       break;
     }
     const auto presented = inspection.Present(
-        surface, gpuBudget, [] {}, options.gpu_profile,
-        options.capture_frame && frames + 1 == options.maximum_frames);
+        surface, gpuBudget, [] {}, options.gpu_profile || options.control,
+        control.Capture() || (options.capture_frame && frames + 1 == options.maximum_frames));
     if (presented == SurfaceStatus::Ready) {
       ++frames;
       deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
@@ -168,13 +191,17 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
                   << diagnostics.sceneDrawCalls << ' ' << diagnostics.presentedFrames << ' '
                   << diagnostics.resizeGenerations << '\n';
       }
-    } else if (RecoveryAction(presented) != SurfaceAction::RecreateSurface &&
-               RecoveryAction(presented) != SurfaceAction::Suspend) {
+      if (options.control)
+        control.Delivered(gameplay, module, surface, gpuBudget, inspection);
+    } else if (options.control || (RecoveryAction(presented) != SurfaceAction::RecreateSurface &&
+                                   RecoveryAction(presented) != SurfaceAction::Suspend)) {
       std::cerr << "Native ProjectPlayer present failed: " << ToString(presented) << '\n';
       failed = true;
       break;
     }
   }
+  if (options.control && failed)
+    control.ReportFailure(module);
   module.Unload(); // Stop/destroy code before draining or destroying native resources.
   const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
   if (options.gpu_profile && !failed)
@@ -188,6 +215,8 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
         << "Native ProjectPlayer did not complete a drawn presentation and successful drain\n";
     return 1;
   }
+  if (options.control)
+    return 0;
   std::cout << "{\"status\":\"RENDERED_STATIC_VIEW\",\"native_rendering\":true,"
                "\"gameplay_loaded\":"
             << (has_gameplay ? "true" : "false") << ",\"gameplay_updates\":" << gameplay.updates

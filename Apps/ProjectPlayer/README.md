@@ -12,6 +12,35 @@ gameplay_loaded=false. It needs no authored `.scene` or source tree. This is CPU
 native execution is a separate mode below; built games use executable-relative Game.launch metadata.
 See [the catalog contract](../../Engine/Runtime/GameProjectPackage.md).
 
+## Controlled sessions
+
+The [CLI/MCP launcher](../../Tools/CLI/README.md#build-and-control-a-player) uses
+`--control` with either native package mode and redirected standard streams.
+Do not combine it with frame limits or one-shot inspection switches. The private
+transport accepts one request at a time. Reserve stdout for replies. Log to
+stderr or the gameplay diagnostic service. The launcher directs native crash
+and game logs to a session-owned directory and retains bounded tails after exit.
+
+After the first successful packet the Player pauses at tick zero. The render
+thread pumps window events between acquisitions. While running, each delivered
+packet advances one 60 Hz step. A paused capture renders without consuming
+queued input or advancing the tick. Controlled input replaces native gameplay
+input. Closing a window and other window lifecycle events still come from the OS.
+An interrupted draw or presentation ends the controlled run to avoid replaying
+a gameplay tick. The launcher bounds each exchange to 60 seconds and normally
+stops the child by closing its input. GPU observations retain up to 600 samples.
+
+A CLI-built static scene can run a bounded local movement program on the copied
+Play World before module callbacks. Script replacement validates the complete
+candidate and entity before swapping. It preserves transforms and held controls.
+Trusted native V3 execution is separate. The original Player host's module-state
+reload contract requires migration support from both libraries. An explicitly
+supplied distinct `--reload-module=PATH` permits one successful replacement per
+run. Only use modules that confine migration, creation, startup and teardown
+effects to their own module state. World and external service mutations during
+those callbacks cannot be rolled back. The launcher never compiles or accepts
+executable code from a tool call. Native acceptance remains pending.
+
 ## GPU inspection
 
 Build with `NEXORA_ENABLE_PROJECT_PLAYER_NATIVE`. Both `--run-package` and

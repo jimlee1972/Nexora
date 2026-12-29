@@ -1,5 +1,13 @@
 # Nexora Presentation contract (WP-M4)
 
+## Paused windows
+
+`RenderSurface::PumpEvents()` refreshes the event batch, input state, close flag
+and pending resize on the window owner thread between acquisitions. It does not
+acquire a frame or perform streaming maintenance. A paused Player can call it
+without a matching presentation. `BeginFrame()` pumps a fresh batch before
+normal acquisition. Consume a prior batch before either call.
+
 ## Presented frame readback
 
 Set `enableFrameCapture` on the surface descriptor before creating a capture

@@ -426,6 +426,15 @@ if(BUILD_TESTING)
           COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/Tools/CLI/TestCommands.py"
                   "$<TARGET_FILE:NexoraCommandHost>" ${nexora_cli_test_flags})
         set_tests_properties(cli.commands_and_mcp PROPERTIES TIMEOUT 180)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NEXORA_ENABLE_PROJECT_PLAYER_NATIVE
+           AND TARGET NexoraProjectPlayer AND NEXORA_ENABLE_NATIVE_BACKENDS
+           AND NEXORA_ENABLE_VULKAN_BACKEND AND NEXORA_PLAYER_XVFB)
+          add_test(NAME cli.controlled_player
+            COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/Tools/CLI/TestControlledPlayer.py"
+                    "$<TARGET_FILE:NexoraCommandHost>" "$<TARGET_FILE:NexoraProjectPlayer>"
+                    "${NEXORA_PLAYER_XVFB}")
+          set_tests_properties(cli.controlled_player PROPERTIES TIMEOUT 180 LABELS "vulkan;virtual-display")
+        endif()
       endif()
       if(NEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL)
         add_subdirectory(Tests/EditorImGui)

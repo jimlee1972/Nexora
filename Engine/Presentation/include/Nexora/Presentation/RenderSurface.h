@@ -61,6 +61,8 @@ public:
   RenderSurface(const RenderSurface &) = delete;
   RenderSurface &operator=(const RenderSurface &) = delete;
 
+  // Pump window events and resize notifications between acquisitions, including while paused.
+  [[nodiscard]] SurfaceStatus PumpEvents();
   [[nodiscard]] SurfaceStatus BeginFrame();
   // Owner thread after DeviceLost. Discard all previous native IDs, including UI caches.
   [[nodiscard]] SurfaceStatus RecreateDevice(bool acquire);

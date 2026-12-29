@@ -56,10 +56,9 @@ RenderSurface::~RenderSurface() { static_cast<void>(DrainAndDestroy()); }
 RenderSurface::RenderSurface(RenderSurface &&) noexcept = default;
 RenderSurface &RenderSurface::operator=(RenderSurface &&) noexcept = default;
 
-SurfaceStatus RenderSurface::BeginFrame() {
+SurfaceStatus RenderSurface::PumpEvents() {
   if (!state_ || state_->destroyed)
     return SurfaceStatus::SurfaceLost;
-  state_->budgetPresented = false;
   const auto pumped = state_->windows->PumpEvents();
   state_->events.assign(pumped.begin(), pumped.end());
   for (const auto &event : state_->events) {
@@ -110,6 +109,14 @@ SurfaceStatus RenderSurface::BeginFrame() {
     state_->frame = {metrics.width, metrics.height, metrics.dpiScale};
     state_->borderless = metrics.borderless;
   }
+  return SurfaceStatus::Ready;
+}
+
+SurfaceStatus RenderSurface::BeginFrame() {
+  const auto status = PumpEvents();
+  if (status != SurfaceStatus::Ready)
+    return status;
+  state_->budgetPresented = false;
   const auto prepared = state_->PrepareStream();
   return prepared == SurfaceStatus::Ready ? state_->surface->Acquire() : prepared;
 }

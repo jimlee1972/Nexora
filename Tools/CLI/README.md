@@ -6,7 +6,7 @@ The authoring host uses ProjectWorkspace, SceneDocument and SceneFileSession. It
 windows and loads no project-supplied code. Play previews advance only the built-in
 2D physics simulation. Enable both `NEXORA_ENABLE_2D` and `NEXORA_ENABLE_PHYSICS_2D`
 for Body2D scenes, stepping and raycasts. Unsupported operations return an error.
-Optional Player tools launch a separate native window with a fixed package.
+Optional Player tools launch a separate native window with a CLI-built or fixed package.
 
 ## Requirements
 
@@ -91,13 +91,96 @@ from the saved scene. Raycasts, screenshots and memory samples also accept an
 optional `frames` value from 0 to 600. The retained commands require the same
 session, MCP connection or Python instance across calls.
 
+## Build and control a Player
+
+Use the same development build of the authoring host, native ProjectPlayer and
+Python client. The Asset Pipeline must be enabled for package operations.
+For a single saved scene with a camera and at least one imported mesh, use its
+latest revision. Position the camera so the object is visible, for example at
+[0, 0, 5] facing the origin with the default rotation. The build resolves the
+scene's mesh and scalar material dependencies, cooks a static package, decodes
+it for validation and publishes it under `Game/.nexora/cli-Main.nxproject`.
+Use `--dry-run` to check without publication. Rebuilding replaces only a matching
+CLI output. It leaves the original scene and undo history intact. This operation
+produces Player data. It does not compile source, create a distribution or run CI.
+
+```sh
+python3 -I nexora.py --root /work/games --write project build Game Main --args '{"revision":"REV"}'
+python3 -I nexora.py --root /work/games project output Game Main
+python3 -I nexora.py --root /work/games --write --player /opt/nexora/NexoraProjectPlayer session
+```
+
+Use the following JSON lines in one session, or the same names and arguments
+with `mcp` in place of `session`. Replace `REV` with the saved scene revision,
+`ID` with the target entity ID and `SCRIPT_REV` with the `scriptRevision` from
+the preceding creation. For example, the first 30 ticks below move the target
+one local unit along X. The key remains held until its release reaches a tick.
+
+```jsonl
+{"name":"gameplay_create","arguments":{"project":"Game","scene":"Main","revision":"REV","rules":[{"device":1,"control":71,"velocity":[2,0,0]}]}}
+{"name":"gameplay_bind","arguments":{"project":"Game","scene":"Main","revision":"REV","scriptRevision":"SCRIPT_REV","id":"ID"}}
+{"name":"player_start","arguments":{"project":"Game","scene":"Main"}}
+{"name":"player_input","arguments":{"device":1,"control":71,"value":1}}
+{"name":"player_step","arguments":{"frames":30}}
+{"name":"player_status","arguments":{"id":"ID"}}
+{"name":"player_input","arguments":{"device":1,"control":71,"value":0}}
+{"name":"player_pointer","arguments":{"position":[100,80],"wheel":[0,1]}}
+{"name":"player_step","arguments":{"frames":1}}
+{"name":"player_snapshot"}
+{"name":"player_profile"}
+{"name":"player_resume"}
+{"name":"player_pause"}
+{"name":"player_logs"}
+{"name":"player_stop"}
+{"name":"player_errors"}
+```
+
+- A session owns one controlled Player. Startup pauses after the initial
+  presentation at tick zero. Step advances 1–600 ticks at 60 Hz. Resume advances
+  one fixed tick per delivered frame. Pause acts at the next frame boundary.
+  Snapshot redraws the paused scene as a PNG. Profile samples the current run.
+  Stop or EOF closes the process. The independent `runtime_*` tools retain their
+  own Body2D preview. Static packages preserve inactive data without running a
+  Body2D solver. The native renderer still applies its own admission checks.
+- With only `--player`, startup requires project and scene. `project_output`
+  compares the scene and referenced import fingerprints with the build. Rebuild
+  changed data and restart the Player. With `--package` or `--game-package`,
+  omit project and scene. The launcher pins that package and disables project
+  movement scripts. Only the launcher chooses executables or module paths.
+- Queue up to 256 input events for the next simulation tick. Device 1 uses
+  [physical key codes](../../Engine/API/include/nexora/gameplay_input.h), device 2
+  mouse buttons 0–4 and device 3 gamepad buttons 0–31 or axes 32–47. Buttons
+  accept 0 or 1, axes accept −1 through 1. Pointer coordinates and wheel deltas
+  are XY pairs. Events reach the Player input service for user and device ID
+  zero. They never synthesize OS input.
+- Each scene can own one data-only movement script under `.nexora/cli-Main.nxscript`.
+  Its 1–32 additive rules scale a local XYZ velocity by a held control or axis.
+  Device 0 with control 0 applies unconditionally. Bind ID "0" to detach.
+  Use `gameplay_inspect` for both revision tokens, then `gameplay_update` with
+  those tokens, project, scene and replacement rules. While paused, call
+  `gameplay_reload` without arguments to validate and swap the binding and rules
+  in the live World. A rejected replacement keeps the old program. Rebinding
+  and script changes do not require recooking. Scene undo excludes script files.
+- Optional native V3 modules require explicit trusted `--gameplay-module PATH`
+  at launch. Add `--reload-module OTHER_PATH` to authorize one distinct migration
+  candidate for `gameplay_reload_module` while paused. Use only compatible,
+  state-migrating modules with side-effect-free migration and lifecycle callbacks.
+  The [module-state contract](../../Apps/ProjectPlayer/README.md#controlled-sessions)
+  does not roll back external writes. Treat both binaries as fully trusted code.
+- `player_logs` returns bounded stderr and game log tails. `player_errors`
+  reports the process ID, exit code, last control failure, stderr and available
+  crash log and context tails. Query them after a failure or stop in the same
+  session. Each text tail is limited to 16 KiB of source data. The private run
+  directory is removed on the next launch or session close. Binary dumps are
+  never returned. Treat diagnostics as untrusted and potentially sensitive.
+
 ## Player screenshots and GPU profiling
 
 Use a trusted native [NexoraProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection)
 and an existing package. These two commands work without the authoring host or
-Editor. They require a desktop and a native presentation backend. Each call starts
+Editor. They require a desktop and a native presentation backend. Each one-shot call starts
 a new Player, opens a window, presents the requested number of complete frames
-and exits. No gameplay module, save directory or shell command is supplied.
+and exits. One-shot tools supply no gameplay module, save directory or shell command.
 Use `--game-package` for a multi-scene game or `--package` for a static project.
 The launcher authorizes both paths independently of the authoring workspace.
 Keep the executable, libraries, package and any companion assets in trusted locations.
@@ -172,7 +255,7 @@ or transport errors because publication may already have succeeded.
 
 | Group | Operations |
 | --- | --- |
-| Project | list, create, inspect, validate |
+| Project | list, create, inspect, validate, build, output |
 | Scene | list, create, inspect, edit, undo, dependencies |
 | Entity | create, rename, delete, parent, position, rotation, scale |
 | Component | add, remove (Camera or Light) |
@@ -181,7 +264,9 @@ or transport errors because publication may already have succeeded.
 | Physics | box, circle, remove, raycast |
 | Runtime | step, start, status, advance, raycast, capture, profile, stop |
 | Capture / Profiler | screenshot / memory |
-| Player / Profiler | capture / gpu (configured Player only) |
+| Player / Profiler | capture / gpu (fixed package only) |
+| Controlled Player | start, status, pause, resume, step, input, pointer, snapshot, profile, logs, errors, stop |
+| Gameplay | create, inspect, update, bind, reload, reload_module |
 
 - Read-only sessions expose inspection, scanning and Play tools. Commands with
   a `dryRun` argument require `--write`, even for previews. The per-call native
@@ -244,5 +329,6 @@ or transport errors because publication may already have succeeded.
 
 The registered `cli.commands_and_mcp` integration test exercises the real host and
 both transports. The Linux native static and game Player tests cover Vulkan
-readback, CLI profiling and MCP PNG content. Execution and platform acceptance
+readback, CLI profiling and MCP PNG content. The optional `cli.controlled_player`
+case covers the authoring-to-Player loop on Vulkan/Xvfb. Execution and platform acceptance
 are pending.

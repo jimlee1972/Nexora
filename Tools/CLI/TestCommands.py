@@ -123,6 +123,42 @@ class Commands(unittest.TestCase):
         self.cli("player capture", {"package": "Game"}, error="invalid_argument")
         self.cli("profiler gpu", {"backend": "shell"}, error="invalid_argument")
 
+    def test_gameplay_source(self):
+        self.cli("project create Game")
+        revision = self.cli("scene create Game Main")["revision"]
+        entity = self.cli(
+            "entity create Game Main", {"revision": revision, "name": "Actor"}
+        )
+        scene = {"revision": entity["revision"]}
+        rules = [{"device": 1, "control": 71, "velocity": [1, 0, 0]}]
+        create = {**scene, "rules": rules}
+        self.cli("project build Game Main", scene, writable=False, error="read_only")
+        self.cli("gameplay create Game Main", create, writable=False, error="read_only")
+        self.cli("gameplay create Game Main --dry-run", create)
+        self.assertFalse(
+            self.cli("gameplay inspect Game Main", writable=False)["exists"]
+        )
+        self.cli(
+            "gameplay create Game Main",
+            dict(create, rules=[dict(rules[0], device=2)]),
+            error="invalid_script",
+        )
+        saved = self.cli("gameplay create Game Main", create)
+        self.assertEqual(saved["rules"], rules)
+        self.cli("gameplay create Game Main", create, error="conflict")
+        bind = {
+            **scene,
+            "scriptRevision": saved["scriptRevision"],
+            "id": entity["affectedIds"][0],
+        }
+        bound = self.cli("gameplay bind Game Main", bind)
+        self.assertEqual(bound["id"], bind["id"])
+        self.cli("gameplay bind Game Main", bind, error="conflict")
+        self.assertEqual(self.cli("gameplay inspect Game Main", writable=False), bound)
+        self.assertEqual(
+            self.cli("scene inspect Game Main")["revision"], scene["revision"]
+        )
+
     def test_assets_and_play(self):
         self.cli("project create Game")
         start = self.cli("scene create Game Main")

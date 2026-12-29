@@ -31,7 +31,8 @@ int Usage() {
                "       NexoraProjectPlayer --run-game-package PACKAGE [native options]\n"
                "       NexoraProjectPlayer --run-package PACKAGE [--frames=N] "
                "[--backend=automatic|vulkan|dx12|metal] [--gameplay-module=PATH] "
-               "[--save-directory=PATH] [--gpu-profile] [--capture-frame]\n";
+               "[--save-directory=PATH] [--gpu-profile] [--capture-frame] [--control] "
+               "[--reload-module=PATH]\n";
   return 2;
 }
 
@@ -219,7 +220,11 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
   bool has_frames{}, has_backend{}, has_gameplay{}, has_save_directory{};
   for (int index = 3; index < argc; ++index) {
     const std::basic_string_view<Char> value(argv[index]);
-    if (EqualAscii(value, "--gpu-profile")) {
+    if (EqualAscii(value, "--control")) {
+      if (options.control)
+        return Usage();
+      options.control = true;
+    } else if (EqualAscii(value, "--gpu-profile")) {
       if (options.gpu_profile)
         return Usage();
       options.gpu_profile = true;
@@ -258,6 +263,10 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
         options.backend = SurfaceBackend::Metal;
       else
         return Usage();
+    } else if (value.size() > 16 && EqualAscii(value.substr(0, 16), "--reload-module=")) {
+      if (!options.reload_module.empty())
+        return Usage();
+      options.reload_module = std::filesystem::absolute(ArgumentPath(argv[index] + 16));
     } else if (value.size() > 18 && EqualAscii(value.substr(0, 18), "--gameplay-module=")) {
       if (has_gameplay)
         return Usage();
@@ -271,6 +280,12 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
     } else
       return Usage();
   }
+  if (!options.reload_module.empty() &&
+      (!options.control || !has_gameplay ||
+       std::filesystem::equivalent(options.reload_module, options.gameplay_module)))
+    return Usage();
+  if (options.control && (has_frames || options.capture_frame || options.gpu_profile))
+    return Usage();
   options.gpu_profile |= options.capture_frame;
   if (options.gpu_profile && (!has_frames || options.maximum_frames > 600))
     return Usage();

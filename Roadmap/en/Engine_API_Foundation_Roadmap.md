@@ -19,7 +19,10 @@ scene dependencies and inspect retained 60 Hz Body2D snapshots with raycasts,
 CPU mesh previews and command host memory samples. An explicitly configured
 [ProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection) adds packaged
 frame capture and GPU timing, budget and allocation reports for native
-D3D12, Vulkan and Metal presentation.
+D3D12, Vulkan and Metal presentation. The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
+adds static scene cooking, paused and continuous execution, movement script authoring
+and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,
+and bounded process, game log and crash queries.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

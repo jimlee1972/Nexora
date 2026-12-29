@@ -17,6 +17,8 @@
 60 Hz 的 Body2D 模擬狀態，供射線查詢、CPU 網格預覽及指令主機記憶體取樣。
 明確設定 [ProjectPlayer](../../Apps/ProjectPlayer/README.md#gpu-inspection) 後，可擷取套件在
 D3D12、Vulkan 與 Metal 的原生呈現畫面，並查詢 GPU 計時、預算與配置報告。
+[常駐 Player 工作流程](../../Tools/CLI/README.md#build-and-control-a-player) 加入靜態場景封裝、暫停與連續執行、
+移動腳本編輯與熱重載、明確授權的 V3 模組狀態遷移、鍵盤／滑鼠／手把輸入，以及行程、遊戲日誌與崩潰資訊查詢。
 寫入須由主機明確啟用。目前僅做靜態檢查，原生整合與 MCP 用戶端驗收仍待執行，與 API-M1 至 API-M6 分開追蹤。
 
 ## 1. 目的與缺口

@@ -1,7 +1,11 @@
+#include "../../Apps/Common/PlayerScript.h"
 #include "Nexora/Editor/MaterialAssetCatalog.h"
 #include "Nexora/Editor/MeshAssetCatalog.h"
 #include "Nexora/Editor/SceneFiles.h"
+#include "Nexora/Editor/StaticProjectExport.h"
 #include "Nexora/Runtime/GamePhysics2DComponent.h"
+#include "Nexora/Runtime/RenderSync.h"
+#include <set>
 #if defined(NEXORA_HAS_PHYSICS_2D)
 #include "Nexora/Editor/SpriteSourceCatalog.h"
 #include "Nexora/Physics2D/Codec.h"
@@ -807,6 +811,159 @@ std::string Play(const std::string &command, const SceneDocument &doc, Content &
   }
 }
 
+void Publish(const fs::path &target, std::string_view data) {
+  auto temp = target;
+  temp += ".tmp";
+  Check(!Plain(temp), "conflict", "Staging path occupied");
+  std::ofstream output(temp, std::ios::binary);
+  output.write(data.data(), static_cast<std::streamsize>(data.size()));
+  output.close();
+  std::error_code ec;
+  if (output) {
+#ifdef _WIN32
+    if (MoveFileExW(temp.c_str(), target.c_str(),
+                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+      return;
+#else
+    fs::rename(temp, target, ec);
+    if (!ec)
+      return;
+#endif
+  }
+  fs::remove(temp, ec);
+  throw Failure{"io", "Publication failed"};
+}
+
+#if NEXORA_ASSET_PIPELINE_ENABLED
+std::string Build(const fs::path &root, const std::string &scene, const std::string &before,
+                  runtime::AssetUuid project, const SceneDocument &doc, Content &content,
+                  bool inspect, bool write) {
+  const auto revision = Revision(before);
+  const auto owner = std::stoull(Revision(project.ToString() + "/" + scene));
+  auto fingerprint = revision;
+  std::uint64_t saved{};
+  const auto file = "cli-" + scene + ".nxproject";
+  const auto path = root / ".nexora" / file;
+  std::string error;
+  const auto result =
+      R"({"package":)" + Json(".nexora/" + file) + R"(,"revision":)" + Json(revision);
+  if (Plain(path)) {
+    auto previous = runtime::ReadStaticProjectPackage(path, &error);
+    Check(previous && previous->ProjectId() == project && previous->SceneAssetId().high == owner,
+          "conflict", "Package destination belongs to another build");
+    saved = previous->SceneAssetId().low;
+  } else
+    Check(!inspect, "not_found", "Run project_build first");
+  Check(inspect || Field() == revision, "conflict", "Scene changed before build");
+  auto capture = doc.CaptureRuntimeScene();
+  Check(capture.has_value(), "invalid_scene", "Cannot capture scene");
+  StaticProjectExportInput input{project, {}, std::move(*capture), {}, {}};
+  std::set<std::uint64_t> meshes;
+  std::set<std::string> materials;
+  for (const auto &node : input.capture.nodes) {
+    auto renderer = doc.MeshRenderer(node.key);
+    if (!renderer)
+      continue;
+    content.Load();
+    if (meshes.insert(renderer->mesh).second) {
+      auto mesh = content.meshes.ResolveResource(renderer->mesh, 1);
+      Check(mesh.has_value(), "missing_mesh", "Import referenced meshes before building");
+      fingerprint += mesh->asset.ToString() + content.Get(mesh->asset).artifact_hash;
+      if (!inspect)
+        input.meshes.push_back({mesh->asset, *mesh->geometry});
+    }
+    auto material = ReadMaterialAssetReference(doc, node.key);
+    if (material && materials.insert(material->ToString()).second) {
+      auto data = content.Get(*material).material;
+      Check(bool(data), "missing_material", "Expected a scalar material");
+      fingerprint += material->ToString() + content.Get(*material).artifact_hash;
+      if (!inspect)
+        input.materials.push_back({*material, *data});
+    }
+  }
+  const auto buildRevision = Revision(fingerprint);
+  input.scene_asset = {owner, std::stoull(buildRevision)};
+  const auto report = result + R"(,"buildRevision":)" + Json(buildRevision);
+  if (inspect) {
+    Check(saved == input.scene_asset.low, "conflict", "Rebuild the changed scene or assets");
+    return report + "}";
+  }
+  auto bytes = CookStaticProject(input, &error);
+  if (!bytes)
+    throw Failure{"build_failed", error};
+  auto loaded = runtime::DecodeStaticProjectPackage(*bytes, &error);
+  if (!loaded)
+    throw Failure{"build_failed", error};
+  runtime::Id camera{};
+  for (const auto &entity : loaded->WorldView().FindScene(loaded->SceneId())->entities)
+    if (entity.camera && (!camera || entity.id < camera))
+      camera = entity.id;
+  Check(camera && runtime::CameraView(loaded->WorldView(), camera, 1) &&
+            !loaded->RenderItems().empty(),
+        "build_failed", "Static Player needs a valid camera and a mesh renderer");
+  Check(Read(root / (scene + ".scene")) == before, "conflict", "Scene changed during build");
+  if (write)
+    Publish(path, {reinterpret_cast<const char *>(bytes->data()), bytes->size()});
+  return report + R"(,"bytes":)" + std::to_string(bytes->size()) + R"(,"renderItems":)" +
+         std::to_string(loaded->RenderItems().size()) + "}";
+}
+#endif
+
+// One explicitly bound, data-only program per scene. The document and program have
+// independent revision tokens. A source edit never rewrites scene data or a running World.
+std::string Gameplay(const fs::path &root, const std::string &scene, const std::string &op,
+                     const std::string &revision, const SceneDocument &doc, bool write) {
+  auto path = root / ".nexora" / ("cli-" + scene + ".nxscript");
+  const bool exists = Plain(path);
+  const bool inspect = op == "gameplay_inspect";
+  if (inspect && !exists)
+    return R"({"exists":false,"revision":)" + Json(revision) + "}";
+  if (!inspect)
+    Check(Field() == revision, "conflict", "Scene changed before gameplay edit");
+  Check(exists != (op == "gameplay_create"), "conflict", "Unexpected gameplay source state");
+  player::PlayerScript script;
+  std::string data;
+  if (exists) {
+    data = Read(path, 8192);
+    std::istringstream input(data);
+    std::string magic;
+    Check(input >> magic >> script.target && magic == "NXMOVE1" && script.ReadRules(input) &&
+              (input >> std::ws).eof(),
+          "invalid_script", "Invalid gameplay source");
+    if (!inspect)
+      Check(Field() == Revision(data), "conflict", "Gameplay source changed");
+  }
+  if (op == "gameplay_bind") {
+    script.target = Number<runtime::Id>();
+    Check(!script.target || doc.Key(script.target).has_value(), "not_found",
+          "Missing binding target");
+  } else if (!inspect) {
+    Check(script.ReadRules(std::cin), "invalid_script", "Invalid movement program");
+  }
+  std::ostringstream source, result;
+  source << std::setprecision(17) << "NXMOVE1 " << script.target << ' ' << script.rules.size();
+  result << std::setprecision(17) << R"({"exists":true,"revision":)" << Json(revision)
+         << R"(,"id":)" << Json(std::to_string(script.target)) << R"(,"rules":[)";
+  for (const auto &rule : script.rules) {
+    source << ' ' << rule.device << ' ' << rule.control;
+    for (auto value : rule.velocity)
+      source << ' ' << value;
+    if (&rule != &script.rules.front())
+      result << ',';
+    result << R"({"device":)" << rule.device << R"(,"control":)" << rule.control
+           << R"(,"velocity":)" << Array(rule.velocity) << "}";
+  }
+  source << '\n';
+  if (write) {
+    Check(Plain(path) == exists && (!exists || Read(path, 8192) == data) &&
+              Revision(Read(root / (scene + ".scene"))) == revision,
+          "conflict", "Gameplay inputs changed");
+    Publish(path, source.str());
+  }
+  result << R"(],"scriptRevision":)" << Json(Revision(inspect ? data : source.str())) << "}";
+  return result.str();
+}
+
 std::string Execute() {
   const auto text = Field();
   const auto root = fs::canonical(fs::path(std::u8string(text.begin(), text.end())));
@@ -897,6 +1054,20 @@ std::string Execute() {
     before = Read(source);
     state.Open(relative);
     Check(Read(source) == before, "conflict", "Scene changed during open");
+  }
+  if (op == "project_build" || op == "project_output") {
+    Check((op == "project_output") == (mode == "read"));
+#if NEXORA_ASSET_PIPELINE_ENABLED
+    return Build(path, scene, before, {workspace.Project().id.high, workspace.Project().id.low},
+                 state.doc, content, op == "project_output", write);
+#else
+    throw Failure{"unsupported", "Build with Asset Pipeline enabled"};
+#endif
+  }
+  if (op == "gameplay_create" || op == "gameplay_update" || op == "gameplay_bind" ||
+      op == "gameplay_inspect") {
+    Check((op == "gameplay_inspect") == (mode == "read"));
+    return Gameplay(path, scene, op, Revision(before), state.doc, write);
   }
   if (op == "runtime_start" || op == "runtime_step" || op == "physics_raycast" ||
       op == "capture_screenshot" || op == "profiler_memory" || op == "scene_dependencies")
