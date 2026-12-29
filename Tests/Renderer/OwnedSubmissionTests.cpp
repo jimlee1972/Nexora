@@ -279,7 +279,11 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
                   "window replaced texture or dropped a retained tile");
           cache.Seal(0);
         }
-      if (device.Diagnostics().sparse_mip_uploads > beforeSweep + 8)
+      const auto sweep = device.Diagnostics();
+      Require(sweep.sparse_copy_queue_uploads <= sweep.sparse_mip_uploads &&
+                  sweep.sparse_copy_queue_uploads <= sweep.native_copy_queue_submissions,
+              "independent sparse copy accounting");
+      if (sweep.sparse_mip_uploads > beforeSweep + 8)
         Require(cache.RecycledTiles() > 0, "spare tiles never recycled");
       // More than eight simultaneous BC3 tiles on 256x256 hardware.
       const std::array wide{SampledRegion{1, 1, 760, 1020}};

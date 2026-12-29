@@ -304,7 +304,8 @@ public:
         << R"(,"replacements":)" << sparse.replacements << R"(,"uploaded_tiles":)"
         << sparse.uploadedTiles << R"(,"recycled_tiles":)" << sparse.recycledTiles
         << R"(,"uploaded_bytes":)" << sparse.uploadedBytes << R"(,"dense_fallbacks":)"
-        << sparse.denseFallbacks << '}';
+        << sparse.denseFallbacks << R"(,"copy_queue_batches":)" << sparse.copyQueueBatches
+        << R"(,"copy_queue_bytes":)" << sparse.copyQueueBytes << '}';
     out << R"(,"mesh_heap":)";
     if (!memory_ || !geometry.available)
       out << "null";

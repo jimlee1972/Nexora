@@ -994,9 +994,11 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
         transfers_[upload_slot_] = {std::move(readback_charge), staging, commands};
         upload_records_[upload_slot_] = &record;
         if (chain && chain->SparseRequested()) {
-          if (record.sparseParent)
+          if (record.sparseParent) {
             ++diagnostics_.sparse_mip_uploads;
-          else
+            if (copy)
+              ++diagnostics_.sparse_copy_queue_uploads;
+          } else
             ++diagnostics_.dense_mip_fallbacks;
         }
         return;

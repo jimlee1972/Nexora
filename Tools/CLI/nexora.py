@@ -1241,6 +1241,23 @@ def summarize_gpu(gpu):
             "Sparse atlas accounting mismatch",
         )
         sparse["source_minus_backing_bytes"] = source - backing
+        if "copy_queue_batches" in sparse or "copy_queue_bytes" in sparse:
+            batches = sparse["creations"] + sparse["updates"] + sparse["replacements"]
+            payload = sparse["uploaded_bytes"]
+            copied = sparse.get("copy_queue_batches")
+            size = sparse.get("copy_queue_bytes")
+            require(
+                type(copied) is int
+                and type(size) is int
+                and 0 <= copied <= batches
+                and copied <= size <= payload
+                and batches - copied <= payload - size
+                and bool(copied) == bool(size)
+                and (copied == batches) == (size == payload),
+                "Sparse atlas transfer accounting mismatch",
+            )
+            sparse["graphics_queue_batches"] = batches - copied
+            sparse["graphics_queue_bytes"] = payload - size
     gpu["independent_compute_submissions"] = 0
     for kind in ("mesh", "texture"):
         heap = gpu.get(kind + "_heap")

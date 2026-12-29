@@ -1147,7 +1147,7 @@ public:
     ComPtr<ID3D12GraphicsCommandList> list;
     std::uint64_t value{};
     ComPtr<ID3D12CommandAllocator> finish_allocator;
-    ComPtr<ID3D12GraphicsCommandList> finish;
+    ComPtr<ID3D12GraphicsCommandList> finish, prepare;
   };
   std::array<ColorTransfer, MaxUploads> transfers_{};
   bool ColorReady() override {
@@ -3346,10 +3346,10 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                   std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
                                   bool deferred, const SampledUpload *chain) {
   const bool patch = chain && chain->patch;
-  const bool copy = deferred && copy_queue_ && !patch;
+  const bool copy = deferred && copy_queue_;
   const auto type = copy ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
   ComPtr<ID3D12CommandAllocator> finish_allocator;
-  ComPtr<ID3D12GraphicsCommandList> finish;
+  ComPtr<ID3D12GraphicsCommandList> finish, prepare;
   const bool upload = !pixels.empty();
   if (!deferred)
     WaitIdle();
@@ -3372,6 +3372,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       std::lock_guard lock{mutex_};
       auto &record = ValidateTextureLocked(texture);
       Require(bool(record.srv) == bool(chain), "immutable sampled texture");
+      if (patch)
+        RequireRetired(record.last_use);
       Require(((!upload || hdr) && record.descriptor.format == TextureFormat::Rgba16Float) ||
                   (!hdr && (record.descriptor.format == TextureFormat::Rgba8Unorm ||
                             record.descriptor.format == TextureFormat::Bgra8Unorm)),
@@ -3451,12 +3453,27 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
               .enabled)
         Check(list.As(&enhanced), "QueryInterface(texture readback enhanced barriers)");
 #endif
-      if (patch && chain->Recycling()) {
-        D3D12_RESOURCE_BARRIER alias{};
-        alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
-        alias.Aliasing.pResourceAfter = record.resource.Get();
-        list->ResourceBarrier(1, &alias);
-      }
+      if (copy) {
+        Check(device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                              IID_PPV_ARGS(&finish_allocator)),
+              "upload transition allocator");
+        if (patch) {
+          // A COPY queue cannot transition from PIXEL_SHADER_RESOURCE. Record
+          // both direct lists on one allocator, closing the first before reuse.
+          Check(device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                           finish_allocator.Get(), nullptr, IID_PPV_ARGS(&prepare)),
+                "sparse prepare list");
+          if (chain->Recycling())
+            Activate(*prepare.Get(), record.resource.Get());
+          D3D12_RESOURCE_BARRIER b{};
+          b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+          b.Transition = {record.resource.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                          ToState(record.logical_state), D3D12_RESOURCE_STATE_COMMON};
+          prepare->ResourceBarrier(1, &b);
+          Check(prepare->Close(), "close sparse prepare");
+        }
+      } else if (patch && chain->Recycling())
+        Activate(*list.Get(), record.resource.Get());
       InitializeTexture(*list.Get(), record);
       // Undefined logical contents still have the COMMON layout assigned at resource creation.
       const auto original = record.logical_state == ResourceState::Undefined
@@ -3505,9 +3522,6 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
       if (copy) {
         // COPY implicitly promotes COMMON to COPY_DEST and decays back at execution end.
-        Check(device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
-                                              IID_PPV_ARGS(&finish_allocator)),
-              "upload finish allocator");
         Check(device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, finish_allocator.Get(),
                                          nullptr, IID_PPV_ARGS(&finish)),
               "upload finish list");
@@ -3519,11 +3533,12 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         Check(finish->Close(), "close upload transition");
       } else
         transition(transfer, original);
-      Require(next_fence_ < UINT64_MAX - 1, "texture transfer fence exhausted");
+      Require(next_fence_ < UINT64_MAX - (prepare ? 2 : 1), "texture transfer fence exhausted");
       Check(list->Close(), "Close(texture readback)");
       ID3D12CommandList *native_list = list.Get();
       auto *uploadQueue = copy ? copy_queue_.Get() : PrepareNativeQueueLocked(QueueType::Graphics);
       if (patch) {
+        auto *mappingQueue = prepare ? queue_.Get() : uploadQueue;
         D3D12_TILE_SHAPE shape{};
         device_->GetResourceTiling(record.resource.Get(), nullptr, nullptr, &shape, nullptr, 0,
                                    nullptr);
@@ -3559,18 +3574,18 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         }
         if (releases) {
           const D3D12_TILE_RANGE_FLAGS flag = D3D12_TILE_RANGE_FLAG_NULL;
-          uploadQueue->UpdateTileMappings(record.resource.Get(), releases, previous.data(), nullptr,
-                                          nullptr, 1, &flag, nullptr, &releases,
-                                          D3D12_TILE_MAPPING_FLAG_NONE);
+          mappingQueue->UpdateTileMappings(record.resource.Get(), releases, previous.data(),
+                                           nullptr, nullptr, 1, &flag, nullptr, &releases,
+                                           D3D12_TILE_MAPPING_FLAG_NONE);
         }
         for (UINT first = 0; first < copies;) {
           auto end = first + 1;
           while (end < copies && heaps[first] == heaps[end])
             ++end;
-          uploadQueue->UpdateTileMappings(record.resource.Get(), end - first, starts.data() + first,
-                                          nullptr, heaps[first], end - first, nullptr,
-                                          offsets.data() + first, sizes.data() + first,
-                                          D3D12_TILE_MAPPING_FLAG_NONE);
+          mappingQueue->UpdateTileMappings(record.resource.Get(), end - first,
+                                           starts.data() + first, nullptr, heaps[first],
+                                           end - first, nullptr, offsets.data() + first,
+                                           sizes.data() + first, D3D12_TILE_MAPPING_FLAG_NONE);
           first = end;
         }
       } else if (record.tiles) {
@@ -3586,7 +3601,9 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                         origins, regions, record.tiles.Get(), 1, nullptr, &offset,
                                         &record.tileCount, D3D12_TILE_MAPPING_FLAG_NONE);
       }
-      uploadQueue->ExecuteCommandLists(1, &native_list);
+      // Use a distinct private graphics signal for the pre-copy handoff.
+      // Reusing the final value could publish a completed upload before COPY.
+      const auto ready = prepare ? ++next_fence_ : 0;
       accepted = true;
       record.initialize = false;
       ++record.revision;
@@ -3598,15 +3615,25 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                     std::move(list),
                                     fence_value,
                                     std::move(finish_allocator),
-                                    std::move(finish)};
+                                    std::move(finish),
+                                    std::move(prepare)};
         upload_records_[upload_slot_] = &record;
         if (chain && chain->SparseRequested()) {
-          if (record.tiles)
+          if (record.tiles) {
             ++diagnostics_.sparse_mip_uploads;
-          else
+            if (copy)
+              ++diagnostics_.sparse_copy_queue_uploads;
+          } else
             ++diagnostics_.dense_mip_fallbacks;
         }
         try {
+          if (ready) {
+            ID3D12CommandList *prepareList = transfers_[upload_slot_].prepare.Get();
+            queue_->ExecuteCommandLists(1, &prepareList);
+            Check(queue_->Signal(lane_fences_[0].Get(), ready), "signal sparse mappings");
+            Check(uploadQueue->Wait(lane_fences_[0].Get(), ready), "wait for sparse mappings");
+          }
+          uploadQueue->ExecuteCommandLists(1, &native_list);
           if (copy) {
             Check(copy_queue_->Signal(lane_fences_[2].Get(), fence_value), "signal texture copy");
             Check(queue_->Wait(lane_fences_[2].Get(), fence_value), "wait for texture copy");
@@ -3621,6 +3648,7 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         }
         return;
       }
+      uploadQueue->ExecuteCommandLists(1, &native_list);
       SignalNativeLocked(QueueType::Graphics, fence_value);
     }
     WaitForFence(fence_value);

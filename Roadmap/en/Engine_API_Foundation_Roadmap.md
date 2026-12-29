@@ -36,6 +36,9 @@ Metal supports a configurable initial reserve and replacement on overflow.
 also update disjoint UV regions, reuse tiles and preserve mip tails. D3D12 and
 Vulkan grow backing in place. Metal replaces a full heap. CLI and MCP separate
 physical backing from logical streaming bytes and report dense fallbacks.
+RHI and Player can route multi-tile uploads to independent Copy with graphics
+fallback. Vulkan accepts a separate sparse binding family and checks every
+region against the transfer grid. Player reports the batch and byte split.
 RHI and Player profiling measure independent compute overlap. Player skinning
 can use a separate GPU queue with inline and CPU fallback. CLI and MCP expose
 comparable lane coverage and the share of compute overlapping graphics. Vulkan

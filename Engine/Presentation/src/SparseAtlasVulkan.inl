@@ -1,5 +1,5 @@
 // Included in VulkanSurface. Sparse binding may use a different family.
-// Only the graphics family accesses the exclusive image's contents.
+// Only graphics and an eligible Copy queue access the image contents.
 detail::SparseAtlasCache sparseAtlases_;
 VkQueue sparseQueue_{};
 bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {
@@ -30,6 +30,12 @@ bool CreateSparseAtlas(Frame &frame, detail::SparseAtlas &atlas, const TwoDLinea
   desc.samples = VK_SAMPLE_COUNT_1_BIT;
   desc.tiling = VK_IMAGE_TILING_OPTIMAL;
   desc.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+  const std::uint32_t families[]{queueFamily_, copyFamily_};
+  if (copyQueue_ && copyFamily_ != queueFamily_) {
+    desc.sharingMode = VK_SHARING_MODE_CONCURRENT;
+    desc.queueFamilyIndexCount = 2;
+    desc.pQueueFamilyIndices = families;
+  }
   std::uint32_t count{};
   vkGetPhysicalDeviceSparseImageFormatProperties(physical_, desc.format, desc.imageType,
                                                  desc.samples, desc.usage, desc.tiling, &count,
@@ -55,6 +61,7 @@ bool CreateSparseAtlas(Frame &frame, detail::SparseAtlas &atlas, const TwoDLinea
     if (vkCreateImage(device_, &desc, nullptr, &image) != VK_SUCCESS)
       return fail();
     next.image = image;
+    next.shared = desc.sharingMode == VK_SHARING_MODE_CONCURRENT;
     next.format = desc.format;
     next.mipLevels = desc.mipLevels;
     next.width = item.width;
@@ -142,7 +149,7 @@ bool AllocateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &d
   return true;
 }
 
-bool CopySparseAtlas(Frame &frame, const detail::SparseAtlas &atlas, UiTexture &texture,
+bool CopySparseAtlas(Frame &frame, detail::SparseAtlas &atlas, UiTexture &texture,
                      SparseBindings bindings) {
   if (!frame.sparseReady || frame.sparseBindings.size() >= 64)
     return false;
@@ -208,9 +215,22 @@ bool CopySparseAtlas(Frame &frame, const detail::SparseAtlas &atlas, UiTexture &
   frame.sparseBindings.push_back(std::move(bindings));
   frame.retiredBuffers.push_back(staging);
   frame.retiredBufferMemory.push_back(memory);
+  // Coarser mips always copy in full. Check every base tile before selecting
+  // the batch recorder. BindSparseAtlases orders both paths after old readers.
+  const bool copy = frame.copy &&
+                    std::ranges::all_of(atlas.patches,
+                                        [&](const auto &patch) {
+                                          const auto &box = patch.region;
+                                          return transferGrid_.Allows(
+                                              texture.width, texture.height, box.x, box.y,
+                                              box.width, box.height, atlas.source.blockBytes != 0);
+                                        }) &&
+                    BeginTextureCopy(frame);
+  frame.sparseCopy |= copy;
+  const auto commands = copy ? frame.copy : frame.commands;
   VkImageMemoryBarrier barrier{};
   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-  barrier.srcAccessMask = atlas.live.empty() ? 0 : VK_ACCESS_SHADER_READ_BIT;
+  barrier.srcAccessMask = copy || atlas.live.empty() ? 0 : VK_ACCESS_SHADER_READ_BIT;
   barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
   barrier.oldLayout =
       atlas.live.empty() ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -219,18 +239,20 @@ bool CopySparseAtlas(Frame &frame, const detail::SparseAtlas &atlas, UiTexture &
   barrier.image = texture.image;
   barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0,
                               atlas.live.empty() ? texture.mipLevels : 1U, 0, 1};
-  vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                       VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-  vkCmdCopyBufferToImage(frame.commands, staging, texture.image,
-                         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+  vkCmdPipelineBarrier(
+      commands, copy ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+      VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+  vkCmdCopyBufferToImage(commands, staging, texture.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                          static_cast<std::uint32_t>(copies.size()), copies.data());
   barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-  barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+  barrier.dstAccessMask = copy ? 0 : VK_ACCESS_SHADER_READ_BIT;
   barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
   barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-  vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                       VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1,
-                       &barrier);
+  vkCmdPipelineBarrier(commands, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                       copy ? VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT
+                            : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                       0, 0, nullptr, 0, nullptr, 1, &barrier);
+  atlas.independentCopy = copy;
   return true;
 }
 

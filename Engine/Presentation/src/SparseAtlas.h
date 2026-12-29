@@ -16,7 +16,7 @@ struct SparseAtlas {
   std::vector<std::byte> pixels;
   Upload::Pages pages{};
   unsigned limit{}, plannedCapacity{};
-  bool replacement{};
+  bool replacement{}, independentCopy{};
   std::uint64_t GrowthBytes() const { return (plannedCapacity - pages.capacity) * pageBytes; }
   std::vector<Region> live;
   std::vector<Upload::TilePatch> patches;
@@ -228,7 +228,13 @@ struct SparseAtlas {
       backingBytes += GrowthBytes();
       pages.capacity = plannedCapacity;
     }
-    stats.uploadedBytes += Copies(1, 1, [](const Copy &) {});
+    const auto bytes = Copies(1, 1, [](const Copy &) {});
+    stats.uploadedBytes += bytes;
+    if (independentCopy) {
+      ++stats.copyQueueBatches;
+      stats.copyQueueBytes += bytes;
+      independentCopy = false;
+    }
     stats.uploadedTiles += patches.size();
     for (const auto &patch : patches) {
       if (patch.release.Full())

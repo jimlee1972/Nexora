@@ -777,6 +777,11 @@ excludes staging, retired resources and allocator padding of a hypothetical
 dense image. `creations`, `updates`, `extensions`, `replacements`,
 `uploaded_tiles`, `recycled_tiles`, `uploaded_bytes` and `dense_fallbacks`
 are cumulative for the device. Upload bytes count payload without pitch padding.
+Newer Players include `copy_queue_batches` and `copy_queue_bytes` for
+independent Copy. CLI and MCP derive `graphics_queue_batches` and
+`graphics_queue_bytes` from the remaining transfers. A batch is one creation,
+update or replacement. Several can share a queue submission. An extension
+is already included in its update. These counters measure routing alone.
 Extensions preserve the native image. A replacement preserves only the Sprite ID.
 A fallback counts selection of the dense path even if its admission later fails.
 

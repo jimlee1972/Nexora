@@ -373,6 +373,7 @@ public:
                               retiredUiDescriptors_[frame_].end());
     retiredUiDescriptors_[frame_].clear();
     copying_ = false;
+    sparseCopy_ = preparingSparse_ = false;
     computing_ = false;
     skinTimed_[frame_] = false;
     if (FAILED(allocators_[frame_]->Reset()) ||
@@ -482,6 +483,19 @@ public:
     if (gpuTimingEnabled_)
       timingSubmittedAt_[frame_] = std::chrono::steady_clock::now();
     ID3D12CommandList *l[] = {commands_.Get()};
+    if (sparseCopy_) {
+      // Queue all sparse mappings and transitions ahead of the copy wait.
+      // The later graphics slot fence covers both lists and their allocators.
+      if (preparingSparse_) {
+        if (FAILED(sparsePrepare_->Close()))
+          return SurfaceStatus::DeviceLost;
+        ID3D12CommandList *batch = sparsePrepare_.Get();
+        queue_->ExecuteCommandLists(1, &batch);
+      }
+      if (FAILED(queue_->Signal(fence_.Get(), ++fenceValue_)) ||
+          FAILED(copyQueue_->Wait(fence_.Get(), fenceValue_)))
+        return SurfaceStatus::DeviceLost;
+    }
     computeTimed_[frame_] = computing_;
     if (computing_) {
       if (computeQueries_) {
@@ -1447,6 +1461,9 @@ public:
     }
     swapchain_.Reset();
     sparseAtlases_.Clear();
+    sparsePrepare_.Reset();
+    for (auto &allocator : sparseAllocators_)
+      allocator.Reset();
     gpuMemory_.Close();
     destroyed_ = true;
     if (event_) {
@@ -2358,6 +2375,19 @@ private:
       ++diagnostics_.nativeUiBufferReallocations;
     return true;
   }
+  bool BeginTextureCopy() {
+    if (copyQueue_ && !copying_) {
+      if (FAILED(copyAllocators_[frame_]->Reset()) ||
+          FAILED(copyCommands_->Reset(copyAllocators_[frame_].Get(), nullptr)))
+        copyQueue_.Reset();
+      else {
+        copying_ = true;
+        if (copyQueries_)
+          copyCommands_->EndQuery(copyQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
+      }
+    }
+    return copying_;
+  }
 #include "SparseAtlasDx12.inl"
 #include "TexturePagesDx12.inl"
   bool UploadUiTexture(UiTextureUpload upload, bool scene = false, std::uint32_t mipLevels = 1,
@@ -2402,16 +2432,7 @@ private:
                               : DXGI_FORMAT_R8G8B8A8_UNORM;
     texture.SampleDesc.Count = 1;
     ComPtr<ID3D12Resource> resource;
-    if (copyQueue_ && !copying_) {
-      if (FAILED(copyAllocators_[frame_]->Reset()) ||
-          FAILED(copyCommands_->Reset(copyAllocators_[frame_].Get(), nullptr)))
-        copyQueue_.Reset();
-      else {
-        copying_ = true;
-        if (copyQueries_)
-          copyCommands_->EndQuery(copyQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
-      }
-    }
+    BeginTextureCopy();
     const auto initial = copying_ ? D3D12_RESOURCE_STATE_COMMON : D3D12_RESOURCE_STATE_COPY_DEST;
     auto slice =
         (scene || upload.immutable)

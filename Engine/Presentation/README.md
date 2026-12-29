@@ -81,14 +81,18 @@ allocation. It uses the retained source when replacing a live image. If
 neither path fits, the frame fails through normal budget or device recovery
 before recording an incomplete draw.
 
-- D3D12 requires tiled resources tier 2. Graphics queue mappings, alias
-  barriers and tile copies preserve the reserved resource and view. Extra
-  backing heaps are retained by that resource.
+- D3D12 requires tiled resources tier 2. Graphics orders mappings and
+  reuse barriers after earlier reads. A private fence value gates the
+  independent Copy list. Graphics then waits for Copy before sampling.
+  Graphics can also record the entire update. Extra heaps stay with the
+  reserved resource through frame completion.
 - Vulkan enables sparse binding and 2D residency where supported. A sparse
-  queue may use another family. GPU semaphores bracket the complete bind
-  batch between prior reads and the next graphics upload. Only graphics
-  accesses image contents. Dedicated blocks cover packed tails, metadata
-  and growth without changing the image or descriptor.
+  queue may use another family. A semaphore orders all binds after earlier
+  graphics reads. When any sparse batch uses Copy, only Copy consumes the
+  bind signal and graphics waits on its completion. Otherwise graphics
+  consumes the bind signal directly. Each batch must satisfy the selected
+  transfer granularity. Only content queues share the image. Dedicated
+  blocks cover packed tails, metadata and growth.
 - Metal requires the sparse APIs, Apple family 6 or later and shared events.
   A separate command buffer encodes mapping changes and blits before commit.
   After the fixed heap fills, a larger sparse parent and view can replace it
@@ -1303,7 +1307,7 @@ handle and remains readable after drain. Values measure native command-buffer in
 wall time, display latency, per-pass cost or GPU utilization. `softwareRasterizer` identifies a
 software device; software timestamps do not establish physical GPU performance.
 
-Vulkan allocates an optional eight-timestamp query pool per fence-owned frame slot. It records TOP /
+Vulkan allocates an optional query pool with eight timestamps (twelve with independent compute) per fence-owned frame slot. It records TOP /
 BOTTOM_OF_PIPE around the native buffer, checks the selected queue's valid counter bits and native
 period, and reads value/availability pairs only after the existing fence or device drain completes.
 No query WAIT flag or additional GPU wait is added. Counter-width masking permits a single wrap;

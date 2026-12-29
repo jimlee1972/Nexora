@@ -1,5 +1,6 @@
 #include "GpuTiming.h"
 #include "Nexora/RHI/VulkanClock.h"
+#include "Nexora/RHI/VulkanTransfer.h"
 #include "VulkanSceneQueues.h"
 #include <array>
 #include <cmath>
@@ -13,6 +14,42 @@ void Require(bool value, const char *message) {
   if (!value)
     throw std::runtime_error(message);
 }
+static_assert(
+    [] {
+      using namespace nexora::rhi::detail;
+      struct Family {
+        unsigned queueCount, queueFlags;
+      };
+      constexpr unsigned sparse = 8;
+      std::array families{Family{1, 1}, Family{0, sparse}, Family{1, sparse}, Family{1, 2},
+                          Family{1, 4}};
+      constexpr std::array active{0u, 3u, 4u};
+      if (SparseBindingFamily(families, active, sparse) != 2)
+        return false;
+      families[4].queueFlags |= sparse;
+      if (SparseBindingFamily(families, active, sparse) != 4)
+        return false;
+      families[0].queueFlags |= sparse;
+      if (SparseBindingFamily(families, active, sparse) != 0)
+        return false;
+      families[0].queueCount = families[2].queueCount = families[4].queueCount = 0;
+      return SparseBindingFamily(families, active, sparse) == UINT32_MAX;
+    }(),
+    "sparse family selection failed");
+static_assert(
+    [] {
+      using nexora::rhi::detail::VulkanTransferGrid;
+      constexpr VulkanTransferGrid whole{}, grid{8, 4};
+      return whole.Allows(66, 34, 0, 0, 66, 34, true) &&
+             !whole.Allows(66, 34, 0, 0, 64, 32, true) &&
+             grid.Allows(66, 34, 32, 16, 32, 16, true) && grid.Allows(66, 34, 64, 32, 2, 2, true) &&
+             grid.Allows(66, 34, 8, 4, 8, 4, false) && !grid.Allows(66, 34, 8, 4, 8, 4, true) &&
+             !grid.Allows(66, 34, 32, 16, 28, 16, true) &&
+             !grid.Allows(66, 34, 64, 32, 4, 2, false) &&
+             !grid.Allows(66, 34, 64, 32, 0, 0, false) &&
+             !grid.Allows(66, 34, UINT32_MAX, 0, 2, 16, true);
+    }(),
+    "sparse copy granularity or compressed edge handling failed");
 void TestVulkanClock() {
   using namespace std::chrono;
   using nexora::rhi::detail::VulkanClock;

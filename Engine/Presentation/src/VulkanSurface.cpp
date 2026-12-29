@@ -7,6 +7,7 @@
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
 #include "Nexora/RHI/VulkanClock.h"
+#include "Nexora/RHI/VulkanTransfer.h"
 #include "PbrMaterialUpload.h"
 #include "SceneGeometryResidency.h"
 #include "SceneGeometryUploadKey.h"
@@ -239,17 +240,6 @@ public:
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) {
           physical_ = device;
           queueFamily_ = index;
-          if (descriptor.gpuMemory.sparseAtlases) {
-            if (queues[index].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT)
-              sparseFamily = index;
-            else
-              for (std::uint32_t other = 0; other < queueCount; ++other)
-                if (queues[other].queueCount &&
-                    (queues[other].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT)) {
-                  sparseFamily = other;
-                  break;
-                }
-          }
           std::vector<detail::SurfaceQueueFamily> families;
           for (const auto &q : queues)
             families.push_back({q.queueCount, (q.queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0,
@@ -264,6 +254,11 @@ public:
           copyFamily_ = selected.copy.family;
           computeFamily_ = selected.compute.family;
           twoDComputeQueue_ = families[index].compute;
+          const auto grid = queues[copyFamily_].minImageTransferGranularity;
+          transferGrid_ = {grid.width, grid.height};
+          if (descriptor.gpuMemory.sparseAtlases)
+            sparseFamily = nexora::rhi::detail::SparseBindingFamily(
+                queues, {queueFamily_, copyFamily_, computeFamily_}, VK_QUEUE_SPARSE_BINDING_BIT);
           timestampBits_ = queues[index].timestampValidBits;
           copyTimestampBits_ = queues[copyFamily_].timestampValidBits;
           computeTimestampBits_ = queues[computeFamily_].timestampValidBits;
@@ -534,6 +529,7 @@ public:
     if (vkResetFences(device_, 1, &frame.fence) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     frame.copying = false;
+    frame.sparseCopy = false;
     frame.skinDispatched = false;
     frame.computing = false;
     if (vkResetCommandBuffer(frame.commands, 0) != VK_SUCCESS)
@@ -1596,17 +1592,26 @@ public:
     if (!frame.sparseBindings.empty()) {
       if (!BindSparseAtlases(frame))
         return SurfaceStatus::DeviceLost;
-      waits[submit.waitSemaphoreCount++] = frame.sparseReady;
+      // Consume the binary signal once. When copy uses a mapping, its
+      // completion also gates all graphics-side updates in this batch.
+      if (!frame.sparseCopy)
+        waits[submit.waitSemaphoreCount++] = frame.sparseReady;
     }
     if (gpuTimingEnabled_)
       frame.submittedAt = std::chrono::steady_clock::now();
-    auto auxiliary = [&](VkCommandBuffer commands, VkQueue queue, VkSemaphore ready) {
+    auto auxiliary = [&](VkCommandBuffer commands, VkQueue queue, VkSemaphore ready,
+                         bool waitSparse = false) {
       VkSubmitInfo batch{};
       batch.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
       batch.commandBufferCount = 1;
       batch.pCommandBuffers = &commands;
       batch.signalSemaphoreCount = 1;
       batch.pSignalSemaphores = &ready;
+      if (waitSparse) {
+        batch.waitSemaphoreCount = 1;
+        batch.pWaitSemaphores = &frame.sparseReady;
+        batch.pWaitDstStageMask = &waitStage;
+      }
       if (vkEndCommandBuffer(commands) != VK_SUCCESS ||
           vkQueueSubmit(queue, 1, &batch, VK_NULL_HANDLE) != VK_SUCCESS)
         return false;
@@ -1624,7 +1629,7 @@ public:
       if (frame.timestamps && frame.copyQuery && copyTimestampBits_)
         vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                             frame.copyQuery + 1);
-      if (!auxiliary(frame.copy, copyQueue_, frame.copied))
+      if (!auxiliary(frame.copy, copyQueue_, frame.copied, frame.sparseCopy))
         return SurfaceStatus::DeviceLost;
     }
     submit.pWaitSemaphores = waits;
@@ -1854,7 +1859,7 @@ private:
     std::vector<SpriteMaskPass> spriteMasks;
     VkCommandBuffer commands{}, copy{}, compute{};
     VkSemaphore copied{}, computed{};
-    bool copying{}, skinDispatched{}, computing{};
+    bool copying{}, sparseCopy{}, skinDispatched{}, computing{};
     std::uint32_t copyQuery{};
     VkSemaphore available{};
     VkFence fence{};
@@ -2248,6 +2253,18 @@ private:
     memory = backing;
     return true;
   }
+  bool BeginTextureCopy(Frame &frame) {
+    if (frame.copy && !frame.copying) {
+      VkCommandBufferBeginInfo start{};
+      start.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+      frame.copying = vkResetCommandBuffer(frame.copy, 0) == VK_SUCCESS &&
+                      vkBeginCommandBuffer(frame.copy, &start) == VK_SUCCESS;
+      if (frame.copying && frame.timestamps && frame.copyQuery && copyTimestampBits_)
+        vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps,
+                            frame.copyQuery);
+    }
+    return frame.copying;
+  }
 #include "SparseAtlasVulkan.inl"
 #include "TexturePagesVulkan.inl"
   bool UploadUiTexture(Frame &frame, UiTextureUpload upload, bool scene = false,
@@ -2297,15 +2314,7 @@ private:
     frame.retiredBuffers.reserve(frame.retiredBuffers.size() + 1);
     frame.retiredBufferMemory.reserve(frame.retiredBufferMemory.size() + 1);
     frame.retiredTextures.reserve(frame.retiredTextures.size() + 1);
-    if (frame.copy && !frame.copying) {
-      VkCommandBufferBeginInfo start{};
-      start.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-      frame.copying = vkResetCommandBuffer(frame.copy, 0) == VK_SUCCESS &&
-                      vkBeginCommandBuffer(frame.copy, &start) == VK_SUCCESS;
-      if (frame.copying && frame.timestamps && frame.copyQuery && copyTimestampBits_)
-        vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps,
-                            frame.copyQuery);
-    }
+    BeginTextureCopy(frame);
     next.shared = frame.copying && copyFamily_ != queueFamily_;
     if (!CreateSampledImage(next, detail::TextureKey::For(upload.textureId, scene, linear)))
       return fail();
@@ -3606,6 +3615,7 @@ private:
   VkQueue queue_{}, copyQueue_{}, computeQueue_{};
   VkCommandPool copyPool_{}, computePool_{};
   std::uint32_t copyFamily_{}, computeFamily_{};
+  nexora::rhi::detail::VulkanTransferGrid transferGrid_{};
   bool calibratedTimestamps_{};
   unsigned timestampBits_{}, copyTimestampBits_{}, computeTimestampBits_{};
   detail::ComputeWindow computeWindow_;

@@ -114,7 +114,11 @@ void CheckSparseAtlas() {
   warm.pageBytes = 65536;
   warm.backingBytes = warm.pageBytes * warm.pages.capacity;
   SparseAtlasDiagnostics events{};
+  warm.independentCopy = true;
   warm.Commit(events, 1);
+  Require(events.copyQueueBatches == 1 && events.copyQueueBytes == 65536 &&
+              events.uploadedBytes == events.copyQueueBytes && !warm.independentCopy,
+          "independent sparse copy batch not accounted");
   quads[0].uv[0] = .03F;
   quads[0].uv[2] = .55F;
   Require(warm.Plan(draw) && warm.GrowthBytes() == 4 * 65536 && warm.pages.capacity == 4,
@@ -127,6 +131,9 @@ void CheckSparseAtlas() {
   Require(events.replacements == 1 && expanded.Plan(draw) && expanded.patches.empty(),
           "replacement window invalid");
   warm.Commit(events, 2);
+  Require(events.copyQueueBatches == 1 && events.copyQueueBytes == 65536 &&
+              events.uploadedBytes > events.copyQueueBytes,
+          "graphics upload inherited an independent copy");
   Require(events.extensions == 1 && warm.pages.capacity == 8 && warm.backingBytes == 8 * 65536 &&
               warm.Plan(draw) && warm.patches.empty(),
           "sparse extension not used");

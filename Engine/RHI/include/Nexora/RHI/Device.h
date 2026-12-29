@@ -167,6 +167,8 @@ struct DeviceDiagnostics final {
       native_queue_gpu_waits{};
   std::uint64_t sparse_mip_uploads{}, dense_mip_fallbacks{};
   std::uint64_t native_copy_queue_submissions{}, gpu_memory_reuses{}, cached_gpu_bytes{};
+  // Subset of sparse_mip_uploads recorded on an independent native copy queue.
+  std::uint64_t sparse_copy_queue_uploads{};
 };
 class NEXORA_RHI_API CommandList {
 public:

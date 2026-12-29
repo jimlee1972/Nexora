@@ -108,6 +108,11 @@ inline bool SparseAtlasPixels(ISurface &surface, unsigned width, unsigned height
       std::fill(rgba.begin(), rgba.end(), std::byte{});
     const auto observed = surface.Diagnostics();
     const auto &stats = observed.sparseAtlases;
+    const auto batches = stats.creations + stats.updates + stats.replacements;
+    if (stats.copyQueueBatches > batches || stats.copyQueueBytes > stats.uploadedBytes ||
+        bool(stats.copyQueueBatches) != bool(stats.copyQueueBytes) ||
+        (stats.copyQueueBatches == batches) != (stats.copyQueueBytes == stats.uploadedBytes))
+      return false;
     if (!frame) {
       sparse = stats.creations > before.sparseAtlases.creations;
       if ((!sparse && ((requireSparseIfSupported && stats.supported) ||

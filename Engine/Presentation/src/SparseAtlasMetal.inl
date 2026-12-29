@@ -124,7 +124,7 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
   ++diagnostics_.nativeUiTextureUploads;
   return true;
 }
-bool CopySparseAtlas(const detail::SparseAtlas &atlas, id<MTLTexture> texture)
+bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
     API_AVAILABLE(macos(11.0), ios(13.0), tvos(13.0)) {
   const auto bytes = atlas.Copies(256, 256, [](const auto &) {});
   auto staging = NewBuffer(bytes, MTLResourceStorageModeShared);
@@ -196,5 +196,6 @@ bool CopySparseAtlas(const detail::SparseAtlas &atlas, id<MTLTexture> texture)
   lastCopy_ = batch;
   [batch commit];
   [commands_ encodeWaitForEvent:ready value:1];
+  atlas.independentCopy = copyQueue_ != nil;
   return true;
 }

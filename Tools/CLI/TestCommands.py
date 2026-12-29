@@ -227,6 +227,15 @@ class Commands(unittest.TestCase):
         gpu = {"samples": [], "resource_bytes": 1048576, "sparse_atlas": atlas}
         summarize(gpu)
         self.assertEqual(atlas["source_minus_backing_bytes"], 3932160)
+        self.assertNotIn("graphics_queue_batches", atlas)
+        for batches, payload in ((0, 0), (1, 131072), (3, 393216)):
+            routed = atlas | {
+                "copy_queue_batches": batches,
+                "copy_queue_bytes": payload,
+            }
+            summarize(dict(gpu, sparse_atlas=routed))
+            self.assertEqual(routed["graphics_queue_batches"], 3 - batches)
+            self.assertEqual(routed["graphics_queue_bytes"], 393216 - payload)
         for invalid in (
             {"backing_bytes": 2097152},
             {"enabled": False},
@@ -235,6 +244,14 @@ class Commands(unittest.TestCase):
             {"extensions": 3},
             {"replacements": 4},
             {"recycled_tiles": 3},
+            {"copy_queue_batches": 1},
+            {"copy_queue_bytes": 10},
+            {"copy_queue_batches": 0, "copy_queue_bytes": 5},
+            {"copy_queue_batches": True, "copy_queue_bytes": 5},
+            {"copy_queue_batches": 3, "copy_queue_bytes": 5},
+            {"copy_queue_batches": 4, "copy_queue_bytes": 393216},
+            {"copy_queue_batches": 2, "copy_queue_bytes": 393216},
+            {"copy_queue_batches": 2, "copy_queue_bytes": 393217},
             {"updates": False},
             {"uploaded_tiles": -1},
         ):

@@ -7,6 +7,7 @@
 #include "Nexora/RHI/SkinningABI.h"
 #include "Nexora/RHI/SpirvArtifact.h"
 #include "Nexora/RHI/VulkanClock.h"
+#include "Nexora/RHI/VulkanTransfer.h"
 #include "OwnedCommandQueue.h"
 #if !defined(NEXORA_ENABLE_NATIVE_BACKENDS)
 #error "VulkanDevice.cpp requires NEXORA_ENABLE_NATIVE_BACKENDS"
@@ -586,6 +587,9 @@ private:
   VkQueue graphics_queue_{VK_NULL_HANDLE};
   VkQueue compute_queue_{VK_NULL_HANDLE};
   VkQueue copy_queue_{VK_NULL_HANDLE};
+  VkQueue sparse_queue_{VK_NULL_HANDLE};
+  std::uint32_t sparse_family_{UINT32_MAX};
+  detail::VulkanTransferGrid transfer_grid_{};
   std::array<VkSemaphore, 3> timelines_{};
   VkSemaphore move_timeline_{};
   std::uint64_t move_signal_{};
@@ -1096,8 +1100,12 @@ void VulkanDevice::SelectPhysicalDevice() {
           if (queue_handoffs_requested_ && !queue_handoffs)
             continue;
           bc_ = features.features.textureCompressionBC;
+          sparse_family_ =
+              detail::SparseBindingFamily(queues, families_, VK_QUEUE_SPARSE_BINDING_BIT);
           sparse_ = features.features.sparseBinding && features.features.sparseResidencyImage2D &&
-                    (queues[index].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT);
+                    sparse_family_ != UINT32_MAX;
+          const auto grid = queues[families_[2]].minImageTransferGranularity;
+          transfer_grid_ = {grid.width, grid.height};
           physical_device_ = candidate;
           timeline_feature_enabled_ = timeline_available;
           timeline_extension_required_ = timeline_available && !core_timeline;
@@ -1169,7 +1177,7 @@ void VulkanDevice::SelectPhysicalDevice() {
 
 void VulkanDevice::CreateCoreObjects() {
   constexpr float priorities[]{1.0F, 1.0F, 1.0F};
-  std::array<VkDeviceQueueCreateInfo, 3> infos{};
+  std::array<VkDeviceQueueCreateInfo, 4> infos{};
   const auto lanes = capabilities_.native_copy_queue_enabled ? 3U
                      : queue_handoffs_requested_             ? 2U
                                                              : 1U;
@@ -1201,6 +1209,12 @@ void VulkanDevice::CreateCoreObjects() {
   device_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
   device_info.pNext = &draw_parameters;
   device_info.queueCreateInfoCount = family_count_;
+  // Only families that read or write contents belong to the sharing list.
+  if (sparse_ && std::find(unique_families_.begin(), unique_families_.begin() + family_count_,
+                           sparse_family_) == unique_families_.begin() + family_count_) {
+    infos[device_info.queueCreateInfoCount++] = {
+        VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, nullptr, 0, sparse_family_, 1, priorities};
+  }
   device_info.pQueueCreateInfos = infos.data();
   device_info.pEnabledFeatures = &features;
   std::array<const char *, 4> extensions{};
@@ -1239,6 +1253,12 @@ void VulkanDevice::CreateCoreObjects() {
     calibrated_timestamps_ = false;
     created = functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_);
   }
+  if (created != VK_SUCCESS && created != VK_ERROR_DEVICE_LOST && sparse_) {
+    sparse_ = false;
+    features.sparseBinding = features.sparseResidencyImage2D = VK_FALSE;
+    device_info.queueCreateInfoCount = family_count_;
+    created = functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_);
+  }
   Check(created, "vkCreateDevice");
   LoadDeviceFunctions();
 #ifdef VK_EXT_pageable_device_local_memory
@@ -1260,6 +1280,10 @@ void VulkanDevice::CreateCoreObjects() {
   }
 #endif
   functions_.GetDeviceQueue(device_, graphics_queue_family_, 0, &graphics_queue_);
+  if (sparse_) {
+    functions_.GetDeviceQueue(device_, sparse_family_, 0, &sparse_queue_);
+    sparse_ = sparse_queue_ != VK_NULL_HANDLE;
+  }
   if (queue_handoffs_requested_) {
     functions_.GetDeviceQueue(device_, families_[1], indices_[1], &compute_queue_);
     if (!compute_queue_ || compute_queue_ == graphics_queue_)
@@ -2247,6 +2271,10 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                   found->second.descriptor.width <= UINT32_MAX / (hdr ? 8 : 4) &&
                   pitch == found->second.descriptor.width * (hdr ? 8 : 4),
               "expected tightly packed color for a fresh shader-read texture");
+    if (chain && chain->patch)
+      Require(found->second.mapping && found->second.last_use <= PollCompletedLocked() &&
+                  !completion_failure_,
+              "sparse patch requires a retired image");
     target = &found->second;
     image = found->second.image;
     state = found->second.logical_state;
@@ -2296,8 +2324,22 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
   VkDeviceMemory staging_memory{VK_NULL_HANDLE};
   VkCommandBuffer command_buffer{VK_NULL_HANDLE};
   VkFence fence{VK_NULL_HANDLE};
-  // A transfer-only family may impose whole-image transfer granularity.
-  const bool copy = deferred && copy_queue_ && !(chain && !chain->region.Full() && target->mapping);
+  // The entire batch has one queue and one publication ticket. One ineligible
+  // rectangle routes the batch through graphics, including on whole-mip hardware.
+  bool copy = deferred && copy_queue_;
+  if (copy && chain && target->mapping) {
+    for (unsigned i = 0; i < copies; ++i) {
+      const auto &level = chain->levels[chain->Mip(i)];
+      const auto &region = regions[i];
+      if (!transfer_grid_.Allows(
+              level.width, level.height, static_cast<unsigned>(region.imageOffset.x),
+              static_cast<unsigned>(region.imageOffset.y), region.imageExtent.width,
+              region.imageExtent.height, chain->encoding != TextureEncoding::Raw)) {
+        copy = false;
+        break;
+      }
+    }
+  }
   VkCommandPool pool = copy ? VK_NULL_HANDLE : immediate_command_pool_;
   VkSemaphore handoff{}, bound{};
   const auto release = [&] {
@@ -2390,14 +2432,16 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     const auto layout =
         upload ? VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
     const auto access = upload ? VK_ACCESS_TRANSFER_WRITE_BIT : VK_ACCESS_TRANSFER_READ_BIT;
-    const auto original = StageFor(state);
+    // Fresh images and retired sparse patches have no outstanding readers.
+    // Transfer-only queues cannot use a fragment-shader source stage.
+    const auto original = StageFor(copy ? ResourceState::Undefined : state);
     VkImageMemoryBarrier barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.image = image;
-    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, target->base, chain ? chain->count : 1,
-                                0, 1};
+    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, target->base,
+                                chain && !chain->patch ? chain->count : 1, 0, 1};
     barrier.srcAccessMask = original.access;
     barrier.dstAccessMask = access;
     barrier.oldLayout = ToLayout(state);
@@ -2490,7 +2534,7 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       bind.pImageOpaqueBinds = &tail;
       bind.signalSemaphoreCount = 1;
       bind.pSignalSemaphores = &bound;
-      Check(functions_.QueueBindSparse(graphics_queue_, 1, &bind, VK_NULL_HANDLE),
+      Check(functions_.QueueBindSparse(sparse_queue_, 1, &bind, VK_NULL_HANDLE),
             "bind sampled mip pages");
       submit_info.waitSemaphoreCount = 1;
       submit_info.pWaitSemaphores = &bound;
@@ -2537,9 +2581,11 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
           ++diagnostics_.native_copy_queue_submissions;
         upload_records_[upload_slot_] = target;
         if (chain && chain->SparseRequested()) {
-          if (target->mapping)
+          if (target->mapping) {
             ++diagnostics_.sparse_mip_uploads;
-          else
+            if (copy)
+              ++diagnostics_.sparse_copy_queue_uploads;
+          } else
             ++diagnostics_.dense_mip_fallbacks;
         }
         return;

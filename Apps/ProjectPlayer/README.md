@@ -200,7 +200,9 @@ once even while two generations of a texture occupy different ranges. Failed
 or skipped moves preserve the published texture. See [texture compaction](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction).
 The Player enables [sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases).
 `sparse_atlas` reports current mapped and reserved tiles, retained CPU bytes,
-physical backing, incremental transfers, growth and dense fallback. Logical
+physical backing, incremental transfers, growth and dense fallback.
+`copy_queue_batches` and `copy_queue_bytes` count the subset encoded on
+independent Copy, excluding tile, staging and row padding. Logical
 package admission still charges the selected mip chain. Native memory admission
 charges backing and staging. Check both when diagnosing budget pressure.
 `driver_growth_bytes` and `pipeline_growth_bytes` are nullable setup observations.

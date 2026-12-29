@@ -1668,20 +1668,28 @@ level. Keep using the current generation while replacement uploads. A change upl
 For a nonzero base, the device can reserve the original virtual extent, back only the
 requested levels plus required packed tails and metadata, and expose a view starting
 at that base. D3D12 uses Tier 2 tiled resources and a tile heap. Vulkan requires sparse
-2D residency and sparse binding on the graphics queue. A semaphore orders bindings
+2D residency and a sparse binding queue. It can request a separate family
+just for binding, outside the image sharing list. A semaphore orders bindings
 before transfer. Metal uses Apple family 6 or later, a sparse heap and a resource state
 encoder on supported OS versions. Unsupported configurations and layouts without
 skippable pages use a conventional smaller texture. Budget refusal remains subject to
 the existing recovery policy. Device diagnostics count native reduced uploads as
-`sparse_mip_uploads` or `dense_mip_fallbacks`.
+`sparse_mip_uploads` or `dense_mip_fallbacks`. The subset recorded on the
+independent Copy queue is `sparse_copy_queue_uploads`. Each upload can include
+many tiles. On D3D12, in-place updates use a private graphics fence after
+mapping, alias barriers and the transition to COMMON. Copy waits on that
+value. The graphics queue consumes the copy completion before publishing
+the shader-visible state and final ticket.
 
 For tile residency use `Prefetch(index, base, SampledRegion{x, y, width, height})`.
 The rectangle uses texels in the finest exposed mip, including when base is zero.
 The default empty rectangle requests the whole mip. Validation rejects partial
 empty extents and rectangles outside that level. Native sparse adapters expand
 by a one-texel filtering border, round outward to hardware tile edges, and keep
-all coarser levels, packed tails and metadata. Vulkan uses graphics transfers for
-partial sparse regions to respect transfer-family granularity. Unsupported layouts
+all coarser levels, packed tails and metadata. Vulkan checks every rectangle
+against the transfer family's granularity in texels or BC blocks. Partial
+edges at the mip boundary are valid. One ineligible tile moves the complete
+batch to graphics. Unsupported layouts
 retain a dense generation. Both paths expose the same logical sampling contract.
 
 Poll until publication, check `ResidentRegion(index)` and `ResidentBase(index)`

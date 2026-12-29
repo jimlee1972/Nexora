@@ -45,6 +45,9 @@ struct SparseAtlasDiagnostics final {
   // Lifetime counters for the current surface device.
   std::uint64_t creations{}, updates{}, extensions{}, replacements{}, uploadedTiles{},
       recycledTiles{}, uploadedBytes{}, denseFallbacks{};
+  // Encoded atlas batches and logical payload bytes on the independent
+  // transfer queue. Several batches can share a native queue submission.
+  std::uint64_t copyQueueBatches{}, copyQueueBytes{};
 };
 
 struct SurfaceMemoryUsage final {

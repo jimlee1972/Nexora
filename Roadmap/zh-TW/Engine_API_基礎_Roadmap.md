@@ -31,6 +31,8 @@ Metal 可設定初始預留頁數，超出容量時可替換貼圖。
 [Player Sprite 圖集](../../Engine/Presentation/README.md#sparse-sprite-atlases)
 支援多個分散 UV 區域的增量更新、圖塊重用與 Mip 尾端常駐。D3D12 與 Vulkan 可原地擴充實體配置，
 Metal 可替換已滿的堆積。CLI 與 MCP 會分列實體配置和串流邏輯用量，並回報改用完整貼圖的次數。
+RHI 與 Player 可透過獨立複製佇列上傳多個圖塊，必要時改走繪圖佇列。Vulkan 支援獨立稀疏綁定
+佇列族，逐區檢查傳輸粒度。Player 可回報兩條佇列各自的批次及位元組數。
 RHI 與 Player 可量測獨立運算佇列的重疊時間。Player 蒙皮可使用獨立運算佇列，
 不支援時可改由繪圖佇列或 CPU 執行。CLI 與 MCP 會回報時鐘可比較的佇列涵蓋時間及運算與繪圖重疊的比例。
 Vulkan 採用兩條佇列共同有效的時間戳位元，無法判定計數器回繞時會清除重疊統計。

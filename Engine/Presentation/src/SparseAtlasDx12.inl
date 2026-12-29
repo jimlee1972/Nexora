@@ -1,6 +1,25 @@
-// Included in Dx12Surface. Unlike independent dense uploads, mappings
-// mutate a previously sampled resource. Order them on the graphics queue.
+// Included in Dx12Surface. Mappings and alias activation run after earlier
+// graphics reads. A direct list hands existing resources to COPY in COMMON.
 detail::SparseAtlasCache sparseAtlases_;
+bool sparseCopy_{}, preparingSparse_{};
+ComPtr<ID3D12GraphicsCommandList> sparsePrepare_;
+std::array<ComPtr<ID3D12CommandAllocator>, kMaximumFrames> sparseAllocators_;
+bool BeginSparsePrepare() {
+  if (preparingSparse_)
+    return true;
+  auto &allocator = sparseAllocators_[frame_];
+  if (!allocator && FAILED(device_->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                           IID_PPV_ARGS(&allocator))))
+    return false;
+  if (FAILED(allocator->Reset()))
+    return false;
+  const auto status = sparsePrepare_ ? sparsePrepare_->Reset(allocator.Get(), nullptr)
+                                     : device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
+                                                                  allocator.Get(), nullptr,
+                                                                  IID_PPV_ARGS(&sparsePrepare_));
+  preparingSparse_ = SUCCEEDED(status);
+  return preparingSparse_;
+}
 bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {
   return sparseAtlases_.Prepare(
       draw, diagnostics_.acquiredFrames, uiTextures_,
@@ -25,7 +44,7 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
   desc.SampleDesc.Count = 1;
   desc.Layout = D3D12_TEXTURE_LAYOUT_64KB_UNDEFINED_SWIZZLE;
   UiTexture next{};
-  if (FAILED(device_->CreateReservedResource(&desc, D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
+  if (FAILED(device_->CreateReservedResource(&desc, D3D12_RESOURCE_STATE_COMMON, nullptr,
                                              IID_PPV_ARGS(&next.resource))))
     return false;
   UINT count = 1, total{};
@@ -77,7 +96,7 @@ bool CreateSparseHeap(SparseHeap &page, UINT64 bytes) {
   return gpuMemory_.Reserve(bytes, page.charge) &&
          SUCCEEDED(device_->CreateHeap(&heap, IID_PPV_ARGS(&page.heap)));
 }
-bool CopySparseAtlas(const detail::SparseAtlas &atlas, const UiTexture &texture) {
+bool CopySparseAtlas(detail::SparseAtlas &atlas, const UiTexture &texture) {
   std::unique_ptr<SparseHeap> extension;
   if (atlas.GrowthBytes()) {
     extension = std::make_unique<SparseHeap>();
@@ -135,6 +154,12 @@ bool CopySparseAtlas(const detail::SparseAtlas &atlas, const UiTexture &texture)
     heaps[bindings] = block->heap.Get();
     offsets[bindings++] = page - block->first;
   }
+  // The graphics path remains usable when an optional copy or preparation
+  // list cannot be allocated. Finish all setup before submitting mappings.
+  const bool useCopy = BeginTextureCopy() && (atlas.live.empty() || BeginSparsePrepare());
+  sparseCopy_ |= useCopy;
+  auto *prepare = useCopy && !atlas.live.empty() ? sparsePrepare_.Get() : commands_.Get();
+  auto *transfer = useCopy ? copyCommands_.Get() : commands_.Get();
   if (atlas.live.empty() && atlas.pageOffset) {
     const D3D12_TILED_RESOURCE_COORDINATE first{0, 0, 0, 1};
     const UINT count = static_cast<UINT>(atlas.pageOffset), offset = 0;
@@ -160,16 +185,22 @@ bool CopySparseAtlas(const detail::SparseAtlas &atlas, const UiTexture &texture)
     D3D12_RESOURCE_BARRIER alias{};
     alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
     alias.Aliasing.pResourceAfter = resource;
-    commands_->ResourceBarrier(1, &alias);
+    prepare->ResourceBarrier(1, &alias);
   }
-  const auto transition = [&](D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
+  const auto transition = [&](ID3D12GraphicsCommandList *list, D3D12_RESOURCE_STATES before,
+                              D3D12_RESOURCE_STATES after) {
+    if (before == after)
+      return;
     D3D12_RESOURCE_BARRIER barrier{};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier.Transition = {resource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, before, after};
-    commands_->ResourceBarrier(1, &barrier);
+    list->ResourceBarrier(1, &barrier);
   };
-  if (!atlas.live.empty())
-    transition(D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+  const auto uploadState = useCopy ? D3D12_RESOURCE_STATE_COMMON : D3D12_RESOURCE_STATE_COPY_DEST;
+  transition(prepare,
+             atlas.live.empty() ? D3D12_RESOURCE_STATE_COMMON
+                                : D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+             uploadState);
   atlas.Copies(placement, pitch, [&](const auto &copy) {
     D3D12_TEXTURE_COPY_LOCATION dest{}, src{};
     dest.pResource = resource;
@@ -178,8 +209,10 @@ bool CopySparseAtlas(const detail::SparseAtlas &atlas, const UiTexture &texture)
     src.pResource = staging.Get();
     src.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
     src.PlacedFootprint = {copy.offset, {format, copy.box.width, copy.box.height, 1, copy.pitch}};
-    commands_->CopyTextureRegion(&dest, copy.box.x, copy.box.y, 0, &src, nullptr);
+    transfer->CopyTextureRegion(&dest, copy.box.x, copy.box.y, 0, &src, nullptr);
   });
-  transition(D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+  // COPY promotes COMMON to COPY_DEST and decays back at list completion.
+  transition(commands_.Get(), uploadState, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+  atlas.independentCopy = useCopy;
   return true;
 }
