@@ -17,7 +17,7 @@ import threading
 import zlib
 from pathlib import Path
 
-VERSION = "1.4"
+VERSION = "1.5"
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 MAX_LINE = 1024 * 1024
 
@@ -327,7 +327,11 @@ def sequence(items, limit):
 FLAG = {"type": "boolean"}
 SLOT = {"type": "integer", "minimum": 0, "maximum": 63}
 LABEL = {"type": "string", "pattern": "^[A-Z0-9 .!?-]{1,48}$"}
-CLIP_TRACK = obj({"joint": SLOT, "keys": sequence(vector(4), 32)})
+CLIP_TRACK = obj(
+    {"joint": SLOT, "keys": sequence(vector(4), 32)},
+    rotations=sequence(vector(5), 32),
+    scales=sequence(vector(4), 32),
+)
 SOURCE = {**PROJECT, "name": STEM, "format": choice("obj", "tga", "wav")}
 register(
     "asset_source",
@@ -385,13 +389,38 @@ TOOLS = {
             }
         ),
     ),
+    "physics3d_sphere": (
+        "Set a root entity sphere. Radius in world units, gravity along Y.",
+        obj(
+            {
+                "id": ID,
+                "motion": choice("static", "dynamic"),
+                "radius": NUMBER,
+                "velocity": vector(3),
+                "gravity": NUMBER,
+                "trigger": FLAG,
+            }
+        ),
+    ),
+    "physics3d_overlap_sphere": (
+        "Find box and sphere colliders touching a sphere, including triggers.",
+        obj({"center": vector(3), "radius": NUMBER}),
+    ),
+    "physics3d_velocity": (
+        "Set the linear velocity of a dynamic body.",
+        obj({"id": ID, "velocity": vector(3)}),
+    ),
+    "physics3d_status": (
+        "Read shape, motion, velocity and trigger flags.",
+        obj({"id": ID}),
+    ),
     "physics3d_remove": ("Remove a controlled 3D body.", obj({"id": ID})),
     "physics3d_raycast": (
-        "Nearest controlled box hit along a nonzero direction.",
+        "Nearest controlled box or sphere hit along a nonzero direction.",
         obj({"origin": vector(3), "direction": vector(3), "distance": NUMBER}),
     ),
     "physics3d_overlap": (
-        "List box colliders intersecting a world-space box.",
+        "List box and sphere colliders intersecting a world-space box.",
         obj({"center": vector(3), "halfExtent": vector(3)}),
     ),
     "animation_skeleton": (
@@ -399,7 +428,7 @@ TOOLS = {
         obj({"bones": sequence(ID, 32)}),
     ),
     "animation_clip": (
-        "Add a translation state with one track per joint. Keys are [seconds,x,y,z].",
+        "Add one track per joint. Translation keys and optional scales use [seconds,x,y,z]. Optional rotations use [seconds,x,y,z,w].",
         obj(
             {
                 "clip": ID,
@@ -476,6 +505,25 @@ TOOLS = {
         "Set an uppercase bitmap label in an XYWH canvas rectangle.",
         obj({"id": ID, "rect": vector(4), "label": LABEL}),
     ),
+    "ui_label": (
+        "Shape one UTF-8 text or button label with the launcher's font. Use ISO script and language, e.g. Hani and zh-TW.",
+        obj(
+            {
+                "id": ID,
+                "rect": vector(4),
+                "button": FLAG,
+                "fontSize": {"type": "integer", "minimum": 8, "maximum": 128},
+                "script": {"type": "string", "pattern": "^[a-zA-Z]{4}$"},
+                "language": {"type": "string", "pattern": "^[a-zA-Z0-9-]{1,35}$"},
+                "rtl": FLAG,
+                "text": {
+                    **NAME,
+                    "maxLength": 4096,
+                    "description": "Single UTF-8 run, up to 4096 bytes.",
+                },
+            }
+        ),
+    ),
     "ui_status": ("Read button click counts.", obj({})),
     "ui_remove": ("Remove a text or button widget.", obj({"id": ID})),
     "audio_source": (
@@ -509,7 +557,11 @@ TOOLS = {
 def wire(value, schema):
     if isinstance(value, dict):
         for key, field in schema["properties"].items():
-            if "project" not in value or key not in ("project", "asset"):
+            if key == "text" or ("project" in value and key in ("project", "asset")):
+                continue
+            if key not in value and key in ("rotations", "scales"):
+                yield 0
+            else:
                 yield from wire(value[key], field)
     elif isinstance(value, list):
         if schema["minItems"] != schema["maxItems"]:
@@ -524,10 +576,79 @@ def wire(value, schema):
         yield value
 
 
+# Presets can only replay configuration. Never restore transport commands, file
+# writes, scene changes, input events, active voices or native code selection.
+PRESET_TOOLS = {
+    "physics3d_body",
+    "physics3d_sphere",
+    "physics3d_velocity",
+    "physics3d_remove",
+    "animation_skeleton",
+    "animation_clip",
+    "animation_play",
+    "animation_transition",
+    "animation_pause",
+    "material_set",
+    "material_texture",
+    "material_reset",
+    "render_settings",
+    "render_shadow",
+    "render_camera",
+    "render_light",
+    "ui_canvas",
+    "ui_button",
+    "ui_text",
+    "ui_label",
+    "ui_remove",
+    "audio_source",
+    "audio_mix",
+}
+register(
+    "preset_inspect",
+    "Inspect saved Player setup and its presetRevision without applying it.",
+    obj(SCENE),
+)
+
+
+def validate_preset(data, project):
+    require(
+        isinstance(data, dict) and set(data) == {"revision", "buildRevision", "steps"},
+        "Invalid preset envelope",
+    )
+    validate(data["revision"], TOKEN)
+    validate(data["buildRevision"], TOKEN)
+    steps = data["steps"]
+    require(
+        isinstance(steps, list) and 0 < len(steps) <= 128, "Expected 1-128 setup calls"
+    )
+    media = 0
+    for step in steps:
+        require(
+            isinstance(step, dict) and set(step) == {"name", "arguments"},
+            "Invalid setup call",
+        )
+        name = step["name"]
+        require(
+            isinstance(name, str) and name in PRESET_TOOLS, "Disallowed preset command"
+        )
+        args = step["arguments"]
+        validate(args, TOOLS[name][1])
+        if "project" in args:
+            require(
+                args["project"] == project, "Preset media must belong to this project"
+            )
+            media += 1
+    require(media <= 16, "Limit presets to 16 media bindings")
+
+
 CONTROL = {
+    "player_preset_save": (
+        "Save successful setup calls for this CLI-built Player. Use presetRevision 0 for a new preset or inspect before replacing.",
+        obj({"presetRevision": TOKEN}, dryRun=DRY),
+    ),
     "player_start": (
-        "Start a paused native Player. Supply project and scene for a CLI build, or omit both for a fixed package.",
-        obj({}, **SCENE, backend=BACKENDS),
+        "Start a paused native Player. For CLI builds supply project, scene and optionally a saved presetRevision. Omit all three for a fixed package.",
+        obj({}, **SCENE, backend=BACKENDS, presetRevision=ID),
     ),
     "player_status": (
         "Read simulation tick and optional entity local position.",
@@ -878,6 +999,7 @@ class ControlledPlayer:
         self.config = config
         self.process = None
         self.project = None
+        self.setup = []
         self.directory = None
         self.stderr = collections.deque(maxlen=32)
         self.reader = None
@@ -1048,6 +1170,43 @@ class ControlledPlayer:
             reply["result"]["scriptRevision"] = script["scriptRevision"]
         return reply
 
+    def save_preset(self, commands, args):
+        if not self.project:
+            return failure("unsupported", "Use a CLI project build")
+        if self.setup is None:
+            return failure("limit", "Session setup exceeded preset capacity")
+        recipe = {
+            "revision": self.revision,
+            "buildRevision": self.build_revision,
+            "steps": self.setup,
+        }
+        try:
+            validate_preset(recipe, self.project["project"])
+        except Invalid as exc:
+            return failure("invalid_argument", str(exc))
+        payload = encode(recipe)
+        if len(payload) > 256 * 1024:
+            return failure("limit", "Preset exceeds 256 KiB")
+        chunks = [payload[i : i + 4096] for i in range(0, len(payload), 4096)]
+        mode = "preview" if args.get("dryRun") else "apply"
+        name = "player_preset_save"
+        lines = [
+            str(commands.root),
+            mode,
+            name,
+            self.project["project"],
+            self.project["scene"],
+            self.revision,
+            self.build_revision,
+            args["presetRevision"],
+            str(len(chunks)),
+            *chunks,
+        ]
+        result = commands.invoke(name, mode, name, ("\n".join(lines) + "\n").encode())
+        if result["ok"]:
+            result["result"]["calls"] = len(self.setup)
+        return result
+
     def call(self, commands, name, args):
         if name in ("player_logs", "player_errors"):
             return {"ok": True, "result": self.diagnostics(name == "player_errors")}
@@ -1078,10 +1237,48 @@ class ControlledPlayer:
                     package = (
                         commands.root / args["project"] / checked["result"]["package"]
                     )
+                recipe = None
+                if "presetRevision" in args:
+                    if not self.project:
+                        return failure(
+                            "unsupported", "Presets require a CLI project build"
+                        )
+                    source = commands.call("preset_inspect", self.project)
+                    if not source["ok"]:
+                        return source
+                    recipe = source["result"]
+                    if (
+                        not recipe["exists"]
+                        or recipe["presetRevision"] != args["presetRevision"]
+                        or recipe["buildRevision"] != self.build_revision
+                        or recipe["sceneRevision"] != self.revision
+                    ):
+                        return failure("conflict", "Preset or scene build changed")
+                self.setup = []
+                self.setup_bytes = 0
                 self.launch(package, args.get("backend", "automatic"))
                 reply = self.exchange(None)
+                if self.config.font and reply["ok"]:
+                    font = self.config.font
+                    loaded = self.exchange(f"blob {len(font)} ui_font\n" + font.hex())
+                    if not loaded["ok"]:
+                        self.finish()
+                        return failure(
+                            loaded["code"],
+                            "Player needs RuntimeText and a supported Unicode font",
+                        )
                 if self.project and reply["ok"]:
                     reply = self.load_program(commands, True) or reply
+                if recipe and reply["ok"]:
+                    for i, step in enumerate(recipe["steps"], 1):
+                        applied = self.call(commands, step["name"], step["arguments"])
+                        if not applied["ok"]:
+                            self.finish()
+                            return failure(
+                                applied["code"],
+                                f"Preset call {i} ({step['name']}) failed. Player stopped.",
+                            )
+                    reply["result"]["presetRevision"] = recipe["presetRevision"]
                 if not reply["ok"]:
                     self.finish()
                 return reply
@@ -1096,10 +1293,19 @@ class ControlledPlayer:
                         "player_failed", "Player drain failed. Inspect player_errors."
                     )
                 return {"ok": True, "result": {"stopped": True}}
+            if name == "player_preset_save":
+                return self.save_preset(commands, args)
             if name in TOOLS:
                 if name == "player_scenes":
                     args = {"offset": 0, "limit": 64, **args}
                 parts = [name, *wire(args, TOOLS[name][1])]
+                blob = None
+                if name == "ui_label":
+                    if not self.config.font:
+                        return failure(
+                            "unsupported", "Set --font when launching the Player"
+                        )
+                    blob = args["text"].encode().hex()
                 if name in ("material_texture", "audio_source"):
                     payload = (
                         "\n".join(
@@ -1122,15 +1328,33 @@ class ControlledPlayer:
                         return failure("invalid_asset", "Unexpected asset type")
                     if texture:
                         parts.extend([data["width"], data["height"]])
-                    parts.insert(0, len(data["hex"]) // 2)
-                line = (
-                    "blob " if name in ("material_texture", "audio_source") else "tool "
-                ) + " ".join(map(str, parts))
+                    blob = data["hex"]
+                if blob is not None:
+                    parts.insert(0, len(blob) // 2)
+                line = ("blob " if blob is not None else "tool ") + " ".join(
+                    map(str, parts)
+                )
                 if len(line) > 8192:
                     return failure("limit", "Player command exceeds 8192 bytes")
-                if name in ("material_texture", "audio_source"):
-                    line += "\n" + data["hex"]
-                return self.exchange(line)
+                if blob is not None:
+                    line += "\n" + blob
+                reply = self.exchange(line)
+                if (
+                    reply["ok"]
+                    and self.project
+                    and name in PRESET_TOOLS
+                    and self.setup is not None
+                ):
+                    step = encode({"name": name, "arguments": args})
+                    if (
+                        len(self.setup) >= 128
+                        or self.setup_bytes + len(step) > 256 * 1024
+                    ):
+                        self.setup = None
+                    else:
+                        self.setup.append(parse(step))
+                        self.setup_bytes += len(step)
+                return reply
             if name == "gameplay_reload":
                 return self.load_program(commands)
             if name == "gameplay_reload_module":
@@ -1179,7 +1403,16 @@ def program_fields(rules):
 class Player:
     """Only the launcher can authorize a specific binary and package."""
 
-    def __init__(self, executable, package, game=False, module=None, replacement=None):
+    def __init__(
+        self, executable, package, game=False, module=None, replacement=None, font=None
+    ):
+        self.font = None
+        if font:
+            path = Path(font).resolve(strict=True)
+            require(path.is_file(), "Expected a trusted font file")
+            with path.open("rb") as stream:
+                self.font = stream.read((16 << 20) + 1)
+            require(0 < len(self.font) <= 16 << 20, "Font must be 1 byte to 16 MiB")
         self.executable = Path(executable).resolve(strict=True)
         self.package = Path(package).resolve(strict=True) if package else None
         self.module = Path(module).resolve(strict=True) if module else None
@@ -1388,6 +1621,8 @@ class Commands:
             writes = "dryRun" in schema["properties"]
             if name in CONTROL and (
                 not self.control
+                or (name == "ui_label" and not self.player.font)
+                or (name == "player_preset_save" and self.player.package)
                 or (
                     name in ("player_scene_load", "player_scene_unload")
                     and not self.player.game
@@ -1420,6 +1655,8 @@ class Commands:
         _, schema, verb, action = COMMANDS[name]
         try:
             validate(args, schema)
+            if "dryRun" in schema["properties"] and not self.writable:
+                return failure("read_only", "Host did not enable writes")
             if name in CONTROL:
                 if not self.control:
                     return failure("player_disabled", "Configure --player at launch")
@@ -1436,8 +1673,6 @@ class Commands:
                 return self.player.call(name, args)
             writes = "dryRun" in schema["properties"]
             mode = "preview" if args.get("dryRun") else "apply" if writes else "read"
-            if writes and not self.writable:
-                return failure("read_only", "Host did not enable writes")
             lines = [str(self.root), mode, verb]
             if "project" in args:
                 lines.append(args["project"])
@@ -1464,9 +1699,9 @@ class Commands:
             payload = ("\n".join(map(str, lines)) + "\n").encode()
         except (ValueError, OverflowError) as exc:
             return failure("invalid_argument", str(exc))
-        return self.invoke(name, mode, verb, payload)
+        return self.invoke(name, mode, verb, payload, args.get("project"))
 
-    def invoke(self, name, mode, verb, payload):
+    def invoke(self, name, mode, verb, payload, project=None):
         try:
             proc = subprocess.run(
                 [str(self.host)],
@@ -1487,6 +1722,22 @@ class Commands:
                 )
             ):
                 raise Invalid("Invalid native response")
+            if verb == "preset_inspect" and report["ok"] and report["result"]["exists"]:
+                frame = report["result"]
+                try:
+                    recipe = parse(frame.pop("payload"))
+                    validate_preset(recipe, project)
+                except (ValueError, OverflowError, RecursionError):
+                    return failure(
+                        "invalid_preset", "Invalid or unsupported setup data"
+                    )
+                frame.update(
+                    {
+                        "sceneRevision": recipe["revision"],
+                        "buildRevision": recipe["buildRevision"],
+                        "steps": recipe["steps"],
+                    }
+                )
             if verb == "capture_screenshot" and report["ok"]:
                 frame = report["result"]
                 frame["pngBase64"] = png(frame.pop("rgb"))
@@ -1649,6 +1900,11 @@ def main():
     parser.add_argument(
         "--reload-module", type=Path, help="Distinct trusted V3 migration candidate"
     )
+    parser.add_argument(
+        "--font",
+        type=Path,
+        help="Trusted scalable Unicode font for controlled Player labels",
+    )
     packages = parser.add_mutually_exclusive_group()
     packages.add_argument("--package", type=Path, help="Fixed static project package")
     packages.add_argument(
@@ -1670,8 +1926,13 @@ def main():
         package = options.package or options.game_package
         require(
             options.player
-            or not (package or options.gameplay_module or options.reload_module),
-            "Package or gameplay options require --player",
+            or not (
+                package
+                or options.gameplay_module
+                or options.reload_module
+                or options.font
+            ),
+            "Package, font or gameplay options require --player",
         )
         player = (
             Player(
@@ -1680,6 +1941,7 @@ def main():
                 options.game_package is not None,
                 options.gameplay_module,
                 options.reload_module,
+                options.font,
             )
             if options.player
             else None

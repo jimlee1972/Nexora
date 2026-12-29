@@ -2,6 +2,7 @@
 
 import base64
 import json
+import math
 import os
 import subprocess
 import sys
@@ -13,7 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Tests/EditorImGui"))
 from LinuxDisplayAcceptance import start_xvfb
 
-HOST, PLAYER, XVFB = sys.argv[1:]
+HOST, PLAYER, XVFB = sys.argv[1:4]
+FONT = sys.argv[4] if len(sys.argv) > 4 else ""
 
 
 class ControlledPlayer(unittest.TestCase):
@@ -41,6 +43,7 @@ class ControlledPlayer(unittest.TestCase):
                 root.name,
                 "--write",
                 *(["--game-package", str(game)] if game else []),
+                *(["--font", FONT] if FONT and not game else []),
                 "session",
             ],
             stdin=subprocess.PIPE,
@@ -148,6 +151,15 @@ class ControlledPlayer(unittest.TestCase):
         self.assertTrue(base64.b64decode(image["pngBase64"]).startswith(b"\x89PNG"))
         self.assertEqual(call("player_profile")["gpu"]["backend"], "vulkan")
         self.exercise_live_tools(call, root, camera, actor, light, image)
+        preview = call("player_preset_save", presetRevision="0", dryRun=True)
+        self.assertFalse(call("preset_inspect", **scene)["exists"])
+        saved = call("player_preset_save", presetRevision="0")
+        token = saved["presetRevision"]
+        self.assertEqual(preview["presetRevision"], token)
+        call("player_preset_save", presetRevision="0", error="conflict")
+        preset = call("preset_inspect", **scene)
+        self.assertEqual(len(preset["steps"]), saved["calls"])
+        self.assertNotIn("audio_play", [op["name"] for op in preset["steps"]])
         self.assertTrue(call("player_resume")["running"])
         self.assertFalse(call("player_pause")["running"])
         self.assertIn("game.log", call("player_logs"))
@@ -155,6 +167,19 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(call("player_errors")["exitCode"], 0)
         call("player_status", error="not_running")
         self.assertEqual(path.read_bytes(), original)
+        call(
+            "player_start",
+            **scene,
+            backend="vulkan",
+            presetRevision="1",
+            error="conflict",
+        )
+        restored = call("player_start", **scene, backend="vulkan", presetRevision=token)
+        self.assertEqual(restored["presetRevision"], token)
+        self.assertEqual(restored["tick"], 0)
+        self.assertEqual(call("player_status", id=camera)["camera"]["verticalFov"], 58)
+        self.assertEqual(call("ui_status")["buttons"], [])
+        call("player_stop")
         extra = call("scene_create", **project, scene="Other")
         prefab = call("prefab_create", **edit)
         other = call(
@@ -267,6 +292,25 @@ class ControlledPlayer(unittest.TestCase):
         call("player_step", frames=1)
         self.assertEqual(call("ui_status")["buttons"][0]["clicks"], 1)
         call("ui_remove", id="11")
+        label = {
+            "id": "13",
+            "rect": [10, 200, 220, 48],
+            "button": False,
+            "fontSize": 24,
+            "script": "Latn",
+            "language": "fr",
+            "rtl": False,
+            "text": "Entrée",
+        }
+        if FONT:
+            prior = call("player_snapshot")
+            call("ui_label", **label)
+            self.assertNotEqual(
+                call("player_snapshot")["pngBase64"], prior["pngBase64"]
+            )
+            call("ui_remove", id="13")
+        else:
+            call("ui_label", **label, error="unsupported")
         call("material_reset", slot=0)
         body = {
             "id": light,
@@ -293,22 +337,79 @@ class ControlledPlayer(unittest.TestCase):
                 )["hit"]["id"],
                 light,
             )
+        call("physics3d_sphere", **body, radius=0, error="invalid_argument")
+        call("physics3d_sphere", **body, radius=0.5)
+        self.assertEqual(call("physics3d_status", id=light)["shape"], "sphere")
+        self.assertEqual(
+            call("physics3d_overlap_sphere", center=[0.55, 0.45, 0], radius=0.1)["ids"],
+            [],
+        )
+        if caps["raycast3d"]:
+            hit = call(
+                "physics3d_raycast",
+                origin=[0.1, 0, 4],
+                direction=[0, 0, -2],
+                distance=10,
+            )["hit"]
+            self.assertAlmostEqual(hit["distance"], 3.5)
+        call(
+            "physics3d_body",
+            id=camera,
+            motion="static",
+            velocity=[0, 0, 0],
+            gravity=0,
+            trigger=False,
+            halfExtent=[0.5, 0.5, 0.5],
+        )
+        call("physics3d_velocity", id=light, velocity=[0, 0, 600])
+        call("player_step", frames=1)
+        self.assertAlmostEqual(call("player_status", id=light)["position"][2], 4)
+        self.assertEqual(call("physics3d_status", id=light)["velocity"], [0, 0, 0])
+        call("physics3d_remove", id=camera)
         call("physics3d_remove", id=light)
         if caps["animation"]:
             call("animation_skeleton", bones=[light])
+            call(
+                "animation_clip",
+                clip="1",
+                duration=1,
+                loop=True,
+                tracks=[
+                    {"joint": 0, "keys": [[0, 0, 0, 0]], "rotations": [[0, 0, 0, 0, 0]]}
+                ],
+                error="invalid_argument",
+            )
             for clip in ("1", "2"):
                 call(
                     "animation_clip",
                     clip=clip,
                     duration=1,
                     loop=True,
-                    tracks=[{"joint": 0, "keys": [[0, 0, 0, 0], [1, 6, 0, 0]]}],
+                    tracks=[
+                        {
+                            "joint": 0,
+                            "keys": [[0, 0, 0, 0], [1, 6, 0, 0]],
+                            **(
+                                {
+                                    "rotations": [[0, 0, 0, 0, 1], [1, 0, 0, 1, 0]],
+                                    "scales": [[0, 1, 1, 1], [1, 2, 2, 2]],
+                                }
+                                if clip == "1"
+                                else {}
+                            ),
+                        }
+                    ],
                 )
             call("animation_transition", source="1", target="2", after=0.05, blend=0.1)
             call("animation_play", clip="1", blend=0)
             call("player_step", frames=3)
             self.assertEqual(call("animation_status")["clip"], "2")
             call("animation_pause", paused=True)
+            pose = call("player_status", id=light)
+            self.assertAlmostEqual(
+                pose["rotation"][2], math.sin(math.pi * 0.025), places=5
+            )
+            self.assertAlmostEqual(pose["scale"][0], 1.05, places=5)
             self.assertAlmostEqual(
                 call("player_status", id=light)["position"][0], 0.3, places=5
             )

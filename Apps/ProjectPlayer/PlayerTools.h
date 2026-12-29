@@ -151,7 +151,7 @@ class PlayerTools {
   // A media frame must be consumed even when a running player rejects the request.
   static bool Payload(std::istream &in, std::vector<std::byte> &bytes) {
     std::size_t count{};
-    if (!(in >> count) || !count || count > (8u << 20))
+    if (!(in >> count) || !count || count > (16u << 20))
       return false;
     std::string hex(2 * count, '\0');
     if (!std::cin.read(hex.data(), static_cast<std::streamsize>(hex.size())) ||
@@ -186,6 +186,10 @@ public:
     std::string_view code = "invalid_argument";
     if (running)
       code = "invalid_state";
+#if !defined(NEXORA_PLAYER_TEXT)
+    else if (op == "ui_font" || op == "ui_label")
+      code = "unsupported";
+#endif
     else if (op.starts_with("player_scene"))
       ok = Scene(op, in, out, gameplay, session, project);
     else if (op.starts_with("audio_")) {

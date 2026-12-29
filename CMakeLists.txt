@@ -429,10 +429,18 @@ if(BUILD_TESTING)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NEXORA_ENABLE_PROJECT_PLAYER_NATIVE
            AND TARGET NexoraProjectPlayer AND NEXORA_ENABLE_NATIVE_BACKENDS
            AND NEXORA_ENABLE_VULKAN_BACKEND AND NEXORA_PLAYER_XVFB)
+          set(nexora_cli_font "")
+          if(TARGET Nexora::RuntimeText)
+            if(NEXORA_RUNTIME_TEXT_TEST_FONT)
+              set(nexora_cli_font "${NEXORA_RUNTIME_TEXT_TEST_FONT}")
+            elseif(NEXORA_RUNTIME_TEXT_DISCOVERED_TEST_FONT)
+              set(nexora_cli_font "${NEXORA_RUNTIME_TEXT_DISCOVERED_TEST_FONT}")
+            endif()
+          endif()
           add_test(NAME cli.controlled_player
             COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/Tools/CLI/TestControlledPlayer.py"
                     "$<TARGET_FILE:NexoraCommandHost>" "$<TARGET_FILE:NexoraProjectPlayer>"
-                    "${NEXORA_PLAYER_XVFB}")
+                    "${NEXORA_PLAYER_XVFB}" "${nexora_cli_font}")
           set_tests_properties(cli.controlled_player PROPERTIES TIMEOUT 180 LABELS "vulkan;virtual-display")
         endif()
       endif()

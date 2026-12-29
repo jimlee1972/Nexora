@@ -32,16 +32,31 @@ stops the child by closing its input. GPU observations retain up to 600 samples.
 
 [Paused tools](../../Tools/CLI/README.md#paused-player-tools) operate on the same
 owner thread between acquisitions. A single bounded header optionally precedes
-a length-delimited hex media payload of up to 8 MiB decoded. The Player consumes
+a length-delimited hex payload. The launcher limits media to 8 MiB decoded,
+the trusted font to 16 MiB and UTF-8 runs to 4 KiB. The Player consumes
 a complete media frame before rejecting it during continuous playback. Invalid
 framing closes the connection. Project paths and UUID lookup remain in the
-authoring host. Session-owned mixer sources, clip states, box colliders, UI
+authoring host. Session-owned mixer sources, clip states, box and sphere colliders, UI
 widgets and render overrides are transient. With no gameplay module, controlled
-ticks pump 800 audio frames at 48 kHz. Input hits, animation and box sweeps
+ticks pump 800 audio frames at 48 kHz. Input hits, animation and collider sweeps
 precede movement scripts and module callbacks. Avoid competing writers on a
-transform. Missing entities release box bindings and invalidate affected
+transform. Missing entities release body bindings and invalidate affected
 skeletons. The game scene session owns transition publication. Query request
 status after stepping and use fresh instance and entity IDs.
+
+The launcher can explicitly restore a [saved setup](../../Tools/CLI/README.md#saving-a-player-setup)
+against the matching static project build before returning the tick-zero reply.
+The Player receives validated setup commands and never opens preset files.
+Rotation and positive scale channels share the Runtime translation clock and
+transition timing. The kinematic sweep handles axis-aligned boxes and spheres
+in ID order. It has no angular or joint solver.
+
+When RuntimeText is enabled the Player links its shaping adapter and accepts
+a single trusted font at session start. The owner thread builds a text packet
+per Unicode label, with fresh immutable texture IDs. Replacement retires the
+old atlas between acquisitions after the candidate passes validation. Each
+frame copies transformed vertices and scissor rectangles into the combined
+UI packet. The label retains its atlas until removal or shutdown.
 
 Material slots share a session override table. Texture replacement releases
 the old generation between acquisitions. Shadow and HDR draws use offscreen

@@ -230,6 +230,7 @@
         "Foundation",
         "Runtime",
         "Presentation",
+        "RuntimeText",
         "TwoDPlayer"
       ]
     },

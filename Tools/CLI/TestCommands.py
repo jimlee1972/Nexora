@@ -44,6 +44,34 @@ class Commands(unittest.TestCase):
             return None
         return value.get("result", value)
 
+    def test_preset_boundary(self):
+        self.cli("project create Game")
+        self.cli("scene create Game Main")
+        target = self.root / "Game/.nexora/cli-Main.nxpreset"
+        self.assertFalse(self.cli("preset inspect Game Main", writable=False)["exists"])
+        for name, arguments in [
+            ("player_stop", {}),
+            ("player_preset_save", {"presetRevision": "0"}),
+            (
+                "audio_source",
+                {
+                    "source": "1",
+                    "project": "Other",
+                    "asset": "01234567-89ab-cdef-0123-456789abcdef",
+                },
+            ),
+            ("render_light", {"id": "3", "intensity": 1, "unexpected": True}),
+        ]:
+            payload = {
+                "revision": "1",
+                "buildRevision": "2",
+                "steps": [{"name": name, "arguments": arguments}],
+            }
+            target.write_bytes(
+                b"NEXORA_PLAYER_PRESET 1\n" + json.dumps(payload).encode()
+            )
+            self.cli("preset inspect Game Main", writable=False, error="invalid_preset")
+
     def test_prefab_and_reflection(self):
         self.cli("project create Game")
         start = self.cli("scene create Game Main")
@@ -425,6 +453,9 @@ class Commands(unittest.TestCase):
             )
             listing = {tool["name"] for tool in rows[2]["result"]["tools"]}
             self.assertIn("component_inspect", listing)
+            self.assertIn("preset_inspect", listing)
+            self.assertNotIn("player_preset_save", listing)
+            self.assertNotIn("ui_label", listing)
             self.assertNotIn("audio_play", listing)
             for operation in (
                 "game_build",

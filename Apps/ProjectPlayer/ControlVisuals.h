@@ -1,6 +1,9 @@
 #pragma once
 #include "ControlSimulation.h"
 #include <cstring>
+#if defined(NEXORA_PLAYER_TEXT)
+#include "Nexora/RuntimeText/Text.h"
+#endif
 
 namespace nexora::player::control {
 namespace gfx = Nexora::Presentation;
@@ -10,8 +13,47 @@ class Canvas {
     std::string label;
     bool button{};
     Id clicks{};
+#if defined(NEXORA_PLAYER_TEXT)
+    std::unique_ptr<runtime::text::TextPacket> run;
+#endif
   };
   std::map<Id, Widget> widgets_;
+#if defined(NEXORA_PLAYER_TEXT)
+  std::unique_ptr<runtime::text::Font> font_;
+  Id nextAtlas_ = 0x6a00000000000000ULL;
+  bool Label(std::istream &in, std::span<const std::byte> payload, Widget &w) {
+    using namespace runtime::text;
+    RunOptions options;
+    bool rtl{};
+    if (!font_ || payload.empty() || payload.size() > MaximumTextBytes ||
+        !(in >> w.button >> options.pixel_height >> options.script >> options.language >> rtl) ||
+        !End(in))
+      return false;
+    options.direction = rtl ? Direction::RightToLeft : Direction::LeftToRight;
+    options.texture_id = ++nextAtlas_;
+    options.baseline_y = static_cast<float>(options.pixel_height);
+    auto text = std::string_view(reinterpret_cast<const char *>(payload.data()), payload.size());
+    auto result = font_->Build(text, options);
+    if (!result.packet || result.packet->View().vertices.empty())
+      return false;
+    w.run = std::move(result.packet);
+    return true;
+  }
+#endif
+  bool Retire(Id id, [[maybe_unused]] gfx::RenderSurface &surface) {
+    auto it = widgets_.find(id);
+    if (it == widgets_.end())
+      return true;
+#if defined(NEXORA_PLAYER_TEXT)
+    if (auto &run = it->second.run) {
+      auto texture = run->View().textureUploads.front().textureId;
+      if (surface.RetireSpriteTextures({&texture, 1}) != gfx::SurfaceStatus::Ready)
+        return false;
+    }
+#endif
+    widgets_.erase(it);
+    return true;
+  }
   std::array<float, 2> size_{960, 640};
   bool visible_ = true;
   double x_{}, y_{};
@@ -26,7 +68,16 @@ class Canvas {
   static_assert(std::size(glyphs) == alphabet.size());
 
 public:
-  bool Command(const std::string &op, std::istream &in, std::ostream &out) {
+  bool Command(const std::string &op, std::istream &in, std::ostream &out,
+               gfx::RenderSurface &surface, [[maybe_unused]] std::span<const std::byte> bytes) {
+#if defined(NEXORA_PLAYER_TEXT)
+    if (op == "ui_font") {
+      if (font_ || !End(in))
+        return false;
+      font_ = runtime::text::Font::Create(bytes);
+      return bool(font_);
+    }
+#endif
     if (op == "ui_canvas") {
       std::array<float, 2> size;
       bool visible{};
@@ -51,14 +102,31 @@ public:
     if (!(in >> id) || !id)
       return false;
     if (op == "ui_remove")
-      return End(in) && widgets_.erase(id);
+      return End(in) && widgets_.contains(id) && Retire(id, surface);
     Widget w;
-    if ((op != "ui_button" && op != "ui_text") || !Read(in, w.rect) || !(in >> w.label) ||
-        !End(in) || w.label.size() > 48 ||
-        w.label.find_first_not_of(alphabet) != std::string::npos || w.rect[2] <= 0 ||
-        w.rect[3] <= 0 || (!widgets_.contains(id) && widgets_.size() >= 32))
+    if (!Read(in, w.rect) || w.rect[2] <= 0 || w.rect[3] <= 0 ||
+        (!widgets_.contains(id) && widgets_.size() >= 32))
       return false;
-    w.button = op == "ui_button";
+#if defined(NEXORA_PLAYER_TEXT)
+    if (op == "ui_label") {
+      if (!Label(in, bytes, w))
+        return false;
+      auto atlasBytes = w.run->AtlasPixels().size();
+      for (const auto &[other, widget] : widgets_)
+        if (other != id && widget.run)
+          atlasBytes += widget.run->AtlasPixels().size();
+      if (atlasBytes > (16u << 20))
+        return false;
+    } else
+#endif
+    {
+      if ((op != "ui_button" && op != "ui_text") || !(in >> w.label) || !End(in) ||
+          w.label.size() > 48 || w.label.find_first_not_of(alphabet) != std::string::npos)
+        return false;
+      w.button = op == "ui_button";
+    }
+    if (!Retire(id, surface))
+      return false;
     widgets_[id] = std::move(w);
     return true;
   }
@@ -94,7 +162,20 @@ public:
         return gfx::SurfaceStatus::InvalidDescriptor;
       std::memcpy(indices.data(), base.indices.data(), base.indices.size());
     }
-    const auto first = static_cast<unsigned>(indices.size());
+    auto first = static_cast<unsigned>(indices.size());
+    constexpr Id whiteId = 0x7ffffffffffffffeULL;
+    std::uint32_t white = UINT32_MAX;
+    bool whiteUsed = false;
+    auto flush = [&] {
+      if (first == indices.size())
+        return;
+      if (!whiteUsed)
+        uploads.push_back({whiteId, 1, 1, 4, std::as_bytes(std::span{&white, 1}), true, true});
+      whiteUsed = true;
+      commands.push_back({0, 0, frame.width, frame.height, whiteId,
+                          static_cast<unsigned>(indices.size()) - first, first});
+      first = static_cast<unsigned>(indices.size());
+    };
     auto quad = [&](float x, float y, float w, float h, std::uint32_t color) {
       auto start = static_cast<unsigned>(vertices.size());
       auto corner = [&](float u, float v) {
@@ -112,6 +193,40 @@ public:
       auto [x, y, width, height] = w.rect;
       if (w.button)
         quad(x, y, width, height, 0xff844327);
+#if defined(NEXORA_PLAYER_TEXT)
+      if (w.run) {
+        const float sx = frame.width / size_[0], sy = frame.height / size_[1];
+        auto bound = [](float v, unsigned extent) {
+          return static_cast<unsigned>(std::clamp(v, 0.F, static_cast<float>(extent)));
+        };
+        auto left = bound(x * sx, frame.width), top = bound(y * sy, frame.height);
+        auto right = bound((x + width) * sx, frame.width),
+             bottom = bound((y + height) * sy, frame.height);
+        if (left >= right || top >= bottom)
+          continue;
+        flush();
+        auto run = w.run->View();
+        auto start = static_cast<std::int32_t>(vertices.size());
+        for (auto vertex : run.vertices) {
+          vertex.position[0] = (x + vertex.position[0]) * sx;
+          vertex.position[1] = (y + vertex.position[1]) * sy;
+          vertices.push_back(vertex);
+        }
+        indices.resize(first + run.indices.size() / 4);
+        std::memcpy(indices.data() + first, run.indices.data(), run.indices.size());
+        auto cmd = run.commands.front();
+        cmd.indexOffset = first;
+        cmd.vertexOffset = start;
+        cmd.clipX = static_cast<int>(left);
+        cmd.clipY = static_cast<int>(top);
+        cmd.clipWidth = right - left;
+        cmd.clipHeight = bottom - top;
+        commands.push_back(cmd);
+        uploads.push_back(run.textureUploads.front());
+        first = static_cast<unsigned>(indices.size());
+        continue;
+      }
+#endif
       auto cell = std::min(width / static_cast<float>(4 * w.label.size() + 1), height / 7.F);
       x += cell;
       y += (height - 5 * cell) / 2;
@@ -123,13 +238,9 @@ public:
         x += 4 * cell;
       }
     }
-    if (indices.size() == first)
-      return first ? surface.RenderUi(base) : gfx::SurfaceStatus::Ready;
-    constexpr Id whiteId = 0x7ffffffffffffffeULL;
-    std::uint32_t white = UINT32_MAX;
-    uploads.push_back({whiteId, 1, 1, 4, std::as_bytes(std::span{&white, 1}), true, true});
-    commands.push_back({0, 0, frame.width, frame.height, whiteId,
-                        static_cast<unsigned>(indices.size()) - first, first});
+    flush();
+    if (indices.empty())
+      return gfx::SurfaceStatus::Ready;
     return surface.RenderUi({vertices, std::as_bytes(std::span(indices)), commands, uploads, true});
   }
 };
@@ -167,7 +278,7 @@ public:
   bool Command(const std::string &op, std::istream &in, std::ostream &out, game::GameWorld &world,
                gfx::RenderSurface &surface, std::vector<std::byte> bytes) {
     if (op.starts_with("ui_"))
-      return canvas.Command(op, in, out);
+      return canvas.Command(op, in, out, surface, bytes);
     if (op == "render_shadow") {
       gfx::SceneDirectionalShadow shadow;
       bool enabled{};

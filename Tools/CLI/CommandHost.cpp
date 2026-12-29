@@ -1181,7 +1181,7 @@ std::string GameBuild(ProjectWorkspace &workspace, Content &content, bool write)
 }
 std::string Build(const fs::path &root, const std::string &scene, const std::string &before,
                   runtime::AssetUuid project, const SceneDocument &doc, Content &content,
-                  bool inspect, bool write) {
+                  bool inspect, bool write, std::string_view requiredBuild = {}) {
   const auto revision = Revision(before);
   const auto owner = std::stoull(Revision(project.ToString() + "/" + scene));
   auto fingerprint = revision;
@@ -1208,7 +1208,9 @@ std::string Build(const fs::path &root, const std::string &scene, const std::str
   input.scene_asset = {owner, std::stoull(buildRevision)};
   const auto report = result + R"(,"buildRevision":)" + Json(buildRevision);
   if (inspect) {
-    Check(saved == input.scene_asset.low, "conflict", "Rebuild the changed scene or assets");
+    Check(saved == input.scene_asset.low &&
+              (requiredBuild.empty() || requiredBuild == buildRevision),
+          "conflict", "Rebuild the changed scene or assets");
     return report + "}";
   }
   auto bytes = CookStaticProject(input, &error);
@@ -1389,6 +1391,49 @@ std::string Execute() {
     before = Read(source);
     state.Open(relative);
     Check(Read(source) == before, "conflict", "Scene changed during open");
+  }
+  if (op == "preset_inspect" || op == "player_preset_save") {
+    constexpr std::string_view magic = "NEXORA_PLAYER_PRESET 1\n";
+    const auto preset = path / ".nexora" / ("cli-" + scene + ".nxpreset");
+    const bool exists = Plain(preset);
+    std::string data;
+    if (exists) {
+      data = Read(preset, (256u << 10) + 128);
+      Check(data.starts_with(magic), "conflict", "Preset destination is occupied");
+    }
+    auto token = exists ? Revision(data) : "0";
+    auto result = R"({"revision":)" + Json(Revision(before));
+    if (op == "preset_inspect") {
+      Check(mode == "read");
+      result += R"(,"presetRevision":)" + Json(token);
+      if (!exists)
+        return result + R"(,"exists":false})";
+      return result + R"(,"exists":true,"payload":)" +
+             Json(std::string_view(data).substr(magic.size())) + "}";
+    }
+    Check(mode != "read");
+#if NEXORA_ASSET_PIPELINE_ENABLED
+    auto revision = Field(), build = Field(), expected = Field();
+    Check(!build.empty() && revision == Revision(before) && token == expected, "conflict",
+          "Scene or preset changed");
+    Build(path, scene, before, {workspace.Project().id.high, workspace.Project().id.low}, state.doc,
+          content, true, false, build);
+    auto count = Number<unsigned>();
+    Check(count && count <= 64);
+    std::string candidate(magic);
+    for (unsigned i = 0; i < count; ++i)
+      candidate += Field();
+    Check(candidate.size() > magic.size() && candidate.size() <= magic.size() + (256u << 10));
+    if (write) {
+      Check(Read(source) == before &&
+                (exists ? Read(preset, (256u << 10) + 128) == data : !Plain(preset)),
+            "conflict", "Scene or preset changed before save");
+      Publish(preset, candidate);
+    }
+    return result + R"(,"presetRevision":)" + Json(Revision(candidate)) + "}";
+#else
+    throw Failure{"unsupported", "Build with Asset Pipeline enabled"};
+#endif
   }
   if (op == "project_build" || op == "project_output") {
     Check((op == "project_output") == (mode == "read"));

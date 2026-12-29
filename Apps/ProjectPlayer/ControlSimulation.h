@@ -4,9 +4,10 @@
 #include "Nexora/Runtime/Presentation.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
-#include <set>
 #include <sstream>
+#include <type_traits>
 
 namespace nexora::player::control {
 using Id = runtime::Id;
@@ -21,12 +22,61 @@ inline bool Bounded(double v, double maximum) { return std::isfinite(v) && v >= 
 
 class Simulation {
   using Point = std::array<double, 3>;
-  struct Box {
+  struct Body {
+    double radius{};
     Point extent{}, velocity{};
     double gravity{};
     bool dynamic{}, trigger{};
   };
-  std::map<Id, Box> boxes_;
+  std::map<Id, Body> bodies_;
+  // A box contributes flat half extents, a sphere contributes rounding. Each
+  // pair reduces to a point against a box expanded by their combined radii.
+  static double Separation(const Body &a, const Body &b, const Point &p, const Point &q,
+                           unsigned axis) {
+    return std::abs(p[axis] - q[axis]) - a.extent[axis] - b.extent[axis];
+  }
+  static bool Overlaps(const Body &a, const Body &b, const Point &p, const Point &q) {
+    double squared = 0;
+    for (unsigned i = 0; i < 3; ++i) {
+      double d = std::max(0., Separation(a, b, p, q, i));
+      squared += d * d;
+    }
+    auto radius = a.radius + b.radius;
+    return squared <= radius * radius;
+  }
+  static std::optional<double> Gap(const Body &a, const Body &b, const Point &p, const Point &q,
+                                   unsigned axis) {
+    auto radius = a.radius + b.radius;
+    auto remaining = radius * radius;
+    for (unsigned k = 0; k < 3; ++k)
+      if (k != axis) {
+        double d = Separation(a, b, p, q, k);
+        if (!radius && d >= 0)
+          return {};
+        if (d > 0)
+          remaining -= d * d;
+      }
+    if (radius && remaining <= 0)
+      return {};
+    return Separation(a, b, p, q, axis) - std::sqrt(remaining);
+  }
+  static bool Radius(std::istream &in, Body &b) {
+    return (in >> b.radius) && Bounded(b.radius, 1e6) && b.radius >= 1e-6;
+  }
+  static void Separate(const Body &a, const Body &b, Point &p, const Point &q) {
+    double depth = std::numeric_limits<double>::infinity();
+    unsigned axis = 0;
+    for (unsigned i = 0; i < 3; ++i) {
+      auto gap = Gap(a, b, p, q, i);
+      if (!gap || *gap >= 0)
+        return;
+      if (-*gap < depth) {
+        depth = -*gap;
+        axis = i;
+      }
+    }
+    p[axis] += std::copysign(depth, p[axis] - q[axis]);
+  }
   std::vector<Id> bones_;
   static Point Center(const runtime::World &world, Id id) {
     auto &t = world.FindEntity(id)->transform;
@@ -42,7 +92,118 @@ class Simulation {
     float after{}, blend{};
   };
   std::map<Id, Edge> edges_;
-  std::set<Id> clips_;
+  // Runtime AnimationGraph owns translation and playback. Sample the optional
+  // channels on the same two clocks, using the skeleton bind pose for missing keys.
+  using Rotation = std::array<double, 4>;
+  template <class T> struct Key {
+    float time;
+    T value;
+  };
+  struct Track {
+    std::vector<Key<Rotation>> rotations;
+    std::vector<Key<Point>> scales;
+  };
+  struct Channels {
+    float duration{};
+    bool loop{};
+    std::vector<Track> tracks;
+  };
+  std::map<Id, Channels> clips_;
+  std::vector<runtime::Transform> bind_;
+  std::array<bool, 32> drivesRotation_{}, drivesScale_{};
+  Id previous_{};
+  float previousTime_{}, blend_{};
+  static double Dot(const Rotation &a, const Rotation &b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  }
+  static bool Normalize(Rotation &rotation) {
+    auto length = std::sqrt(Dot(rotation, rotation));
+    if (length < 1e-9)
+      return false;
+    for (auto &v : rotation)
+      v /= length;
+    return true;
+  }
+  static Rotation Interpolate(const Rotation &a, Rotation b, double t) {
+    auto cosine = Dot(a, b);
+    if (cosine < 0) {
+      for (auto &v : b)
+        v = -v;
+      cosine = -cosine;
+    }
+    double start = 1 - t, end = t;
+    if (cosine < 0.9995) {
+      auto angle = std::acos(cosine);
+      start = std::sin(start * angle) / std::sin(angle);
+      end = std::sin(end * angle) / std::sin(angle);
+    }
+    for (unsigned i = 0; i < 4; ++i)
+      b[i] = a[i] * start + b[i] * end;
+    Normalize(b);
+    return b;
+  }
+  static Point Interpolate(const Point &a, Point b, double t) {
+    for (unsigned i = 0; i < 3; ++i)
+      b[i] = std::lerp(a[i], b[i], t);
+    return b;
+  }
+  template <class T> static bool Keys(std::istream &in, std::vector<Key<T>> &keys, float duration) {
+    unsigned count{};
+    if (!(in >> count) || count > 32)
+      return false;
+    for (unsigned i = 0; i < count; ++i) {
+      Key<T> key{};
+      if (!(in >> key.time) || !Bounded(key.time, duration) ||
+          (i && key.time <= keys.back().time) || !Read(in, key.value))
+        return false;
+      if constexpr (std::is_same_v<T, Rotation>) {
+        if (!Normalize(key.value))
+          return false;
+      } else if (!Extent(key.value))
+        return false;
+      keys.push_back(key);
+    }
+    return true;
+  }
+  template <class T> static T Sample(const std::vector<Key<T>> &keys, float time, T fallback) {
+    if (keys.empty())
+      return fallback;
+    auto next = std::ranges::upper_bound(keys, time, {}, &Key<T>::time);
+    if (next == keys.begin())
+      return next->value;
+    auto &left = *(next - 1);
+    if (next == keys.end())
+      return left.value;
+    return Interpolate(left.value, next->value, (time - left.time) / (next->time - left.time));
+  }
+  runtime::Transform SamplePose(Id clip, float clock, std::size_t joint) const {
+    const auto &channels = clips_.at(clip);
+    auto time =
+        channels.loop ? std::fmod(clock, channels.duration) : std::min(clock, channels.duration);
+    auto &track = channels.tracks[joint];
+    auto pose = bind_[joint];
+    auto q = Sample(track.rotations, time, Rotation{pose.qx, pose.qy, pose.qz, pose.qw});
+    auto s = Sample(track.scales, time, Point{pose.sx, pose.sy, pose.sz});
+    pose.qx = q[0];
+    pose.qy = q[1];
+    pose.qz = q[2];
+    pose.qw = q[3];
+    pose.sx = s[0];
+    pose.sy = s[1];
+    pose.sz = s[2];
+    return pose;
+  }
+  bool Play(Id id, float blend) {
+    auto from = graph_.ActiveClip();
+    if (!graph_.Play(id, blend))
+      return false;
+    previous_ = blend > 0 ? from : 0;
+    previousTime_ = elapsed_;
+    blend_ = blend;
+    elapsed_ = 0;
+    return true;
+  }
+
   float elapsed_{};
   bool paused_{};
   bool Animation(const std::string &op, std::istream &in, std::ostream &out,
@@ -61,7 +222,7 @@ class Simulation {
       std::vector<Id> bones;
       for (unsigned i = 0; i < count; ++i) {
         Id id{};
-        if (!(in >> id) || boxes_.contains(id) || std::ranges::find(bones, id) != bones.end())
+        if (!(in >> id) || bodies_.contains(id) || std::ranges::find(bones, id) != bones.end())
           return false;
         auto entity = world.FindEntity(id);
         if (!entity)
@@ -78,6 +239,12 @@ class Simulation {
           !graph_.SetSkeleton(std::move(skeleton)))
         return false;
       bones_ = std::move(bones);
+      bind_.clear();
+      drivesRotation_.fill(false);
+      drivesScale_.fill(false);
+      for (auto id : bones_)
+        bind_.push_back(world.FindEntity(id)->transform);
+      previous_ = 0;
       clips_.clear();
       edges_.clear();
       elapsed_ = 0;
@@ -90,6 +257,8 @@ class Simulation {
       if (!(in >> clip.id >> clip.duration >> clip.looping >> n) || !n || n != bones_.size() ||
           clips_.size() >= 64 || !Bounded(clip.duration, 3600) || clip.duration < 0.001F)
         return false;
+      Channels channels{clip.duration, clip.looping, {}};
+      channels.tracks.resize(n);
       for (unsigned i = 0; i < n; ++i) {
         AnimationTrack track;
         unsigned keys{};
@@ -101,12 +270,24 @@ class Simulation {
             return false;
           track.translations.push_back({key[0], {key[1], key[2], key[3]}});
         }
+        if (track.joint >= n)
+          return false;
+        auto &extra = channels.tracks[track.joint];
+        if (!Keys(in, extra.rotations, clip.duration) || !Keys(in, extra.scales, clip.duration))
+          return false;
+        auto &bind = bind_[track.joint];
+        if (!extra.scales.empty() && !Extent({bind.sx, bind.sy, bind.sz}))
+          return false;
         clip.tracks.push_back(std::move(track));
       }
       auto id = clip.id;
       if (!End(in) || !graph_.AddClip(std::move(clip)))
         return false;
-      clips_.insert(id);
+      for (std::size_t i = 0; i < channels.tracks.size(); ++i) {
+        drivesRotation_[i] |= !channels.tracks[i].rotations.empty();
+        drivesScale_[i] |= !channels.tracks[i].scales.empty();
+      }
+      clips_.emplace(id, std::move(channels));
       return true;
     }
     if (op == "animation_pause") {
@@ -129,16 +310,15 @@ class Simulation {
     }
     float blend{};
     if (op != "animation_play" || !(in >> blend) || !End(in) || !Bounded(blend, 60) ||
-        !graph_.Play(id, blend))
+        !Play(id, blend))
       return false;
-    elapsed_ = 0;
     paused_ = false;
     return true;
   }
 #endif
 public:
   void Reconcile(const runtime::World &world) {
-    std::erase_if(boxes_, [&](auto &pair) {
+    std::erase_if(bodies_, [&](auto &pair) {
       auto e = world.FindEntity(pair.first);
       return !e || e->parent;
     });
@@ -162,36 +342,60 @@ public:
 #endif
     if (op == "physics3d_remove") {
       Id id{};
-      return (in >> id) && End(in) && boxes_.erase(id);
+      return (in >> id) && End(in) && bodies_.erase(id);
     }
-    if (op == "physics3d_body") {
+    if (op == "physics3d_velocity" || op == "physics3d_status") {
+      Id id{};
+      if (!(in >> id) || !bodies_.contains(id))
+        return false;
+      auto &b = bodies_.at(id);
+      if (op == "physics3d_velocity") {
+        Point velocity;
+        if (!b.dynamic || !Read(in, velocity) || !End(in))
+          return false;
+        b.velocity = velocity;
+      } else if (!End(in))
+        return false;
+      out << R"(,"shape":")" << (b.radius ? "sphere" : "box") << R"(","velocity":[)"
+          << b.velocity[0] << ',' << b.velocity[1] << ',' << b.velocity[2] << R"(],"dynamic":)"
+          << (b.dynamic ? "true" : "false") << R"(,"trigger":)" << (b.trigger ? "true" : "false");
+      return true;
+    }
+    if (op == "physics3d_body" || op == "physics3d_sphere") {
       Id id{};
       std::string mode;
-      Box box;
-      if (!(in >> id >> mode) || !Read(in, box.extent) || !Extent(box.extent) ||
+      Body box;
+      if (!(in >> id >> mode) ||
+          (op == "physics3d_sphere" ? !Radius(in, box)
+                                    : (!Read(in, box.extent) || !Extent(box.extent))) ||
           !Read(in, box.velocity) || !(in >> box.gravity >> box.trigger) || !End(in) ||
           !Bounded(std::abs(box.gravity), 1e6))
         return false;
       auto entity = world.FindEntity(id);
       if (!entity || entity->parent || std::ranges::find(bones_, id) != bones_.end() ||
-          (!boxes_.contains(id) && boxes_.size() >= 128) || (mode != "dynamic" && mode != "static"))
+          (!bodies_.contains(id) && bodies_.size() >= 128) ||
+          (mode != "dynamic" && mode != "static"))
         return false;
       box.dynamic = mode == "dynamic";
-      boxes_[id] = box;
+      if (!box.dynamic)
+        box.velocity = {};
+      bodies_[id] = box;
       return true;
     }
-    Point origin{}, v{};
-    if (!Read(in, origin) || !Read(in, v))
+    Point origin{};
+    if (!Read(in, origin))
       return false;
-    if (op == "physics3d_overlap" && Extent(v) && End(in)) {
+    if (op == "physics3d_overlap" || op == "physics3d_overlap_sphere") {
+      Body volume;
+      if (op == "physics3d_overlap_sphere" ? !Radius(in, volume)
+                                           : (!Read(in, volume.extent) || !Extent(volume.extent)))
+        return false;
+      if (!End(in))
+        return false;
       out << R"(,"ids":[)";
       bool comma = false;
-      for (const auto &[id, box] : boxes_) {
-        auto p = Center(world, id);
-        bool hit = true;
-        for (unsigned a = 0; a < 3; ++a)
-          hit &= std::abs(p[a] - origin[a]) <= v[a] + box.extent[a];
-        if (hit) {
+      for (const auto &[id, body] : bodies_) {
+        if (Overlaps(body, volume, Center(world, id), origin)) {
           out << (comma ? ",\"" : "\"") << id << '"';
           comma = true;
         }
@@ -201,11 +405,14 @@ public:
     }
 #if NEXORA_GAMEPLAY_SIMULATION_ENABLED
     double distance{};
-    if (op == "physics3d_raycast" && (in >> distance) && End(in) && Bounded(distance, 1e6) &&
-        distance > 0 && v != Point{}) {
+    Point v{};
+    if (op == "physics3d_raycast" && Read(in, v) && (in >> distance) && End(in) &&
+        Bounded(distance, 1e6) && distance > 0 && v != Point{}) {
       runtime::PhysicsWorld query;
-      for (const auto &[id, b] : boxes_) {
+      for (const auto &[id, b] : bodies_) {
         auto p = Center(world, id);
+        if (b.radius)
+          continue;
         auto h = b.extent;
         if (!query.AddBody({id,
                             {p[0] - h[0], p[1] - h[1], p[2] - h[2]},
@@ -216,6 +423,35 @@ public:
           return false;
       }
       auto hit = query.Raycast({{origin[0], origin[1], origin[2]}, {v[0], v[1], v[2]}, distance});
+      auto length = std::hypot(v[0], v[1], v[2]);
+      if (!std::isfinite(length) || length < 1e-12)
+        return false;
+      for (auto &component : v)
+        component /= length;
+      for (auto &[id, b] : bodies_) {
+        if (!b.radius || b.trigger)
+          continue;
+        auto center = Center(world, id);
+        double projection = 0, offset = -b.radius * b.radius;
+        for (unsigned i = 0; i < 3; ++i) {
+          double d = origin[i] - center[i];
+          projection += d * v[i];
+          offset += d * d;
+        }
+        double discriminant = projection * projection - offset;
+        if (discriminant < 0)
+          continue;
+        double t = offset <= 0 ? 0 : -projection - std::sqrt(discriminant);
+        if (t < 0 || t > distance || (hit && hit->distance <= t))
+          continue;
+        runtime::SimulationVector point{origin[0] + t * v[0], origin[1] + t * v[1],
+                                        origin[2] + t * v[2]};
+        runtime::SimulationVector normal{};
+        if (offset > 0)
+          normal = {(point.x - center[0]) / b.radius, (point.y - center[1]) / b.radius,
+                    (point.z - center[2]) / b.radius};
+        hit = runtime::PhysicsHit{id, t, point, normal};
+      }
       out << R"(,"hit":)";
       if (hit)
         out << R"({"id":")" << hit->body << R"(","distance":)" << hit->distance << R"(,"point":[)"
@@ -229,34 +465,33 @@ public:
     return false;
   }
   bool Step(runtime::World &world) {
-    if (boxes_.empty() && bones_.empty())
+    if (bodies_.empty() && bones_.empty())
       return true;
     Reconcile(world);
     runtime::WorldCommandBuffer writes;
     // Sweep one axis at a time against the latest positions in stable entity order.
     std::map<Id, Point> centers;
-    for (auto &[id, box] : boxes_)
+    for (auto &[id, box] : bodies_)
       centers[id] = Center(world, id);
-    for (auto &[id, b] : boxes_) {
+    for (auto &[id, b] : bodies_) {
       if (!b.dynamic)
         continue;
       auto &p = centers.at(id);
+      if (!b.trigger)
+        for (auto &[other, c] : bodies_)
+          if (id != other && !c.trigger)
+            Separate(b, c, p, centers.at(other));
       b.velocity[1] += b.gravity / 60.;
       for (unsigned a = 0; a < 3; ++a) {
         auto delta = b.velocity[a] / 60.;
         if (!b.trigger)
-          for (auto &[other, c] : boxes_) {
+          for (auto &[other, c] : bodies_) {
             if (id == other || c.trigger)
               continue;
             auto &q = centers.at(other);
-            auto intersects = [&](unsigned k) {
-              return std::abs(p[k] - q[k]) < b.extent[k] + c.extent[k];
-            };
-            if (!intersects((a + 1) % 3) || !intersects((a + 2) % 3))
-              continue;
-            double gap = std::abs(q[a] - p[a]) - b.extent[a] - c.extent[a];
-            if (gap >= -1e-9 && std::abs(delta) >= gap && (q[a] - p[a]) * delta > 0) {
-              delta = std::copysign(std::max(0., gap), delta);
+            auto gap = Gap(b, c, p, q, a);
+            if (gap && *gap >= -1e-9 && std::abs(delta) >= *gap && (q[a] - p[a]) * delta > 0) {
+              delta = std::copysign(std::max(0., *gap), delta);
               b.velocity[a] = 0;
             }
           }
@@ -269,20 +504,50 @@ public:
     if (!paused_ && graph_.ActiveClip()) {
       constexpr float dt = 1.F / 60;
       elapsed_ += dt;
+      if (previous_) {
+        previousTime_ += dt;
+        if (elapsed_ >= blend_)
+          previous_ = 0;
+      }
       auto pose = graph_.Update(dt);
       if (pose.translations.size() != bones_.size())
         return false;
       for (std::size_t i = 0; i < bones_.size(); ++i) {
         auto id = bones_[i];
         auto p = pose.translations[i];
-        writes.SetTransform(id,
-                            runtime::WithPosition(world.FindEntity(id)->transform, p.x, p.y, p.z));
+        auto t = SamplePose(graph_.ActiveClip(), elapsed_, i);
+        if (previous_) {
+          auto a = SamplePose(previous_, previousTime_, i);
+          double alpha = elapsed_ / blend_;
+          auto q = Interpolate(Rotation{a.qx, a.qy, a.qz, a.qw}, Rotation{t.qx, t.qy, t.qz, t.qw},
+                               alpha);
+          t.qx = q[0];
+          t.qy = q[1];
+          t.qz = q[2];
+          t.qw = q[3];
+          t.sx = std::lerp(a.sx, t.sx, alpha);
+          t.sy = std::lerp(a.sy, t.sy, alpha);
+          t.sz = std::lerp(a.sz, t.sz, alpha);
+        }
+        // Translation-only clips retain control of position alone.
+        const auto &live = world.FindEntity(id)->transform;
+        if (!drivesRotation_[i]) {
+          t.qx = live.qx;
+          t.qy = live.qy;
+          t.qz = live.qz;
+          t.qw = live.qw;
+        }
+        if (!drivesScale_[i]) {
+          t.sx = live.sx;
+          t.sy = live.sy;
+          t.sz = live.sz;
+        }
+        writes.SetTransform(id, runtime::WithPosition(t, p.x, p.y, p.z));
       }
       if (auto edge = edges_.find(graph_.ActiveClip());
           edge != edges_.end() && elapsed_ + 1e-6F >= edge->second.after) {
-        if (!graph_.Play(edge->second.to, edge->second.blend))
+        if (!Play(edge->second.to, edge->second.blend))
           return false;
-        elapsed_ = 0;
       }
     }
 #endif

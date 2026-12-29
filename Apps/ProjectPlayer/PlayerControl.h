@@ -84,6 +84,8 @@ class PlayerControl {
                     << e->camera_data.far_plane << '}';
         if (e->light)
           std::cout << R"(,"intensity":)" << e->light_data.intensity;
+        std::cout << R"(,"rotation":[)" << t.qx << ',' << t.qy << ',' << t.qz << ',' << t.qw
+                  << R"(],"scale":[)" << t.sx << ',' << t.sy << ',' << t.sz << ']';
         std::cout << R"(,"position":[)" << t.x << ',' << t.y << ',' << t.z << ']';
       } else
         std::cout << R"(,"position":null)";

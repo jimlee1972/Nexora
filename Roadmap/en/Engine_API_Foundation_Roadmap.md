@@ -26,10 +26,13 @@ and bounded process, game log and crash queries.
 The [P1 tools](../../Tools/CLI/README.md#scene-and-asset-authoring) add multi-scene
 cooking and transitions, prefab capture and instantiation, reflected property
 edits and UUID-preserving OBJ, TGA and WAVE reimport. Paused Player sessions
-support swept 3D boxes and queries, skeletal translation clips with timed state
-transitions, canvas buttons and text, mixer voices and buses, PBR parameters
+support swept 3D boxes and spheres, velocity control and volume queries,
+skeletal translation, rotation and scale with timed crossfades, canvas buttons
+and optional RuntimeText Unicode labels, mixer voices and buses, PBR parameters
 and texture binding, camera and light controls, shadows and HDR post-processing.
-Live changes last for the session. The graphical Editor is outside this scope.
+[Player presets](../../Tools/CLI/README.md#saving-a-player-setup) explicitly
+save and replay bounded setup calls for matching single-scene project builds.
+Simulation progress is transient. The graphical Editor is outside this scope.
 Writes require explicit host opt-in. Static checks only. Native integration and MCP
 client acceptance remain pending and separate from API-M1 through API-M6.
 

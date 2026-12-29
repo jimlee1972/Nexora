@@ -20,9 +20,11 @@ D3D12、Vulkan 與 Metal 的原生呈現畫面，並查詢 GPU 計時、預算�
 [常駐 Player 工作流程](../../Tools/CLI/README.md#build-and-control-a-player) 加入靜態場景封裝、暫停與連續執行、
 移動腳本編輯與熱重載、明確授權的 V3 模組狀態遷移、鍵盤／滑鼠／手把輸入，以及行程、遊戲日誌與崩潰資訊查詢。
 [P1 工具](../../Tools/CLI/README.md#scene-and-asset-authoring) 加入多場景封裝與切換、Prefab 擷取與實例化、
-反射屬性編輯，以及保留 UUID 的 OBJ、TGA、WAVE 重新匯入。暫停的 Player 可操作 3D 方盒掃掠碰撞與查詢、
-骨架位移片段與定時狀態轉換、畫布按鈕與文字、音源與混音匯流排、PBR 參數與貼圖綁定、
-相機與燈光、陰影及 HDR 後製。即時變更僅保留於工作階段，這次不包含圖形 Editor。
+反射屬性編輯，以及保留 UUID 的 OBJ、TGA、WAVE 重新匯入。暫停的 Player 可操作 3D 方盒與球體掃掠碰撞、速度控制及範圍查詢、
+骨架位移、旋轉與縮放及定時交叉混合、畫布按鈕與選配的 RuntimeText Unicode 標籤、
+音源與混音匯流排、PBR 參數與貼圖綁定、
+相機與燈光、陰影及 HDR 後製。[Player 預設集](../../Tools/CLI/README.md#saving-a-player-setup)
+可明確儲存設定指令，在版本相符的單場景專案建置中重播。模擬進度僅保留於工作階段，這次不包含圖形 Editor。
 寫入須由主機明確啟用。目前僅做靜態檢查，原生整合與 MCP 用戶端驗收仍待執行，與 API-M1 至 API-M6 分開追蹤。
 
 ## 1. 目的與缺口

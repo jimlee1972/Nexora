@@ -243,20 +243,30 @@ an ID to inspect its parent, position, renderer, camera and light. Use
 {"name":"player_snapshot"}
 ```
 
-- **Physics** supports 128 root-entity boxes with world-space half extents.
-  Static boxes block motion. Dynamic boxes integrate signed Y gravity and
-  velocity at 60 Hz and stop on blocked axes in entity ID order. Triggers
-  participate in overlap queries only. Initial penetration resolution,
-  angular dynamics and joints are outside this solver. Raycasts use the
-  Runtime query service when `player_scenes.raycast3d` is true.
+- **Physics** supports 128 root-entity colliders. Use `physics3d_body` for an
+  axis-aligned box or `physics3d_sphere` for a sphere. Dimensions use world
+  units. Dynamic bodies integrate signed Y gravity and velocity at 60 Hz.
+  They first separate from intersecting solids, then sweep each axis in stable
+  entity order. A blocked velocity component becomes zero. This solver has no
+  angular dynamics, impulse transfer or joints. `physics3d_velocity` sets
+  dynamic velocity and `physics3d_status` reads shape, velocity and flags.
+  Both volume queries include triggers. Raycasts compare the nearest solid
+  box and sphere when `player_scenes.raycast3d` is true.
 - **Animation** uses the Runtime Skeleton and AnimationGraph when
   `player_scenes.animation` is true. Bind up to 32 entity IDs in parent-first
-  order with `animation_skeleton`. This resets the graph. A clip defines one
-  state, with one absolute local translation track per bone and 1–32 strictly
-  increasing [seconds,x,y,z] keys per track. Use zero-based joint indices.
-  Play directly or set one timed transition per source clip with optional
-  crossfade. The graph holds up to 64 clips. Bones and boxes are exclusive.
-  This controls entity hierarchies without vertex skinning.
+  order with `animation_skeleton`. This resets the graph and captures local
+  bind poses. Each clip has one track per bone. Use zero-based joint indices.
+  Supply 1–32 local translation `keys` per track as [seconds,x,y,z]. Optional
+  `rotations` take [seconds,x,y,z,w] normalized as quaternions, and `scales`
+  take [seconds,x,y,z] with positive components and a positive bind scale.
+  Each channel's times must strictly increase within the clip duration.
+  Translation and scale interpolate linearly. Rotation takes the shortest
+  spherical arc. Crossfades use both clip clocks. Animated channels missing
+  in a clip fall back to the bind pose. Unanimated channels keep live values.
+  `player_status` reports position, rotation and scale. Play directly or set
+  one timed transition per source clip. The graph holds up to 64 clips.
+  Controlled physics and bone bindings are exclusive. The animation target
+  is the entity hierarchy. Vertex skinning is outside the tool.
 - **Materials and rendering** use the current StaticView slot numbers. Slot 0
   is the neutral material. Overrides follow the slot across scene changes until
   reset. Bind up to eight imported TGA base-color textures with `material_texture`
@@ -265,10 +275,19 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   directional light intensity or a 1024 shadow map with an explicit column-major
   light view-projection matrix. HDR enables exposure, bloom, contrast and saturation.
 - **UI** supports 32 text/button rectangles per canvas. The virtual canvas
-  scales to the framebuffer. Labels use up to 48 uppercase letters, digits,
+  scales to the framebuffer. Built-in labels use up to 48 uppercase letters, digits,
   spaces and .!?- punctuation. Higher widget IDs draw on top. A left-button
   press increments the topmost hit button on the next tick. Release before
   pressing again. Replacing a widget resets its counter.
+  For Unicode text and buttons, enable `NEXORA_ENABLE_RUNTIME_TEXT` in the
+  native Player build and pass `--font /path/to/trusted-font.ttf` before
+  `session` or `mcp`. Only the launcher supplies the font. Use `ui_label`
+  for one horizontal UTF-8 run with explicit script, language and direction.
+  Text starts at the rectangle's left edge and is clipped to its bounds.
+  Font size is 8–128 canvas units. Use a font with the required glyphs.
+  Missing glyphs or invalid runs preserve the old widget. The
+  [RuntimeText contract](../../Engine/RuntimeText/README.md) describes the
+  single-run limits. Combined live label atlases are limited to 16 MiB.
 - **Audio** uses `audio_source` with project, WAVE asset UUID and a nonzero
   decimal source string. Up to 64 sources share the gameplay mixer. Check
   `audio_status.available` before playing. Playback returns a voice ID.
@@ -278,6 +297,41 @@ an ID to inspect its parent, position, renderer, camera and light. Use
 - The private control header is limited to 8192 ASCII bytes. Keep clip
   definitions within that limit. The trusted host validates media by UUID
   and sends a separate bounded payload. No Player command accepts a file path.
+
+### Saving a Player setup
+
+A session using a CLI-built static project can save one preset per scene.
+Launch with `--write` to save. Replace the example IDs and revision below.
+Use separate entities for the sphere and the animated bone. The label example
+uses a font covering Traditional Chinese.
+
+```jsonl
+{"name":"player_start","arguments":{"project":"Game","scene":"Main"}}
+{"name":"physics3d_sphere","arguments":{"id":"3","motion":"dynamic","radius":0.4,"velocity":[0,0,0],"gravity":-9.81,"trigger":false}}
+{"name":"animation_skeleton","arguments":{"bones":["4"]}}
+{"name":"animation_clip","arguments":{"clip":"1","duration":1,"loop":true,"tracks":[{"joint":0,"keys":[[0,0,0,0]],"rotations":[[0,0,0,0,1],[1,0,1,0,0]],"scales":[[0,1,1,1],[1,2,2,2]]}]}}
+{"name":"animation_play","arguments":{"clip":"1","blend":0}}
+{"name":"ui_label","arguments":{"id":"5","rect":[20,20,180,60],"button":true,"fontSize":24,"script":"Hani","language":"zh-TW","rtl":false,"text":"開始遊戲"}}
+{"name":"player_preset_save","arguments":{"presetRevision":"0"}}
+{"name":"player_stop"}
+{"name":"preset_inspect","arguments":{"project":"Game","scene":"Main"}}
+{"name":"player_start","arguments":{"project":"Game","scene":"Main","presetRevision":"123"}}
+```
+
+`player_preset_save` records successful configuration calls in order, up to
+128 calls, 16 media bindings and 256 KiB. Use revision "0" for creation and
+the latest `presetRevision` for replacement. The host checks the current scene,
+build and preset under the project lease. `dryRun` previews the revision.
+Inspect the saved instructions with `preset inspect Game Main` before replay.
+The file lives at `.nexora/cli-Main.nxpreset` and is independent of scene undo.
+
+A normal start ignores the file. Supply the exact revision to replay at tick
+zero. A changed scene or build rejects the replay. Any failed setup call stops
+the new Player. The preset restores setup calls for physics, clips, UI, PBR,
+rendering, mixer gains and sources. It excludes simulation time, input events,
+button counters, playing voices, module loading and file writes. Media must
+belong to this project and resolves by UUID to its current imported content.
+The launcher must supply the font again for Unicode labels.
 
 ## Player screenshots and GPU profiling
 
@@ -374,11 +428,12 @@ or transport errors because publication may already have succeeded.
 | Controlled Player | start, status, pause, resume, step, input, pointer, snapshot, profile, logs, errors, stop |
 | Gameplay | create, inspect, update, bind, reload, reload_module |
 | Player scenes | scenes, scene_load, scene_unload |
-| Physics3D | body, remove, raycast, overlap |
+| Preset | preset_inspect, player_preset_save |
+| Physics3D | body, sphere, velocity, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, clip, play, transition, pause, status |
 | Material overrides | list, set, texture, reset |
 | Render | camera, light, settings, shadow |
-| UI | canvas, button, text, status, remove |
+| UI | canvas, button, text, label, status, remove |
 | Audio | source, play, voice, mix, status |
 
 - Read-only sessions expose inspection, scanning and Play tools. Commands with
