@@ -132,6 +132,7 @@ int main(int argc, char **argv) {
     descriptor.height = 240;
     descriptor.srgbUiOutput = true;
     descriptor.enableGpuTiming = true;
+    descriptor.gpuMemory.sparseAtlases = true;
 #if defined(_WIN32)
     descriptor.backend = SurfaceBackend::Dx12;
     auto surface = std::make_unique<Dx12Surface>(descriptor, *windows);
@@ -435,17 +436,43 @@ int main(int argc, char **argv) {
     ++frames;
     const std::array<std::byte, 4> maskPixel{std::byte{0}, std::byte{0}, std::byte{0},
                                              std::byte{128}};
+    // Reuse the nested mask oracle with a single immutable Atlas. Its mask
+    // rectangles and separate emission texels move together across the image.
+    constexpr unsigned side = 1024;
+    std::vector<std::byte> atlas(side * side * 4);
+    for (unsigned y = 0; y < side; ++y)
+      for (unsigned x = 0; x < side; ++x) {
+        const auto offset = 4 * (y * side + x);
+        atlas[offset] = static_cast<std::byte>(64 + (x / 256) * 32);
+        atlas[offset + 3] = std::byte{128};
+      }
+    const auto initial = surface->Diagnostics().sparseAtlases;
     for (unsigned variant = 0; variant < 6; ++variant) {
       Packet masked(finalWidth, finalHeight, variant % 2 != 0);
-      masked.prepared.textureUploads.push_back({610, 1, 1, 4, maskPixel, true, true});
+      const bool moving = variant >= 2;
+      const unsigned column = moving ? variant - 2 : 0;
+      const float u = (column * 256 + 64.f) / side;
+      if (!moving)
+        masked.prepared.textureUploads.push_back({610, 1, 1, 4, maskPixel, true, true});
+      else if (variant == 2)
+        masked.prepared.textureUploads.push_back(
+            {611, side, side, side * 4, atlas, false, true, 1, 3});
       auto stack = std::make_shared<SpriteMaskStack>();
       stack->count = variant >= 4 ? 0 : variant ? 2 : 1;
       stack->interaction = variant == 2 || variant == 5 ? 2 : 1;
       for (unsigned i = 0; i < stack->count; ++i) {
-        stack->textures[i] = 610;
-        stack->layers[i].u = {0, 0, .5F, .5F};
-        stack->layers[i].v = {0, 0, .5F, .5F};
-        stack->layers[i].parameters = {.5F, 1, variant == 3 && i ? 7.F : 6.F, 0};
+        stack->textures[i] = moving ? 611 : 610;
+        auto &layer = stack->layers[i];
+        if (moving) {
+          const float v = (i ? 960.f : 64.f) / side, extent = 8.f / side;
+          layer.rectangle = {u - extent, v - extent, u + extent, v + extent};
+          layer.u = {0, 0, u, .5F / side};
+          layer.v = {0, 0, v, .5F / side};
+        } else {
+          layer.u = {0, 0, .5F, .5F};
+          layer.v = {0, 0, .5F, .5F};
+        }
+        layer.parameters = {.5F, 1, moving ? (variant == 3 && i ? 3.F : 2.F) : 6.F, 0};
       }
       Require(ValidateSpriteMask(*stack), "HDR mask descriptor");
       masked.prepared.commands[2].spriteMask = stack;
@@ -454,7 +481,10 @@ int main(int argc, char **argv) {
         style.receiveLight = 0;
         style.receiveShadow = 0;
       }
-      styles[2].emissionTexture = 102;
+      styles[2].emissionTexture = moving ? 611 : 102;
+      if (moving)
+        styles[2].emissionUv = {0, 0, u, 576.f / side};
+      const double emission = moving ? (64 + column * 32) / 255.0 : 128.0 / 255;
       styles[2].emission = {.25F, .5F, .75F, 2};
       TwoDLighting lighting;
       lighting.styles = styles;
@@ -468,7 +498,7 @@ int main(int argc, char **argv) {
       const double covered = alpha * coverage;
       std::array<unsigned, 3> expected{};
       for (unsigned c = 0; c < 3; ++c)
-        expected[c] = Encode(covered * ((c == 0 ? 1 : 0) + styles[2].emission[c] * 2 * maskAlpha) +
+        expected[c] = Encode(covered * ((c == 0 ? 1 : 0) + styles[2].emission[c] * 2 * emission) +
                              (1 - covered) * base);
       Require(surface->Acquire() == SurfaceStatus::Ready, "HDR mask acquire");
       Require(surface->DrawTwoDLinear({masked.prepared.View(), masked.overlay, {}, &lighting}) ==
@@ -482,6 +512,12 @@ int main(int argc, char **argv) {
                 "HDR nested Sprite-mask coverage and emission are not composed once");
       ++frames;
     }
+    const auto layers = surface->Diagnostics().sparseAtlases;
+    Require(layers.creations == initial.creations
+                ? layers.denseFallbacks > initial.denseFallbacks
+                : layers.updates >= initial.updates + 3 &&
+                      layers.denseFallbacks == initial.denseFallbacks,
+            "mask and emission did not share one incremental or dense admission");
     Require(surface->Acquire() == SurfaceStatus::Ready, "world-only acquire");
     Require(surface->DrawTwoDLinear({restored.prepared.View(), {}, {}}) == SurfaceStatus::Ready,
             "world without HUD");

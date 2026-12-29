@@ -3,6 +3,7 @@
 #include "Nexora/RHI/SampledTiles.h"
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <map>
 
 namespace Nexora::Presentation::detail {
@@ -29,36 +30,75 @@ struct SparseAtlas {
   // command's bounding box would also load every tile between distant quads.
   bool Collect(const TwoDLinearDrawData &draw, Tiles &wanted) const {
     const auto key = source.textureId;
-    if (draw.lighting)
-      for (const auto &style : draw.lighting->styles)
-        if (style.emissionTexture == key)
-          return false;
+    if (draw.lighting && draw.lighting->styles.size() != draw.world.commands.size())
+      return false;
     std::size_t work = 1000000;
     Region previous{};
-    for (const auto *data : {&draw.world, &draw.overlay})
-      for (const auto &cmd : data->commands) {
-        if (cmd.spriteMask)
-          for (unsigned i = 0; i < cmd.spriteMask->count; ++i)
-            if (cmd.spriteMask->textures[i] == key)
-              return false;
-        if (cmd.textureId != key || !cmd.elementCount)
+    // All three samplers clamp to edge. SampledTiles adds the filtering
+    // border after this step, then snaps outward to the native tile grid.
+    const auto texel = [](float value, unsigned size) {
+      return (std::min)(static_cast<unsigned>(std::clamp(value, 0.f, 1.f) * size), size - 1);
+    };
+    const auto add = [&](float u0, float v0, float u1, float v1) {
+      const auto x = texel((std::min)(u0, u1), source.width);
+      const auto y = texel((std::min)(v0, v1), source.height);
+      const auto right = texel((std::max)(u0, u1), source.width);
+      const auto bottom = texel((std::max)(v0, v1), source.height);
+      Region box{x, y, right - x + 1, bottom - y + 1};
+      if (previous != box) {
+        wanted.Add(box);
+        previous = box;
+      }
+      return wanted.Count() <= limit;
+    };
+    for (const auto *data : {&draw.world, &draw.overlay}) {
+      for (std::size_t command = 0; command < data->commands.size(); ++command) {
+        const auto &cmd = data->commands[command];
+        if (!cmd.elementCount)
           continue;
-        const auto texel = [&](float value, unsigned axis, unsigned size) {
-          const float clamped =
-              std::clamp(value, cmd.sampleBounds[axis], cmd.sampleBounds[axis + 2]);
-          return (std::min)(static_cast<unsigned>(clamped * size), size - 1);
-        };
-        const auto include = [&](float u0, float v0, float u1, float v1) {
-          const auto x = texel((std::min)(u0, u1), 0, source.width);
-          const auto y = texel((std::min)(v0, v1), 1, source.height);
-          const auto right = texel((std::max)(u0, u1), 0, source.width);
-          const auto bottom = texel((std::max)(v0, v1), 1, source.height);
-          Region box{x, y, right - x + 1, bottom - y + 1};
-          if (previous != box) {
-            wanted.Add(box);
-            previous = box;
+        if (cmd.spriteMask) {
+          // sprite_mask.slang clamps every transformed screen coordinate
+          // into this layer, even for fragments outside the visible mask.
+          const auto &mask = *cmd.spriteMask;
+          for (unsigned i = 0; i < mask.count; ++i) {
+            if (mask.textures[i] != key)
+              continue;
+            const auto &layer = mask.layers[i];
+            const auto &r = layer.rectangle;
+            const auto du = (std::min)(layer.u[3], (r[2] - r[0]) * .5F);
+            const auto dv = (std::min)(layer.v[3], (r[3] - r[1]) * .5F);
+            if (!add(r[0] + du, r[1] + dv, r[2] - du, r[3] - dv))
+              return false;
           }
-          return wanted.Count() <= limit;
+        }
+        const auto *style =
+            data == &draw.world && draw.lighting ? &draw.lighting->styles[command] : nullptr;
+        const bool emission = style && style->emissionTexture == key;
+        if (cmd.textureId != key && !emission)
+          continue;
+        const auto include = [&](float u0, float v0, float u1, float v1) {
+          const auto &bounds = cmd.sampleBounds;
+          u0 = std::clamp(u0, bounds[0], bounds[2]);
+          u1 = std::clamp(u1, bounds[0], bounds[2]);
+          v0 = std::clamp(v0, bounds[1], bounds[3]);
+          v1 = std::clamp(v1, bounds[1], bounds[3]);
+          if (cmd.textureId == key && !add(u0, v0, u1, v1))
+            return false;
+          if (!emission)
+            return true;
+          // twod_linear.slang applies the emission transform after the
+          // base clamp. Cover both signs and fused or split multiply-add.
+          const auto &uv = style->emissionUv;
+          const auto mapped = [&](float a, float b, unsigned axis) {
+            const float scale = uv[axis], bias = uv[axis + 2];
+            const auto padding =
+                8 * std::numeric_limits<float>::epsilon() * (1 + std::abs(scale) + std::abs(bias));
+            const auto x = a * scale + bias, y = b * scale + bias;
+            return std::array{(std::min)(x, y) - padding, (std::max)(x, y) + padding};
+          };
+          const auto u = mapped(u0, u1, 0);
+          const auto v = mapped(v0, v1, 1);
+          return add(u[0], v[0], u[1], v[1]);
         };
         if (cmd.instanceCount) {
           if (cmd.instanceCount > work)
@@ -104,6 +144,7 @@ struct SparseAtlas {
             return false;
         }
       }
+    }
     return true;
   }
 
@@ -120,8 +161,13 @@ struct SparseAtlas {
       return false;
     if (!wanted.Count()) {
       const auto *prefetch = draw.world.atlasPrefetch;
-      if (!prefetch || !ValidateSpriteInstances(*prefetch) || !Collect({*prefetch, {}}, wanted) ||
-          !wanted.Count())
+      if (!prefetch || !ValidateSpriteInstances(*prefetch))
+        return false;
+      TwoDLighting hidden{};
+      hidden.styles = prefetch->prefetchStyles;
+      const auto *lighting = hidden.styles.empty() ? nullptr : &hidden;
+      if (!ValidateTwoDLighting(lighting, prefetch->commands.size()) ||
+          !Collect({*prefetch, {}, {}, lighting}, wanted) || !wanted.Count())
         return false;
     }
     requiredCapacity = wanted.Count();

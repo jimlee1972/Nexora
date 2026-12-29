@@ -337,9 +337,9 @@ The final report includes cumulative admitted `stream_upload_bytes`, peak logica
 VRAM and frame latency separately. Native acceptance of this feature is pending.
 
 [Sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases)
-are enabled on native surfaces. Warmup supplies hidden geometry only to plan
-the initial tile footprint. Subsequent frames can patch disjoint regions of
-a resident ID without another file read. `stream_upload_bytes` remains a
+are enabled on native surfaces. Warmup supplies hidden geometry, mask
+rectangles and emission transforms for initial tile planning. Subsequent
+frames can patch disjoint regions of a resident ID without another file read. `stream_upload_bytes` remains a
 logical admission counter. `sparse_uploaded_bytes` counts payload recorded
 for sparse transfers, including later tile updates. The report separates
 resident source and backing bytes, recycled tiles, in-place extensions,

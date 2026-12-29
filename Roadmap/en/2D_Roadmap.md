@@ -1,6 +1,6 @@
 # Nexora 2D Engine Roadmap
 
-The [Player Atlas cache](../../Apps/TwoDPlayer/README.md#indexed-streaming) can prefetch hidden Sprite regions during warmup, recycle sparse tiles as the camera moves and fall back to full uploads. Logical and physical counts are reported separately. Native pixels and pressure tests are pending.
+The [Player Atlas cache](../../Apps/TwoDPlayer/README.md#indexed-streaming) can prefetch hidden Sprite, mask and emission regions during warmup, recycle sparse tiles as the camera moves and fall back to full uploads. Logical and physical counts are reported separately. Native pixels and pressure tests are pending.
 
 [Main Player checkpoints](../../Engine/TwoD/README.md#main-player-checkpoints) retain dynamic Sprite state through repeated saves and check resolved draw bindings on restore.
 The Linux Vulkan test `twod.player_session_reload` covers a late API borrow, masked frame readback, a V3 replacement, pool handles and a mismatched signature. Native acceptance is pending.

@@ -24,6 +24,78 @@ struct FixedClock {
   using duration = std::chrono::steady_clock::duration;
   static duration now() { return {}; }
 };
+void CheckSparseLayers() {
+  constexpr unsigned side = 1024;
+  std::vector<std::byte> pixels(side * side * 4, std::byte{42});
+  SparseAtlas atlas;
+  atlas.source = {45, side, side, side * 4, pixels, false, true, 5, 1};
+  const std::array<UiVertex, 3> vertices{{{{1, 1}, {-1, -1}, UINT32_MAX},
+                                          {{10, 1}, {2, -1}, UINT32_MAX},
+                                          {{1, 10}, {-1, 2}, UINT32_MAX}}};
+  const std::array<std::uint16_t, 3> indices{0, 1, 2};
+  UiDrawCommand command{0, 0, 16, 16, 46, 3, 0, 0};
+  command.sampleBounds = {.18F, .18F, .21F, .21F};
+  auto mask = std::make_shared<SpriteMaskStack>();
+  mask->count = 2;
+  mask->interaction = 1;
+  for (unsigned i = 0; i < 2; ++i) {
+    mask->textures[i] = 45;
+    mask->layers[i].u[3] = mask->layers[i].v[3] = .5F / side;
+  }
+  mask->layers[0].rectangle = {.02F, .02F, .05F, .05F};
+  mask->layers[1].rectangle = {.90F, .43F, .96F, .48F};
+  command.spriteMask = mask;
+  TwoDLightingStyle style{};
+  style.emissionTexture = 45;
+  style.emission[3] = 1;
+  style.emissionUv = {-1, 1, 1, .5F};
+  TwoDLighting lighting{};
+  lighting.styles = std::span(&style, 1);
+  TwoDLinearDrawData draw{
+      {vertices, std::as_bytes(std::span(indices)), std::span(&command, 1), {}}, {}, {}, &lighting};
+  Require(ValidateTwoDLinearDraws(draw, 16, 16) && atlas.Begin(draw, 128, 128),
+          "separate mask and emission atlas rejected");
+  const auto contains = [&](unsigned col, unsigned row) {
+    return std::ranges::any_of(atlas.patches, [&](const auto &p) {
+      return p.region.x == col * 128 && p.region.y == row * 128;
+    });
+  };
+  Require(atlas.patches.size() == 3 && contains(0, 0) && contains(7, 3) && contains(6, 5),
+          "mask bounds or clamped, flipped emission coverage incorrect");
+  // The only reference to this Atlas during warmup comes from emission.
+  auto hiddenCommand = command;
+  hiddenCommand.spriteMask.reset();
+  auto hidden = draw.world;
+  hidden.commands = std::span(&hiddenCommand, 1);
+  hidden.prefetchStyles = lighting.styles;
+  TwoDLinearDrawData warmup{};
+  warmup.world.atlasPrefetch = &hidden;
+  SparseAtlas prefetch;
+  prefetch.source = atlas.source;
+  Require(prefetch.Begin(warmup, 128, 128) && prefetch.patches.size() == 1 &&
+              prefetch.patches[0].region.x == 6 * 128 && prefetch.patches[0].region.y == 5 * 128,
+          "hidden emission-only atlas went dense");
+  style.emissionUv[0] = std::numeric_limits<float>::infinity();
+  SparseAtlas rejected;
+  rejected.source = atlas.source;
+  Require(!rejected.Begin(warmup, 128, 128), "invalid hidden emission transform admitted");
+  style.emissionUv[0] = -1;
+  SparseAtlasDiagnostics stats{};
+  atlas.Commit(stats, 1);
+  command.textureId = 45;
+  Require(atlas.Plan(draw) && atlas.patches.size() == 1 && contains(1, 1),
+          "shared base, mask and emission tiles were not deduplicated");
+  atlas.Commit(stats, 2);
+  mask->layers[1].rectangle = {.52F, .37F, .55F, .38F};
+  style.emissionUv = {0, 0, -.5F, 2};
+  Require(atlas.Plan(draw) && atlas.patches.size() == 3 && contains(4, 2) && contains(4, 3) &&
+              contains(0, 7),
+          "moving mask or edge clamp missed a page");
+  atlas.Commit(stats, 3);
+  Require(stats.recycledTiles == 1 && atlas.Plan(draw) && atlas.patches.empty(),
+          "layer update did not recycle or remain resident");
+}
+
 void CheckSparseAtlas() {
   constexpr unsigned side = 1024;
   std::vector<std::byte> pixels(side * side * 4, std::byte{37});
@@ -141,10 +213,20 @@ void CheckSparseAtlas() {
   TwoDLighting lighting{};
   lighting.styles = std::span(&style, 1);
   draw.lighting = &lighting;
+  style.emission[3] = 1;
+  Require(prepare(6) && cache.Active() && cache.Diagnostics().updates == 2,
+          "identical emission coverage reloaded a resident window");
+  // A full-image mask still exceeds the allowed sparse coverage.
+  auto full = std::make_shared<SpriteMaskStack>();
+  full->textures[0] = 45;
+  full->count = full->interaction = 1;
+  full->layers[0].u[3] = full->layers[0].v[3] = .5F / side;
+  cmd.spriteMask = full;
   allowDense = true;
-  Require(prepare(6) && !cache.Active() && !cache.Diagnostics().sourceBytes &&
+  Require(prepare(7) && !cache.Active() && !cache.Diagnostics().sourceBytes &&
               cache.Diagnostics().denseFallbacks == 1,
-          "emission sampling did not become dense");
+          "large mask did not become dense");
+  cmd.spriteMask.reset();
   draw.lighting = nullptr;
   SparseAtlas warm;
   warm.source = upload;
@@ -484,6 +566,7 @@ int main() {
     CheckPages();
     CheckTexturePages();
     CheckSparseAtlas();
+    CheckSparseLayers();
     std::cout << "Canonical mesh residency, budget and lease contracts passed\n";
     return 0;
   } catch (const std::exception &error) {

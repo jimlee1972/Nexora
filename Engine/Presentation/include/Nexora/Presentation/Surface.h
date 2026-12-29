@@ -701,6 +701,9 @@ struct UiDrawData final {
   // Borrowed through the call. Hidden world geometry supplies only an initial
   // atlas footprint during streaming warmup. Never recorded or followed recursively.
   const UiDrawData *atlasPrefetch{};
+  // Optional parallel emission transforms on the hidden packet only. Visible
+  // draws use TwoDLinearDrawData::lighting, including its background style.
+  std::span<const TwoDLightingStyle> prefetchStyles{};
 };
 // Separate 2D-only FP16 path. World is prepared Sprite geometry; overlay is final linear UI.
 // All spans borrow the call. All-zero viewport selects the entire image; otherwise x/y/w/h

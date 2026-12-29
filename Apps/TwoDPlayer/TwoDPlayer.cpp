@@ -1275,12 +1275,13 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                 // Do not expose partially uploaded masks, animation frames or lighting passes.
                 Nexora::Presentation::UiDrawData warmup{};
                 warmup.textureUploads = streamPlan.uploads;
-                const Nexora::Presentation::UiDrawData prefetch{
+                Nexora::Presentation::UiDrawData prefetch{
                     extracted->vertices,
                     std::as_bytes(std::span(extracted->indices)),
                     extracted->batches,
                     {},
                     true};
+                prefetch.prefetchStyles = extracted->lightingStyles;
                 warmup.atlasPrefetch = &prefetch;
                 return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
               } else if (useStream && (streaming.Reduced() || !effectsState->enabled || reduced)) {

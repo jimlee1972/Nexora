@@ -53,7 +53,8 @@ choice. The ordinary UI and scene RGBA paths retain their existing contracts.
 Set `gpuMemory.sparseAtlases` to let the surface keep selected regions of a
 Sprite atlas resident. This is opt-in and independent of RHI device ownership.
 ProjectPlayer and TwoDPlayer enable it. Rebuild C++ surface clients for the
-new options, diagnostics and trailing `UiDrawData::atlasPrefetch` field.
+new options, diagnostics and trailing `UiDrawData::atlasPrefetch` and
+`prefetchStyles` fields.
 
 The candidate must be immutable, identify an atlas, fit 4096×4096 and carry
 at least 512 KiB of validated RGBA8 or natively supported BC1/BC3 data.
@@ -65,9 +66,17 @@ charged until its last use retires.
 
 Coverage comes from individual indexed triangles and instanced quads across
 world and overlay, clamped to each draw's sample bounds with a one-texel
-filter border. During warmup, a borrowed `atlasPrefetch` packet can supply
-hidden world geometry. Only its vertex, index, command and instance spans
-are read, only for otherwise unused candidates, with no draw or recursion.
+filter border. Each Sprite mask adds its inset Atlas rectangle. For each
+world command the planner transforms the clamped base UV range by the
+emission scale and bias, including flipped coordinates. The union covers
+shared and separate atlases without filling gaps between regions.
+
+During warmup, a borrowed `atlasPrefetch` packet can supply hidden world
+geometry. Its optional `prefetchStyles` span has one entry per hidden command,
+including any emission Atlas ID and transform. Only this span and the vertex,
+index, command and instance spans are read, only for otherwise unused
+candidates. The surface neither records these commands nor follows nested
+prefetch pointers. All data must remain valid until the draw returns.
 Every coarser mip stays mapped. A moving window first fills free pages, then
 recycles pages outside the full requested footprint. The surface stages the
 missing tiles together. It skips transfers for a covered window.
@@ -80,9 +89,8 @@ once with exactly the filtered footprint when that reduces capacity. It
 reselects evictions from the still-published pages. The same rule applies
 to Metal replacements. No earlier read or needed tile is dropped.
 The surface falls back to the regular full upload for unsupported layouts,
-mask and emission lookups, excessive coverage or an unavailable sparse
-allocation. It uses the retained source when replacing a live image. If
-neither path fits, the frame fails through normal budget or device recovery
+excessive coverage or an unavailable sparse allocation. It uses the retained
+source when replacing a live image. If neither path fits, the frame fails through normal budget or device recovery
 before recording an incomplete draw.
 
 - D3D12 requires tiled resources tier 2. Graphics orders mappings and

@@ -34,7 +34,8 @@ reduces the batch size before eviction.
 D3D12 and Vulkan can extend backing in place for up to 256 additional pages.
 Metal supports a configurable initial reserve and replacement on overflow.
 [Player Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases)
-also update disjoint UV regions, reuse tiles and preserve mip tails. D3D12 and
+also update disjoint UV regions, including masks and transformed emission,
+reuse tiles and preserve mip tails. D3D12 and
 Vulkan grow backing in place. Metal replaces a full heap. CLI and MCP separate
 physical backing from logical streaming bytes and report dense fallbacks.
 RHI and Player can route multi-tile uploads to independent Copy with graphics
