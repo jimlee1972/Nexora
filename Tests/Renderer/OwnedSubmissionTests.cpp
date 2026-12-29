@@ -1,5 +1,6 @@
 #include "GpuMemory.h"
 #include "Nexora/RHI/Device.h"
+#include "Nexora/RHI/GpuMemoryHistory.h"
 #include "OwnedCommandQueue.h"
 #include <map>
 
@@ -155,7 +156,7 @@ class MoveDevice final : public detail::ManagedDevice {
   };
   std::map<std::uint64_t, Record> buffers, textures;
   static constexpr std::uint64_t key = (7ULL << 32) | 3;
-  detail::BudgetSample SampleBudget() override { return {}; }
+  detail::BudgetSample SampleBudget() override { return {GpuBudgetSource::DxgiBudget, 131072, 0}; }
   GpuMemoryStep Advance(bool wait) override {
     return Step(
         buffers, textures, completed,
@@ -199,9 +200,10 @@ public:
                 root.revision == 1,
             "group publication was not atomic");
   }
-  explicit MoveDevice(bool texture) {
+  explicit MoveDevice(bool texture, bool automatic = false) {
     DeviceCreationOptions options;
     options.gpu_memory_budget_bytes = options.gpu_buffer_page_bytes = 65536;
+    options.auto_gpu_memory_budget = automatic;
     options.enable_gpu_memory_reuse = true;
     ConfigureMemory(options);
     auto allocate = [&] {
@@ -225,7 +227,99 @@ public:
   void WaitIdle() override { DrainMove(); }
   DeviceDiagnostics Diagnostics() const noexcept override { return {}; }
 };
+void ResidencyPolicy() {
+  detail::GpuPages pages;
+  DeviceCreationOptions options;
+  options.auto_gpu_memory_budget = options.enable_gpu_memory_reuse = true;
+  options.gpu_memory_budget_bytes = options.gpu_buffer_page_bytes = 65536;
+  pages.Configure(options);
+  struct Probe {
+    unsigned cold{}, hot{};
+    bool fail{};
+  } probe;
+  pages.Residency(GpuResidencyMode::D3D12Eviction, &probe,
+                  [](void *context, std::uint64_t, void *, bool restore) noexcept {
+                    auto &p = *static_cast<Probe *>(context);
+                    if (restore)
+                      ++p.hot;
+                    else
+                      ++p.cold;
+                    return !p.fail;
+                  });
+  auto refresh = [&] { pages.Refresh({GpuBudgetSource::DxgiBudget, 131072, 0}); };
+  auto allocate = [&] {
+    return pages.Allocate(256, 256, 1, [](auto) { return std::make_shared<int>(0); });
+  };
+  refresh();
+  auto live = allocate();
+  refresh();
+  Require(!probe.cold, "evicted occupied page");
+  live.reset();
+  refresh();
+  refresh();
+  Require(probe.cold == 1 && pages.Usage().deprioritized_bytes == 65536, "duplicate drop");
+  live = allocate();
+  Require(probe.hot == 1 && pages.Usage().residency_restores == 1, "unrestored page");
+  live.reset();
+  refresh();
+  probe.fail = true;
+  bool refused = false;
+  try {
+    live = allocate();
+  } catch (const GpuBudgetExceeded &) {
+    refused = true;
+  }
+  Require(refused && !pages.Usage().reserved_bytes && pages.Usage().residency_failures == 1,
+          "failed restore retained backing");
+
+  GpuBudgetDomain domain;
+  auto peak = domain.Refresh(10000, 800);
+  auto lower = domain.Refresh(10000, 0);
+  Require(peak.limit == 7200 && !peak.feedback && lower.feedback == 250 && lower.limit == 7750,
+          "feedback charged twice or uncapped");
+  for (int i = 0; i < 64; ++i)
+    lower = domain.Refresh(10000, 0);
+  Require(!lower.feedback && lower.limit == 8000, "stale feedback");
+
+  detail::GpuPages adaptive;
+  options.gpu_memory_budget_bytes = 0;
+  adaptive.Configure(options);
+  adaptive.Join(std::make_shared<GpuBudgetDomain>());
+  adaptive.Refresh({GpuBudgetSource::DxgiBudget, 1ULL << 30, 0});
+  auto driver = adaptive.InitializeReserves(options);
+  auto early = adaptive.ReservePipeline();
+  const auto base = early->bytes;
+  adaptive.Refresh({GpuBudgetSource::DxgiBudget, 1ULL << 30, 128ULL << 20});
+  auto later = adaptive.ReservePipeline();
+  Require(later->bytes > base && early->bytes == base && later->bytes <= 2 * base,
+          "unstable pipeline calibration");
+
+  MoveDevice pool(true, true);
+  const std::array stale{TextureHandle{3, 6}}, idle{TextureHandle{3, 7}};
+  Require(pool.MaintainIdleTextures(stale, {1000000, 0}) == GpuMemoryStep::Idle && !pool.starts,
+          "moved outside idle set");
+  Require(pool.MaintainIdleTextures(idle, {1000000, 0}) == GpuMemoryStep::Pending,
+          "idle texture skipped");
+  pool.complete = true;
+  Require(pool.MaintainIdleTextures({}, {0, 20}) == GpuMemoryStep::Moved, "idle copy not polled");
+  pool.DestroyTexture({3, 7});
+
+  GpuMemoryHistory history;
+  std::vector<detail::GpuPages::Lease> charges;
+  for (unsigned i = 0; i < 4; ++i) {
+    charges.push_back(pages.Charge(16));
+    history.Record(pages.Profile(0));
+  }
+  Require(history.Recent().suspect_sites == 1 && history.Recent().suspect_bytes == 64 &&
+              history.Recent().added == 16 && history.Recent(1).live == 48,
+          "site growth undetected");
+  charges.clear();
+  history.Record(pages.Profile(0));
+  Require(history.Recent().released == 64 && !history.Recent().suspect_sites,
+          "freed site still flagged");
+}
 void RetirementModel() {
+  ResidencyPolicy();
   MoveDevice scheduled(true);
   const auto initial = scheduled.ProfileGpuMemory();
   Require(initial.outstanding_count == 1 && initial.pages.size() == 1 &&

@@ -905,11 +905,19 @@ and the final occupants' pixels against independent targets. Native acceptance i
 
 ## Texture pool pressure
 
-Set `RenderGraph::ExecutionOptions::memory_maintenance` to e.g. `{250, 20}` to
+After successful deferred execution on an automatically budgeted device, the transient
+pool schedules maintenance for idle textures. It excludes active leases, quarantined
+entries, aliases, buffers and imports. `RenderGraphTexturePool::Limits::maintenance`
+defaults to a soft 250 microsecond allowance per execution and 20% fragmentation.
+Set the allowance to zero to disable this hook. Subsequent executions poll pending
+work. Use explicit pumping when the pool stops executing.
+
+An explicit `RenderGraph::ExecutionOptions::memory_maintenance` overrides the pool hook
+and can select other device resources. Set it to e.g. `{250, 20}` to
 [maintain RHI pages](../RHI/README.md#allocation-profiles-and-frame-maintenance)
 after successful immediate or deferred submission. Enable this on one graph per frame
 only when its owner checks moving handles before recording subsequent work. Zero
-microseconds disables the graph hook. Pump outstanding moves directly when skipping it.
+microseconds leaves the pool policy in effect. Pump outstanding moves directly when skipping it.
 Dedicated presentation surfaces manage their own caches separately.
 
 With a [managed GPU budget](../RHI/README.md#gpu-memory-budgets-and-compaction), the transient

@@ -41,8 +41,12 @@ class GpuPages final {
     std::unique_ptr<GpuBudgetDomain::Reservation> admission;
     std::shared_ptr<void> native;
     std::map<Size, Allocation> occupied;
+    bool cold{};
   };
   std::shared_ptr<GpuBudgetDomain> domain_;
+  using Transition = bool (*)(void *, Size, void *, bool) noexcept;
+  void *context_{};
+  Transition transition_{};
   Size last_refusals_{};
   mutable std::mutex mutex_;
   std::list<Page> pages_;
@@ -50,7 +54,7 @@ class GpuPages final {
   bool retain_{}, automatic_{};
   Size cap_{}, detected_limit_{};
   std::size_t primary_heap_{};
-  Size pipeline_bytes_{};
+  Size pipeline_bytes_{}, base_pipeline_{};
   GpuMemoryStatistics stats_{};
   std::vector<TextureHandle> pending_siblings_;
   struct HeapState {
@@ -129,6 +133,11 @@ public:
       page_size_ = options.gpu_buffer_page_bytes;
     retain_ = options.enable_gpu_memory_reuse;
   }
+  void Residency(GpuResidencyMode mode, void *context, Transition transition) {
+    stats_.residency_mode = mode;
+    context_ = context;
+    transition_ = transition;
+  }
   void Join(std::shared_ptr<GpuBudgetDomain> domain) { domain_ = std::move(domain); }
   bool Enabled() const noexcept { return page_size_ != 0; }
 
@@ -149,7 +158,9 @@ public:
     Size start{}, waste = UINT64_MAX;
     if (kind)
       for (auto &page : pages_) {
-        if (page.heap != heap || page.kind != kind || (before && page.id > before->page->id))
+        // Compaction must not block on a driver residency restore.
+        if (page.heap != heap || page.kind != kind ||
+            (before && (page.cold || page.id > before->page->id)))
           continue;
         Gaps(page, [&](Size begin, Size end) {
           const Size padding = (-begin) & (alignment - 1);
@@ -171,6 +182,15 @@ public:
     auto &local = heaps_[heap];
     if (!before && (stats_.reserved_bytes > stats_.budget_bytes || local.reserved > local.limit))
       Refuse();
+    if (best && best->cold) {
+      if (!transition_(context_, best->kind, best->native.get(), true)) {
+        ++stats_.residency_failures;
+        TrimLocked(0);
+        Refuse();
+      }
+      best->cold = false;
+      ++stats_.residency_restores;
+    }
     const bool fresh = !best;
     if (fresh) {
       if (bytes > stats_.budget_bytes || bytes > local.limit)
@@ -256,12 +276,17 @@ public:
       if (!driver)
         driver = estimate.driver;
       if (pipeline_bytes_ == (64ULL << 10))
-        pipeline_bytes_ = estimate.pipeline;
+        base_pipeline_ = pipeline_bytes_ = estimate.pipeline;
     }
     return ReserveDriver(driver, site);
   }
   Lease ReservePipeline(Site site = Site::current()) {
-    return ReserveInternal(Category::Pipeline, pipeline_bytes_, site);
+    Size bytes;
+    {
+      std::lock_guard lock{mutex_};
+      bytes = pipeline_bytes_;
+    }
+    return ReserveInternal(Category::Pipeline, bytes, site);
   }
   Lease ReserveDriver(Size bytes, Site site = Site::current()) {
     return ReserveInternal(Category::Driver, bytes, site);
@@ -300,7 +325,16 @@ public:
     stats_.unassigned_usage_bytes = sample.usage - (std::min)(sample.usage, credit);
     detected_limit_ = Headroom(sample.budget, sample.usage, credit);
     if (domain_) {
-      const auto shared = domain_->Refresh(sample.budget, sample.usage);
+      const bool measured = sample.source == GpuBudgetSource::VulkanBudget ||
+                            sample.source == GpuBudgetSource::DxgiBudget ||
+                            sample.source == GpuBudgetSource::MetalWorkingSet;
+      const auto shared = domain_->Refresh(sample.budget, sample.usage, measured);
+      // Bound new pipeline estimates to twice the startup value. Existing leases
+      // retain their original charge. Residual includes non-pipeline consumers.
+      if (base_pipeline_ && measured) {
+        const Size target = base_pipeline_ + (std::min)(base_pipeline_, shared.residual / 1024);
+        pipeline_bytes_ = (7 * pipeline_bytes_ + target) / 8;
+      }
       stats_.unassigned_usage_bytes = shared.residual;
       detected_limit_ = shared.limit;
       if (shared.Pressure() || last_refusals_ != shared.refusals)
@@ -319,6 +353,23 @@ public:
     }
     stats_.budget_bytes = (std::min)(cap_, detected_limit_);
     TrimLocked(stats_.budget_bytes);
+    // Keep logical quota charged until destruction, even when a driver can evict storage.
+    if (stats_.reserved_bytes &&
+        stats_.reserved_bytes >= stats_.budget_bytes - stats_.budget_bytes / 5) {
+      for (auto &page : pages_) {
+        if (!page.kind || !page.occupied.empty() || page.cold)
+          continue;
+        if (transition_ && transition_(context_, page.kind, page.native.get(), false)) {
+          page.cold = true;
+          ++stats_.residency_drops;
+        } else {
+          if (transition_)
+            ++stats_.residency_failures;
+          TrimLocked(stats_.reserved_bytes - page.bytes);
+        }
+        break;
+      }
+    }
   }
   void SetBudget(Size limit) {
     std::lock_guard lock{mutex_};
@@ -341,6 +392,7 @@ public:
     for (const auto &page : pages_) {
       auto &info = profile.pages.emplace_back();
       info.id = page.id;
+      info.deprioritized = page.cold;
       info.heap = page.heap;
       info.memory_class = page.kind;
       info.capacity = page.bytes;
@@ -376,9 +428,11 @@ public:
     if (domain_) {
       const auto shared = domain_->Snapshot();
       out.adapter_budget_bytes = shared.limit;
+      out.feedback_reserve_bytes = shared.feedback;
       out.adapter_reserved_bytes = shared.reserved;
       out.adapter_refusals = shared.refusals;
     }
+    out.next_pipeline_reserve_bytes = pipeline_bytes_;
     out.page_count = pages_.size();
     out.over_budget_bytes = out.reserved_bytes - (std::min)(out.reserved_bytes, out.budget_bytes);
     for (const auto &heap : heaps_)
@@ -387,6 +441,8 @@ public:
     // Keep aggregate and local pressure separate. An exhausted host heap must
     // not cause the renderer to discard cached images from a different heap.
     for (auto &page : pages_) {
+      if (page.cold)
+        out.deprioritized_bytes += page.bytes;
       Size free{}, largest{};
       Gaps(page, [&](Size a, Size b) {
         free += b - a;
@@ -402,7 +458,8 @@ public:
 
   // Reserve only earlier holes. Neither side can be recycled until completion.
   template <class Records>
-  auto Plan(Records &records, Size completed, Lease &target, bool &busy, Size &selected) ->
+  auto Plan(Records &records, Size completed, Lease &target, bool &busy, Size &selected,
+            const std::span<const TextureHandle> *allowed = nullptr) ->
       typename Records::mapped_type * {
     using Record = typename Records::mapped_type;
     // Fully packed pages and trailing gaps cannot accept earlier records.
@@ -413,7 +470,7 @@ public:
     {
       std::lock_guard lock{mutex_};
       for (const auto &page : pages_) {
-        if (!page.kind)
+        if (!page.kind || page.cold)
           continue;
         Gaps(page, [&](Size begin, Size end) {
           auto &hole = holes[page.kind];
@@ -428,6 +485,13 @@ public:
     std::vector<std::pair<Size, Record *>> order;
     for (auto &[key, record] : records) {
       if (!record.slice || !record.slice->page->kind)
+        continue;
+      if (allowed &&
+          (record.slice->alias ||
+           std::ranges::find(
+               *allowed, TextureHandle{static_cast<std::uint32_t>(key),
+                                       static_cast<std::uint32_t>(static_cast<Size>(key) >> 32)}) ==
+               allowed->end()))
         continue;
       const auto &range = *record.slice;
       auto found = holes.find(range.page->kind);
@@ -540,6 +604,7 @@ class ManagedDevice : public Device {
 protected:
   GpuPages pages_;
   std::uint64_t estimated_us_{};
+  const std::span<const TextureHandle> *allowed_idle_{};
   GpuPages::Lease driver_reserve_;
   std::shared_ptr<int> recording_pin_;
   void ConfigureMemory(const DeviceCreationOptions &options) {
@@ -550,7 +615,7 @@ protected:
   // Backend records live in node-based maps. Insertions preserve their addresses.
   // Every public access and erase checks the selected node under the device mutex.
   void *moving_{};
-  bool moving_texture_{};
+  bool moving_texture_{}, pool_move_{};
   // Only one relocation is submitted at a time. Keep its generation as well as its
   // index so a stale or unrelated handle never consumes a pending release.
   TextureHandle retiring_texture_{};
@@ -582,11 +647,13 @@ protected:
         return GpuMemoryStep::Busy;
       bool busy = false;
       std::uint64_t selected{};
-      auto *texture = pages_.Plan(textures, completed, destination_, busy, selected);
-      auto *buffer =
-          texture ? nullptr : pages_.Plan(buffers, completed, destination_, busy, selected);
+      auto *texture = pages_.Plan(textures, completed, destination_, busy, selected, allowed_idle_);
+      auto *buffer = (texture || allowed_idle_)
+                         ? nullptr
+                         : pages_.Plan(buffers, completed, destination_, busy, selected);
       if (!texture && !buffer) {
-        pages_.Trim();
+        if (!allowed_idle_)
+          pages_.Trim();
         return busy ? GpuMemoryStep::Busy : GpuMemoryStep::Idle;
       }
       try {
@@ -611,6 +678,7 @@ protected:
                    false});
           }
         }
+        pool_move_ = allowed_idle_ != nullptr;
         moving_texture_ = texture != nullptr;
         moving_ = texture ? static_cast<void *>(texture) : static_cast<void *>(buffer);
         std::vector<TextureHandle> siblings;
@@ -727,6 +795,19 @@ public:
   GpuMemoryProfile ProfileGpuMemory(std::uint64_t since = 0) const override {
     return pages_.Profile(since);
   }
+  GpuMemoryStep MaintainIdleTextures(std::span<const TextureHandle> idle,
+                                     GpuMemoryMaintenance policy) override {
+    if (!pages_.Automatic())
+      return GpuMemoryStep::Idle;
+    if ((moving_ || HasRetirements()) && !pool_move_)
+      return GpuMemoryStep::Busy;
+    struct Reset {
+      ManagedDevice &device;
+      ~Reset() { device.allowed_idle_ = nullptr; }
+    } reset{*this};
+    allowed_idle_ = &idle;
+    return MaintainGpuMemory(policy);
+  }
   GpuMemoryStep MaintainGpuMemory(GpuMemoryMaintenance policy) override {
     if (!pages_.Enabled())
       return GpuMemoryStep::Idle;
@@ -752,7 +833,8 @@ public:
       const bool pressure = usage.over_budget_bytes || usage.heap_over_budget_bytes ||
                             usage.adapter_reserved_bytes > usage.adapter_budget_bytes;
       const auto spent = elapsed();
-      if ((!pressure && !fragmented && policy.fragmentation_percent != 0) ||
+      if ((allowed_idle_ && allowed_idle_->empty()) ||
+          (!pressure && !fragmented && policy.fragmentation_percent != 0) ||
           spent >= policy.microseconds || estimated_us_ > policy.microseconds - spent) {
         estimated_us_ /= 2;
         pages_.RecordMaintenance(elapsed(), true);

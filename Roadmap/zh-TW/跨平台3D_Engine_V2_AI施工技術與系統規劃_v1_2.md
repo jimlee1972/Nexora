@@ -3111,7 +3111,7 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > 這是同一紋理物件的重用，不是不同資源共用 Heap；完整 GFX／獨立 Queue／實機 gate 維持開放。
 
 
-> **GPU 記憶體管理** — Vulkan、D3D12 與 Metal 的 [RHI 記憶體管理](../../Engine/RHI/README.md#gpu-memory-budgets-and-compaction) 支援預算自動偵測、緩衝區與貼圖分頁、超額回收及非阻塞搬移。RenderGraph 和 GPU 蒙皮可在搬移中交回資源，裝置等複製完成後回收。Vulkan 分別限制各 Heap 的用量。D3D12 可搬移已指定初始狀態的彩色貼圖。編輯器 RHI 上傳緩衝區在預算不足時可回收並重試。共用同一位置的貼圖可整組搬移。舊版 Metal 可使用對齊的緩衝區分頁。預算涵蓋暫存、讀回及 D3D12 功能資源。驅動程式和管線的私有記憶體可設定預留額度。自動模式下，RHI 裝置和顯示表面共用同一張顯卡的預算。ProjectPlayer 和 TwoDPlayer 啟用超額回收，並可降低繪製成本重試一次。Player 依記憶體壓力調整靜態網格 LOD、串流圖集 Mip 與快取。TwoDPlayer 與 ProjectPlayer 封裝遊戲在超額重試前會降低符合條件的 Sprite 圖集解析度，封裝遊戲回退時仍提交完整場景。已加入配置追蹤檢查點、依可用預算估算的預留額度、可選的逐幀 RHI 碎片整理與手動多視窗壓力測試目標。僅完成靜態檢查，原生驗收待辦。
+> **GPU 記憶體管理** — Vulkan、D3D12 與 Metal 的 [RHI 記憶體管理](../../Engine/RHI/README.md#gpu-memory-budgets-and-compaction) 支援預算自動偵測、緩衝區與貼圖分頁、超額回收及非阻塞搬移。RenderGraph 和 GPU 蒙皮可在搬移中交回資源，裝置等複製完成後回收。Vulkan 分別限制各 Heap 的用量。D3D12 可搬移已指定初始狀態的彩色貼圖。編輯器 RHI 上傳緩衝區在預算不足時可回收並重試。共用同一位置的貼圖可整組搬移。舊版 Metal 可使用對齊的緩衝區分頁。預算涵蓋暫存、讀回及 D3D12 功能資源。驅動程式和管線的私有記憶體可設定預留額度。自動模式下，RHI 裝置和顯示表面共用同一張顯卡的預算。ProjectPlayer 和 TwoDPlayer 啟用超額回收，並可降低繪製成本重試一次。Player 依記憶體壓力調整靜態網格 LOD、串流圖集 Mip 與快取。TwoDPlayer 與 ProjectPlayer 封裝遊戲在超額重試前會降低符合條件的 Sprite 圖集解析度，封裝遊戲回退時仍提交完整場景。RHI 空頁依後端能力調整駐留狀態。硬體用量回饋會調整共用預留空間與後續管線估算。延遲提交的貼圖池自動整理閒置貼圖。Player 報告包含用量歷史與疑似洩漏統計，並提供手動多視窗壓力測試目標。僅完成靜態檢查，原生驗收待辦。
 
 > **獨立 Queue 與暫存 Heap 仍待原生驗收**
 > D3D12、Metal、Vulkan 已實作可選用的 Graphics／Compute 獨立排程、緩衝區 Copy、

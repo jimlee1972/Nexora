@@ -32,6 +32,13 @@ old IDs before reloading from immutable package pixels. The native report includ
 including cleanup of unconfirmed generations between frames. These are logical cache
 counters. Consult surface diagnostics for native reservation totals.
 
+Native Player JSON includes `gpu_feedback_bytes` and `gpu_memory_history` with the
+latest 60 samples, oldest first. The first successful recorded packet and every 120th
+packet thereafter sample the surface before presentation. Each row lists reserved bytes,
+live resource bytes, added bytes, released bytes, suspect site count and bytes at those
+sites. See the [growth criteria](../../Engine/RHI/README.md#allocation-profiles-and-frame-maintenance).
+`gpu_profile_missed` counts skipped snapshots on host allocation failure.
+
 ## Native packaged games
 
 With native Player support enabled, `--run-game-package PATH` uses the verified catalog's explicit

@@ -541,6 +541,13 @@ public:
 
     memory_adapter_ = selected;
     if (pages_.Automatic()) {
+      pages_.Residency(GpuResidencyMode::D3D12Eviction, device_.Get(),
+                       [](void *context, std::uint64_t, void *storage, bool restore) noexcept {
+                         auto *device = static_cast<ID3D12Device *>(context);
+                         ID3D12Pageable *heap = static_cast<ComPtr<ID3D12Heap> *>(storage)->Get();
+                         return SUCCEEDED(restore ? device->MakeResident(1, &heap)
+                                                  : device->Evict(1, &heap));
+                       });
       const auto luid = device_->GetAdapterLuid();
       pages_.Join(SharedGpuBudget(GpuAdapterKey::Luid(&luid)));
       RefreshGpuMemoryBudget();

@@ -470,6 +470,11 @@ private:
   VkInstance instance_{VK_NULL_HANDLE};
   VkPhysicalDevice physical_device_{VK_NULL_HANDLE};
   PFN_vkGetPhysicalDeviceMemoryProperties2 budget_query_{};
+#ifdef VK_EXT_pageable_device_local_memory
+  bool pageable_{};
+  PFN_vkSetDeviceMemoryPriorityEXT set_priority_{};
+  std::array<bool, VK_MAX_MEMORY_TYPES> local_types_{};
+#endif
   std::array<std::uint32_t, VK_MAX_MEMORY_TYPES> allocation_heaps_{};
   void InitializeBudgetQuery();
   GraphicsDeviceCapabilities capabilities_;
@@ -1041,7 +1046,7 @@ void VulkanDevice::CreateCoreObjects() {
   // Default preserves Vulkan1.1; opt-in uses core1.2 or the admitted KHR timeline feature.
   VkPhysicalDeviceTimelineSemaphoreFeatures timeline{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES, nullptr, VK_TRUE};
-  const VkPhysicalDeviceShaderDrawParametersFeatures draw_parameters{
+  VkPhysicalDeviceShaderDrawParametersFeatures draw_parameters{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES,
       timeline_feature_enabled_ ? &timeline : nullptr, VK_TRUE};
   VkPhysicalDeviceFeatures features{};
@@ -1055,13 +1060,44 @@ void VulkanDevice::CreateCoreObjects() {
   device_info.queueCreateInfoCount = family_count_;
   device_info.pQueueCreateInfos = infos.data();
   device_info.pEnabledFeatures = &features;
-  if (timeline_feature_enabled_ && timeline_extension_required_) {
-    device_info.enabledExtensionCount = 1;
-    device_info.ppEnabledExtensionNames = &extension;
+  std::array<const char *, 3> extensions{};
+  if (timeline_feature_enabled_ && timeline_extension_required_)
+    extensions[device_info.enabledExtensionCount++] = extension;
+#ifdef VK_EXT_pageable_device_local_memory
+  VkPhysicalDeviceMemoryPriorityFeaturesEXT priority{
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT, &draw_parameters, VK_TRUE};
+  VkPhysicalDevicePageableDeviceLocalMemoryFeaturesEXT pageable{
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT, &priority,
+      VK_TRUE};
+  if (pageable_) {
+    extensions[device_info.enabledExtensionCount++] = VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME;
+    extensions[device_info.enabledExtensionCount++] =
+        VK_EXT_PAGEABLE_DEVICE_LOCAL_MEMORY_EXTENSION_NAME;
+    device_info.pNext = &pageable;
   }
+#endif
+  device_info.ppEnabledExtensionNames = extensions.data();
   Check(functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_),
         "vkCreateDevice");
   LoadDeviceFunctions();
+#ifdef VK_EXT_pageable_device_local_memory
+  if (pageable_) {
+    set_priority_ = FunctionCast<PFN_vkSetDeviceMemoryPriorityEXT>(
+        functions_.GetDeviceProcAddr(device_, "vkSetDeviceMemoryPriorityEXT"));
+    if (set_priority_)
+      pages_.Residency(GpuResidencyMode::VulkanPriority, this,
+                       [](void *context, std::uint64_t kind, void *storage, bool restore) noexcept {
+                         auto &self = *static_cast<VulkanDevice *>(context);
+                         if (!self.local_types_[(kind - 1) % VK_MAX_MEMORY_TYPES])
+                           return false;
+                         auto memory = kind > VK_MAX_MEMORY_TYPES
+                                           ? static_cast<TextureRecord::Heap *>(storage)->allocation
+                                           : static_cast<VulkanBufferPage *>(storage)->memory;
+                         self.set_priority_(self.device_, memory, restore ? 0.5F : 0.0F);
+                         return true;
+                       });
+  }
+#endif
   functions_.GetDeviceQueue(device_, graphics_queue_family_, 0, &graphics_queue_);
   if (queue_handoffs_requested_) {
     functions_.GetDeviceQueue(device_, families_[1], indices_[1], &compute_queue_);
@@ -1589,6 +1625,28 @@ void VulkanDevice::InitializeBudgetQuery() {
   Check(enumerate(physical_device_, nullptr, &count, nullptr), "memory extensions");
   std::vector<VkExtensionProperties> extensions(count);
   Check(enumerate(physical_device_, nullptr, &count, extensions.data()), "memory extensions");
+#ifdef VK_EXT_pageable_device_local_memory
+  auto supports = [&](const char *name) {
+    return std::ranges::any_of(
+        extensions, [&](const auto &e) { return std::strcmp(e.extensionName, name) == 0; });
+  };
+  if (supports(VK_EXT_PAGEABLE_DEVICE_LOCAL_MEMORY_EXTENSION_NAME) &&
+      supports(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME)) {
+    VkPhysicalDeviceMemoryPriorityFeaturesEXT priority{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT, nullptr, VK_FALSE};
+    VkPhysicalDevicePageableDeviceLocalMemoryFeaturesEXT pageable{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT, &priority,
+        VK_FALSE};
+    VkPhysicalDeviceFeatures2 query{};
+    query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    query.pNext = &pageable;
+    functions_.GetPhysicalDeviceFeatures2(physical_device_, &query);
+    pageable_ = priority.memoryPriority && pageable.pageableDeviceLocalMemory;
+    for (std::uint32_t i = 0; i < props.memoryTypeCount; ++i)
+      local_types_[i] =
+          (props.memoryTypes[i].propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) != 0;
+  }
+#endif
   bool supported = std::any_of(extensions.begin(), extensions.end(), [](auto &e) {
     return std::strcmp(e.extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) == 0;
   });

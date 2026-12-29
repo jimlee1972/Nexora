@@ -1,5 +1,12 @@
 # Standalone 2D gameplay Player
 
+Native Player JSON includes `gpu_feedback_bytes` and `gpu_memory_history` with the
+latest 60 samples, oldest first. The first successful recorded packet and every 120th
+packet thereafter sample the surface before presentation. Each row lists reserved bytes,
+live resource bytes, added bytes, released bytes, suspect site count and bytes at those
+sites. See the [growth criteria](../../Engine/RHI/README.md#allocation-profiles-and-frame-maintenance).
+`gpu_profile_missed` counts skipped snapshots on host allocation failure.
+
 Native presentation enables the automatic [adapter budget](../../Engine/RHI/README.md#shared-adapter-admission).
 A refused acquire suspends presentation and releases up to eight low-priority
 streamed Atlases between frames. The streaming plan can reload them on demand. A refused

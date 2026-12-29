@@ -166,6 +166,28 @@ void Retry() {
 }
 } // namespace
 int main() {
+  {
+    struct SampleSurface {
+      Nexora::Presentation::SurfaceStatus RestartBudgetFrame() {
+        return Nexora::Presentation::SurfaceStatus::DeviceLost;
+      }
+      Nexora::Presentation::SurfaceMemoryProfile ProfileGpuMemory() const {
+        Nexora::Presentation::SurfaceMemoryProfile p{};
+        p.usage.reservedBytes = 96;
+        p.usage.resourceBytes = 64;
+        p.outstanding.push_back({1, 64, "test", 5, true});
+        return p;
+      }
+    } sample;
+    nexora::player::PlayerGpuBudget tracker;
+    for (unsigned i = 0; i < 121; ++i)
+      Require(tracker.Record(sample, [](bool) {
+        return Nexora::Presentation::SurfaceStatus::Ready;
+      }) == Nexora::Presentation::SurfaceStatus::Ready);
+    Require(tracker.History().Count() == 2 && tracker.History().Recent(1).added == 64 &&
+            tracker.History().Recent().added == 0 &&
+            tracker.ProfileJson().find("[96,64,0,0,0,0]") != std::string::npos);
+  }
   SharedBudget();
   Retry();
   Detail();

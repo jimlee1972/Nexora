@@ -89,6 +89,7 @@ public:
     if (domain_) {
       const auto shared = domain_->Snapshot();
       out.adapterBudgetBytes = shared.limit;
+      out.adapterFeedbackBytes = shared.feedback;
       out.adapterReservedBytes = shared.reserved;
       out.adapterRefusals = shared.refusals;
     }
@@ -117,7 +118,7 @@ public:
     stats_.reportedUsageBytes = available ? usage : 0;
     stats_.usageAvailable = available;
     if (domain_) {
-      const auto shared = domain_->Refresh(budget, stats_.reportedUsageBytes);
+      const auto shared = domain_->Refresh(budget, stats_.reportedUsageBytes, available);
       stats_.unassignedUsageBytes = shared.residual;
       stats_.budgetBytes = (std::min)(Cap(), shared.limit);
       return;

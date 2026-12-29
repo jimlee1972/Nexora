@@ -179,7 +179,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
             << "\",\"render_instances\":" << view->instances.size() << ",\"camera\":\""
             << view->camera << "\",\"light\":\"" << view->light
             << "\",\"presented_frames\":" << observed.presentedFrames
-            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
+            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls << gpuBudget.ProfileJson()
             << ",\"software_rasterizer\":" << (observed.softwareRasterizer ? "true" : "false")
             << ",\"resize_generations\":" << observed.resizeGenerations
             << ",\"inactive_components\":" << project.InactiveComponentCount()

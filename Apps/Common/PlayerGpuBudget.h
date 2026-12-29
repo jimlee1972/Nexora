@@ -1,13 +1,30 @@
 #pragma once
 #include "Nexora/Presentation/RenderSurface.h"
+#include "Nexora/RHI/GpuMemoryHistory.h"
 
 namespace nexora::player {
 // Replay only the borrowed render packet, never input, world updates or scene publication.
 class PlayerGpuBudget final {
   unsigned reducedFrames_{};
+  rhi::GpuMemoryHistory history_;
+  std::uint64_t packets_{}, missed_{}, feedback_{};
   std::uint64_t lastRefusals_{}, lastLocalRefusals_{};
 
 public:
+  const auto &History() const { return history_; }
+  std::string ProfileJson() const {
+    auto out = std::string(",\"gpu_feedback_bytes\":") + std::to_string(feedback_) +
+               ",\"gpu_profile_missed\":" + std::to_string(missed_) + ",\"gpu_memory_history\":[";
+    for (auto n = (std::min<std::uint64_t>)(60, history_.Count()); n; --n) {
+      auto point = history_.Recent(n - 1);
+      if (out.back() != '[')
+        out += ',';
+      out += "[" + std::to_string(point.reserved) + "," + std::to_string(point.live) + "," +
+             std::to_string(point.added) + "," + std::to_string(point.released) + "," +
+             std::to_string(point.suspect_sites) + "," + std::to_string(point.suspect_bytes) + "]";
+    }
+    return out + "]";
+  }
   bool Observe(const Nexora::Presentation::SurfaceMemoryUsage &usage) {
     const auto hot = [](auto used, auto limit) { return limit && used >= limit - limit / 10; };
     const auto warm = [](auto used, auto limit) { return limit && used > limit - limit / 4; };
@@ -20,6 +37,7 @@ public:
       reducedFrames_ = (std::max)(reducedFrames_, 2U);
     lastRefusals_ = usage.adapterRefusals;
     lastLocalRefusals_ = usage.refusals;
+    feedback_ = usage.adapterFeedbackBytes;
     return reducedFrames_ != 0;
   }
   template <class Surface, class Draw>
@@ -37,6 +55,15 @@ public:
       status = restart();
       if (status == SurfaceStatus::Ready)
         status = draw(true);
+    }
+    if constexpr (requires { surface.ProfileGpuMemory(); }) {
+      if (status == SurfaceStatus::Ready && packets_++ % 120 == 0) {
+        try {
+          history_.RecordSurface(surface.ProfileGpuMemory());
+        } catch (const std::bad_alloc &) {
+          ++missed_;
+        }
+      }
     }
     if (status == SurfaceStatus::Ready && reducedFrames_)
       --reducedFrames_;

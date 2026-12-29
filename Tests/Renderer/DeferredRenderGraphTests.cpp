@@ -205,6 +205,14 @@ public:
       legacy{}, idle{};
   std::size_t fail_before{static_cast<std::size_t>(-1)}, fail_after{static_cast<std::size_t>(-1)};
   unsigned fail_wait{}, fail_idle{}, fail_collect{}, fail_destroy{};
+  std::size_t maintenanceCalls{}, idleCandidates{};
+  rhi::GpuMemoryStep MaintainIdleTextures(std::span<const rhi::TextureHandle> candidates,
+                                          rhi::GpuMemoryMaintenance policy) override {
+    Require(policy.microseconds == 250 && policy.fragmentation_percent == 20, "pool policy");
+    ++maintenanceCalls;
+    idleCandidates = candidates.size();
+    return rhi::GpuMemoryStep::Idle;
+  }
   rhi::GpuMemoryStatistics memory{};
   rhi::GpuMemoryStatistics GpuMemoryUsage() const override { return memory; }
   std::size_t resident_limit{SIZE_MAX};
@@ -659,6 +667,7 @@ void PoolModel() {
     RenderGraph first;
     Fill(first, d, 4);
     auto pending = first.ExecuteDeferred(d, options);
+    Require(d.maintenanceCalls == 1 && !d.idleCandidates, "pool offered leased handles");
     Require(!pending.Collect() && pool.GetStatistics().leased_textures == 4 && pool.Trim() == 0,
             "pool reused or trimmed pending textures");
     RenderGraph second;
@@ -672,6 +681,7 @@ void PoolModel() {
                 pool.GetStatistics().cached_textures == 4,
             "pool collection retry lost leases");
     auto next = second.ExecuteDeferred(d, options);
+    Require(d.maintenanceCalls == 2 && d.idleCandidates == 3, "idle pool candidate accounting");
     Require(pool.GetStatistics().cache_hits == 1 && d.created == 4 && d.destroyed == 0,
             "exact completed descriptor did not reuse its native allocation");
     next.Wait();

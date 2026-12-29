@@ -1575,13 +1575,35 @@ live and reserved totals. Inspect `driver_reserve_bytes` and `pipeline_reserve_b
 The native APIs do not consistently expose private allocation sizes or ownership.
 Automatic devices with `calibrate_gpu_reserves` enabled replace the two default values once
 at startup. The driver estimate uses 1/512 of the sampled allowance (up to 16 MiB).
-Each pipeline uses 1/32768 (up to 512 KiB). Nondefault overrides survive calibration.
+The initial per-pipeline charge uses 1/32768 (up to 512 KiB). Each measured adapter
+refresh adjusts the estimate for future pipelines by one eighth of the difference to
+the startup value plus 1/1024 of residual usage, capped at twice the startup value.
+Inspect `next_pipeline_reserve_bytes`. Live leases keep their original charges.
+Nondefault overrides survive calibration.
 Disable calibration to request the exact defaults. These are capacity heuristics.
 Measure private costs on target hardware before selecting production overrides. Automatic sampling reports
 `unassigned_usage_bytes` for usage beyond the reservations credited to the sampled heap.
 It can include driver caches, other devices and presentation. This residual already reduces
 the automatic limit. Capacity-only samples cannot identify extra usage. A manual ceiling
 alone covers explicit charges and estimates. Sampling can lag asynchronous driver work.
+
+### Native page residency
+
+With automatic budgeting and `enable_gpu_memory_reuse`, an owner refresh at 80% of
+the effective local ceiling can lower residency of one completely empty native page.
+D3D12 evicts the heap and calls MakeResident before reuse. Restoration can block.
+Metal marks eligible heap or buffer storage volatile and restores it to nonvolatile before
+allocating new contents. Vulkan enables both EXT memory priority and pageable device-local
+memory when the device exposes both extensions and features. Device-local page priority
+drops to 0 and returns to 0.5 before reuse. The Vulkan driver chooses physical placement.
+Other pages and unavailable paths fall back to releasing empty storage. A failed D3D12
+restore drops cached backing and refuses new demand on the affected allocation. Relocation skips deprioritized destinations.
+
+Inspect `residency_mode`, `deprioritized_bytes`, `residency_drops`, `residency_restores`
+and `residency_failures`. These are policy observations. Reserved bytes stay charged
+until destruction. Under actual overage the allocator can still trim whole empty pages.
+Live ranges, pending copies and alias groups retain their backing. Initialize each new
+allocation before use. Hardware behavior and latency remain pending native acceptance.
 
 ### Allocation profiles and frame maintenance
 
@@ -1592,6 +1614,16 @@ for surviving new allocations. The page snapshot includes all occupied offsets, 
 IDs, categories, source filenames and lines, heap, free bytes and largest gap. A pending
 destination shares its source ID and does not inflate the outstanding count. Retained caches
 can survive intentionally. Repeated growth at equivalent idle points warrants investigation.
+
+Use one `GpuMemoryHistory` from `Nexora/RHI/GpuMemoryHistory.h` per device.
+Call `Record(device.ProfileGpuMemory())` at comparable boundaries. `Recent(age)` gives
+up to 60 samples of reserved, live, fragmented, newly allocated and released bytes.
+Changes compare IDs in successive full snapshots. Temporary move destinations consume
+page space but do not count as new logical resources. `Sites()` groups by source file
+and line. A site is suspect after three consecutive increases in both bytes and count
+with the same oldest surviving ID. The flag clears on a plateau or release. Cache
+growth can trigger it and constant-size leaks can escape it. The tracker keeps only
+the latest live ID and site tables in addition to the fixed sample ring.
 
 Call `MaintainGpuMemory({250, 20})` once per frame to allow one nonblocking step under
 pressure or when fragmented bytes reach 20% of unused capacity. A zero threshold forces
@@ -1608,7 +1640,10 @@ LUID where available. Vulkan otherwise uses the device UUID, with one conservati
 for unidentified devices. Metal uses the system default device. Manual-only and unmanaged
 clients remain outside shared admission. A positive local cap still limits its owner.
 
-The latest native sample sets the shared ceiling after headroom and residual usage.
+The shared ceiling accounts for headroom, current residual usage and driver fluctuations.
+A measured residual peak decays by one eighth per measured sample. Only its excess over
+current residual usage is held back, capped at 16 MiB and 1/32 of the remaining allowance.
+Capacity-only observations do not train the peak. Inspect `feedback_reserve_bytes`.
 Only reservations on the sampled heap offset reported usage. Every new page, dedicated
 charge and surface allocation reserves capacity under the same mutex before native creation.
 A failed allocation returns its reservation. Suballocations and aliases share their page

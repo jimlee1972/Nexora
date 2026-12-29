@@ -391,7 +391,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             << ",\"instances\":" << stats.instances
             << ",\"stored_entities\":" << stats.stored_entities
             << ",\"presented_frames\":" << observed.presentedFrames
-            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
+            << ",\"scene_draw_calls\":" << observed.sceneDrawCalls << gpuBudget.ProfileJson()
             << ",\"sprite_draw_calls\":" << sprite_draws
             << ",\"sprite_upload_bytes\":" << sprite_upload_bytes
             << ",\"sprite_evictions\":" << sprite_evictions

@@ -40,7 +40,7 @@ struct SurfaceMemoryUsage final {
   std::uint64_t reportedBudgetBytes{}, reportedUsageBytes{}, unassignedUsageBytes{}, refusals{};
   bool usageAvailable{}, creationRefused{};
   std::uint64_t adapterBudgetBytes{}, adapterReservedBytes{}, adapterRefusals{};
-  std::uint64_t recoveryPasses{}, recoveredBytes{};
+  std::uint64_t recoveryPasses{}, recoveredBytes{}, adapterFeedbackBytes{};
 };
 
 struct SurfaceAllocation {

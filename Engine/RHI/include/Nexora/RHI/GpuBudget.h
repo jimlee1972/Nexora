@@ -43,7 +43,7 @@ class GpuBudgetDomain final {
 
 public:
   struct Usage {
-    Size limit{UINT64_MAX}, reserved{}, local{}, residual{}, refusals{};
+    Size limit{UINT64_MAX}, reserved{}, local{}, residual{}, refusals{}, feedback{};
     bool Pressure() const { return reserved > limit; }
     Size Available() const { return limit - (std::min)(limit, reserved); }
   };
@@ -51,6 +51,7 @@ public:
 private:
   mutable std::mutex mutex_;
   Usage usage_;
+  Size recent_{};
 
 public:
   Usage Snapshot() const {
@@ -59,11 +60,20 @@ public:
   }
   // The latest sample replaces older observations. Never deduct another
   // member's local allocation twice, or credit host allocations as local.
-  Usage Refresh(Size budget, Size usage) {
+  Usage Refresh(Size budget, Size usage, bool measured = true) {
     std::lock_guard lock(mutex_);
     usage_.residual = usage - (std::min)(usage, usage_.local);
     const auto safe = budget - budget / 5;
-    usage_.limit = safe - (std::min)(safe, usage_.residual);
+    // Absorb lagging driver samples without charging current residual usage twice.
+    // A capacity fallback cannot train the estimate or clear a measured spike.
+    if (measured) {
+      recent_ -= recent_ / 8 + (recent_ % 8 != 0);
+      recent_ = (std::max)(recent_, usage_.residual);
+    }
+    const Size spare = safe - (std::min)(safe, usage_.residual);
+    usage_.feedback =
+        (std::min)({recent_ - (std::min)(recent_, usage_.residual), spare / 32, Size{16} << 20});
+    usage_.limit = spare - usage_.feedback;
     return usage_;
   }
   class Reservation final {

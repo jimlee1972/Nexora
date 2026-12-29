@@ -66,6 +66,7 @@ public:
     std::size_t maximum_textures{64};
     // Logical RGBA/BGRA texel bytes, not native heap/driver allocation size.
     std::uint64_t maximum_bytes{64U * 1024U * 1024U};
+    rhi::GpuMemoryMaintenance maintenance{250, 20};
   };
   struct Statistics final {
     std::size_t resident_textures{}, leased_textures{}, cached_textures{}, quarantined_textures{};

@@ -361,6 +361,24 @@ struct MetalDevice::BufferRecord final {
 
 MetalDevice::MetalDevice(const DeviceCreationOptions &options) {
   ConfigureMemory(options);
+  if (pages_.Automatic()) {
+    if (@available(macOS 10.13, iOS 11.0, *)) {
+      pages_.Residency(
+          GpuResidencyMode::MetalPurgeable, nullptr,
+          [](void *, std::uint64_t kind, void *storage, bool restore) noexcept {
+            const auto state = restore ? MTLPurgeableStateNonVolatile : MTLPurgeableStateVolatile;
+            if (kind == 1)
+              [static_cast<MetalBufferPage *>(storage)->buffer setPurgeableState:state];
+            else if (kind == 3)
+              [static_cast<MetalTexturePage *>(storage)->linear setPurgeableState:state];
+            else if (@available(macOS 10.15, iOS 13.0, *))
+              [static_cast<MetalTexturePage *>(storage)->heap setPurgeableState:state];
+            else
+              return false;
+            return true;
+          });
+    }
+  }
   owned_deferred_enabled_ = options.enable_owned_deferred_submission;
   timeline_requested_ = options.enable_native_submission_timeline;
   queue_handoffs_requested_ = options.enable_native_queue_handoffs;

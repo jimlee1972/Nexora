@@ -33,6 +33,7 @@ enum class GpuBudgetSource {
   MetalWorkingSet,
   SystemEstimate
 };
+enum class GpuResidencyMode { ReleaseOnly, D3D12Eviction, MetalPurgeable, VulkanPriority };
 enum class GpuAllocationKind { Resource, Auxiliary, Pipeline, Driver };
 struct GpuAllocationSite {
   std::uint64_t id{}, offset{}, bytes{};
@@ -44,6 +45,7 @@ struct GpuAllocationSite {
 struct GpuPageProfile {
   std::uint64_t id{}, heap{}, memory_class{}, capacity{}, free_bytes{}, largest_gap{};
   std::vector<GpuAllocationSite> allocations;
+  bool deprioritized{};
 };
 struct GpuMemoryProfile {
   std::uint64_t checkpoint{}, outstanding_count{}, outstanding_bytes{};
@@ -54,6 +56,10 @@ struct GpuMemoryMaintenance {
   std::uint32_t fragmentation_percent{20};
 };
 struct GpuMemoryStatistics final {
+  GpuResidencyMode residency_mode{};
+  std::uint64_t deprioritized_bytes{}, residency_drops{}, residency_restores{},
+      residency_failures{};
+  std::uint64_t feedback_reserve_bytes{}, next_pipeline_reserve_bytes{};
   std::uint64_t maintenance_us{}, maintenance_steps{}, maintenance_skips{};
   GpuBudgetSource budget_source{};
   // The residual is a sample, not another allocation. It may include other clients.
@@ -358,6 +364,10 @@ public:
   // Moved and Retired both complete a move. Retired releases surrendered handles only.
   // Other members of the group remain valid.
   [[nodiscard]] virtual GpuMemoryProfile ProfileGpuMemory(std::uint64_t = 0) const { return {}; }
+  // Only idle, non-aliased pool textures are candidates for automatic relocation.
+  virtual GpuMemoryStep MaintainIdleTextures(std::span<const TextureHandle>, GpuMemoryMaintenance) {
+    return GpuMemoryStep::Idle;
+  }
   virtual GpuMemoryStep MaintainGpuMemory(GpuMemoryMaintenance) { return GpuMemoryStep::Idle; }
   virtual GpuMemoryStep PumpGpuMemory() { throw std::logic_error("GPU compaction disabled"); }
   virtual void SetGpuMemoryBudget(std::uint64_t) { throw std::logic_error("GPU budget disabled"); }

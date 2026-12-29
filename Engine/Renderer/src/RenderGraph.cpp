@@ -38,8 +38,8 @@ struct RenderGraphTexturePool::State final {
   std::uint64_t bytes{}, created{}, hits{}, returned{}, discarded{};
   bool closed{};
   State(rhi::Device &d, Limits l) : device(d), limits(l) {
-    if (!l.maximum_textures || l.maximum_textures > Capacity || !l.maximum_bytes ||
-        l.maximum_bytes > 256U * 1024U * 1024U)
+    if (l.maintenance.fragmentation_percent > 100 || !l.maximum_textures ||
+        l.maximum_textures > Capacity || !l.maximum_bytes || l.maximum_bytes > 256U * 1024U * 1024U)
       throw std::invalid_argument("invalid graph texture pool limits");
   }
   void CheckThread() const {
@@ -56,6 +56,16 @@ struct RenderGraphTexturePool::State final {
   bool Contains(rhi::TextureHandle handle) const {
     return std::ranges::any_of(
         entries, [&](const auto &e) { return e.handle.IsValid() && e.handle == handle; });
+  }
+  void Maintain() {
+    if (!limits.maintenance.microseconds)
+      return;
+    std::array<rhi::TextureHandle, Capacity> idle{};
+    std::size_t count{};
+    for (const auto &e : entries)
+      if (e.handle.IsValid() && !e.leased && !e.quarantined)
+        idle[count++] = e.handle;
+    (void)device.MaintainIdleTextures(std::span(idle).first(count), limits.maintenance);
   }
   bool EvictIdle() {
     const auto pending = device.GpuMemoryUsage().pending_texture;
@@ -546,9 +556,12 @@ RenderGraphExecution RenderGraph::ExecuteDeferred(rhi::Device &device) {
 }
 RenderGraphExecution RenderGraph::ExecuteDeferred(rhi::Device &device,
                                                   const ExecutionOptions &options) {
+  const auto pool = options.transient_pool ? options.transient_pool->state_ : nullptr;
   auto execution = ExecuteImpl(device, options, true);
   if (options.memory_maintenance.microseconds)
     (void)device.MaintainGpuMemory(options.memory_maintenance);
+  else if (pool && !pool->closed)
+    pool->Maintain();
   return execution;
 }
 RenderGraphExecution RenderGraph::ExecuteImpl(rhi::Device &device, const ExecutionOptions &options,

@@ -11,6 +11,7 @@ Automatic admission keeps 20% headroom and deducts reported usage beyond local c
 The smaller of the automatic allowance and a positive ceiling applies. Automatic surfaces
 and [RHI devices](../RHI/README.md#shared-adapter-admission) share reservations per adapter.
 `adapterBudgetBytes`, `adapterReservedBytes` and `adapterRefusals` cover all participants.
+`adapterFeedbackBytes` reports additional shared headroom for recent native usage spikes.
 Manual-only surfaces retain independent limits.
 
 After an admission refusal or a newly observed overage, the next automatic acquire drains
