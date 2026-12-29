@@ -67,7 +67,10 @@ CLI build without a native gameplay module. Music and SFX voice cursors resume
 with matching WAVE data and available audio output.
 [Direct session restore](../../Tools/CLI/README.md#direct-session-restore) adds trusted
 V3 migration bytes, multiple 3D scenes, entity mappings and queued requests.
-Eligible snapshots also restore a verified hot-reloaded V3 generation at startup.
+Eligible snapshots restore a verified hot-reloaded V3 generation at startup.
+New files retain the original migration handoff so only the replacement
+starts. The current state is imported after host bindings are restored.
+Older snapshots retain their original startup migration sequence.
 [Session journals](../../Tools/CLI/README.md#session-journals) reconstruct deterministic
 dynamic Sprite sessions through verified fixed steps. Direct snapshots cover
 authored and runtime animation, Sprite pools, camera, Tilemaps, query indices,

@@ -103,10 +103,29 @@ def inspect_module_replay(args, package, environment, root):
     require(migrated[3]["format"] == "NexoraSession2", "reload did not capture a direct snapshot")
     load = {"backend": "vulkan", "sessionRevision": migrated[3]["sessionRevision"]}
     restored_session = session(("player_start", load), ("player_step", {"frames": 1}),
+                               ("player_session_save", {"sessionRevision": load["sessionRevision"]}),
                                ("player_stop", {}), ("player_logs", {}))
-    require(restored_session[0]["tick"] == 4 and "updates=5 fixed=5" in restored_session[3]["stderr"]
-            and "input import: sequence=4 held=1 pressed=0 legacy=1" in restored_session[3]["stderr"],
-            "reloaded generation did not resume")
+    logs = restored_session[4]["stderr"]
+    require(restored_session[0]["tick"] == 4 and restored_session[0]["moduleGeneration"] == 2
+            and logs.count("player gameplay start:") == 1
+            and "migration handoff: fixed=3 updates=3" in logs
+            and "updates=5 fixed=5 despawn=1" in logs
+            and "input import: sequence=4 held=1 pressed=0 legacy=1" in logs,
+            "reloaded generation or retained entity bindings did not resume")
+    load["sessionRevision"] = restored_session[2]["sessionRevision"]
+    again = session(("player_start", load), ("gameplay_reload_module", {}),
+                    ("player_step", {"frames": 1}), ("player_stop", {}), ("player_logs", {}),
+                    failures=[None, "reload_failed", None, None, None])
+    require(again[0]["tick"] == 5 and again[2]["tick"] == 6
+            and again[4]["stderr"].count("player gameplay start:") == 1
+            and "migration handoff: fixed=3 updates=3" in again[4]["stderr"]
+            and "updates=6 fixed=6 despawn=1" in again[4]["stderr"],
+            "resaving a restored replacement lost its migration handoff")
+    protected = session(("player_start", {"backend": "vulkan"}), ("player_step", {"frames": 7}),
+                        ("gameplay_reload_module", {}), ("player_status", {}), ("player_stop", {}),
+                        failures=[None, None, "reload_failed", None, None])
+    require(protected[3]["moduleGeneration"] == 1 and protected[3]["tick"] == 7,
+            "denied cached service write published a reload candidate")
     replacement.write_bytes(b"changed")
     session(("player_start", load), failures=["conflict"])
     del command[3:5]
@@ -162,7 +181,7 @@ def inspect_module_replay(args, package, environment, root):
     # Change only the private state fingerprint. The scene and ticks still match.
     path = root / "module.nxreplay"
     data = json.loads(path.read_text())
-    require(data["moduleBytes"] == 16 and data["format"] == "NexoraReplay3", "module metadata")
+    require(data["moduleBytes"] == 32 and data["format"] == "NexoraReplay3", "module metadata")
     require(data["steps"][0]["check"]["tick"] == 3 and restored[1]["traceMatches"]
             and restored[3]["firstMismatchStep"] == 2 and restored[3]["firstMismatchLiveTick"] == 4
             and restored[2]["advancedFrames"] == 2, "MCP step verification")

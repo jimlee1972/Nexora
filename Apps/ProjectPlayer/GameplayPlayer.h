@@ -215,6 +215,26 @@ struct PlayerGameplay final {
     CheckpointScope(const CheckpointScope &) = delete;
     CheckpointScope &operator=(const CheckpointScope &) = delete;
   };
+  bool ReloadModule(runtime::GameplayModuleHost &module, const std::filesystem::path &library,
+                    std::vector<std::byte> &handoff) {
+    if (probing)
+      return false;
+    runtime::GameplayModuleHost::ReloadTransaction guard{};
+    guard.context = this;
+    guard.capture_begin = [](void *context) noexcept {
+      auto &self = *static_cast<PlayerGameplay *>(context);
+      self.probing = true;
+      self.rejected = false;
+      return true;
+    };
+    guard.capture_valid = [](void *context) noexcept {
+      return !static_cast<PlayerGameplay *>(context)->rejected;
+    };
+    guard.capture_end = [](void *context) noexcept {
+      static_cast<PlayerGameplay *>(context)->probing = false;
+    };
+    return module.ReloadForCheckpoint(library, guard, handoff);
+  }
   bool RestoreModule(runtime::GameplayModuleHost &module, const std::vector<std::byte> &state) {
     CheckpointScope scope(*this);
     return module.RestoreCheckpoint(state) && !rejected;

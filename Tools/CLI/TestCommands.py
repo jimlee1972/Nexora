@@ -46,6 +46,41 @@ class Commands(unittest.TestCase):
             return None
         return value.get("result", value)
 
+    def test_replacement_handoff(self):
+        client = runpy.run_path(str(CLIENT))
+        session = client["SessionFile"](self.root / "replacement.nxsession")
+        payload = b"R2 5 \x00\n\xff a 1 0"
+        data = {
+            "format": "NexoraSession2",
+            "launch": "a" * 64,
+            "replacement": "b" * 64,
+            "world": payload.hex(),
+            "state": "3 0",
+            "tick": 3,
+            "steps": [],
+            "media": [],
+        }
+        saved = session.publish("0", data, False)
+        self.assertTrue(saved["ok"])
+        revision, record = session.read()
+        self.assertEqual(session.replacement_version(record["world"]), 2)
+        self.assertEqual(session.replacement_version(memoryview(payload)), 2)
+        self.assertEqual(session.replacement_version(b"R1 1 0"), 1)
+        self.assertEqual(session.replacement_version(b"1 0"), 0)
+        for damaged in (
+            b"R2 0  1",
+            b"R2 04 abcd 1",
+            b"R2 5 abcd 1",
+            b"R2 1 a ",
+            b"R3 1 a 1",
+            b"R2 1048577 a 1",
+        ):
+            with self.assertRaises(ValueError):
+                session.publish(revision, dict(data, world=damaged.hex()), False)
+            with self.assertRaises(ValueError):
+                session.replacement_version(memoryview(damaged))
+        self.assertEqual(session.read()[0], revision)
+
     def test_large_session_boundary(self):
         client = runpy.run_path(str(CLIENT))
         session = client["SessionFile"](self.root / "player.nxsession")

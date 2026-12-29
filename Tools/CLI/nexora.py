@@ -1739,6 +1739,29 @@ class SessionFile(ReplayFile):
         digest.update(world)
         return digest.hexdigest()
 
+    @staticmethod
+    def replacement_version(world):
+        # Only inspect the marker and bounded length. Native migration
+        # bytes may contain any value, including spaces and line endings.
+        inline = isinstance(world, str)
+        prefix = binascii.unhexlify(world[:24]) if inline else bytes(world[:12])
+        if not prefix.startswith(b"R"):
+            return 0
+        if prefix.startswith(b"R1 "):
+            return 1
+        match = re.match(rb"R2 ([1-9][0-9]{0,6}) ", prefix)
+        require(match is not None, "Invalid replacement marker")
+        size = int(match[1])
+        end = match.end() + size
+        length = len(world) // 2 if inline else len(world)
+        require(
+            size <= 1 << 20
+            and end + 1 < length
+            and (world[2 * end : 2 * end + 2] == "20" if inline else world[end] == 32),
+            "Invalid replacement handoff",
+        )
+        return 2
+
     def decode(self, raw):
         streamed = raw.startswith(self.magic)
         if streamed:
@@ -1827,9 +1850,7 @@ class SessionFile(ReplayFile):
             "Invalid session",
         )
         world = data["world"]
-        if streamed:
-            replacement = world[:3] == b"R1 "
-        else:
+        if not streamed:
             require(
                 isinstance(world, str)
                 and 0 < len(world) <= 2 * SESSION_INLINE_BYTES
@@ -1837,7 +1858,7 @@ class SessionFile(ReplayFile):
                 and re.fullmatch("[0-9a-f]+", world),
                 "Invalid world",
             )
-            replacement = world.startswith(b"R1 ".hex())
+        replacement = bool(self.replacement_version(world))
         require(replacement == ("replacement" in data), "Invalid replacement marker")
         require(
             isinstance(data["steps"], list) and len(data["steps"]) <= 128,
@@ -1987,7 +2008,7 @@ class ControlledPlayer:
                         continue
         return result
 
-    def launch(self, package, backend):
+    def launch(self, package, backend, *, resume_replacement=False):
         self.close()
         self.directory = tempfile.TemporaryDirectory(prefix="nexora-player-")
         self.stderr.clear()
@@ -2004,6 +2025,8 @@ class ControlledPlayer:
             command.append("--gameplay-module=" + str(config.module))
         if config.replacement:
             command.append("--reload-module=" + str(config.replacement))
+        if resume_replacement:
+            command.append("--resume-replacement")
         proc = subprocess.Popen(
             command,
             cwd=config.executable.parent,
@@ -2631,7 +2654,12 @@ class ControlledPlayer:
                             "conflict",
                             "Replay requires the same Player, package, module, backend, font and script",
                         )
-                self.launch(package, self.replay_backend)
+                resume_replacement = bool(
+                    saved and SessionFile.replacement_version(saved["world"]) == 2
+                )
+                self.launch(
+                    package, self.replay_backend, resume_replacement=resume_replacement
+                )
                 reply = self.exchange(None)
                 if self.config.font and reply["ok"]:
                     font = self.config.font
@@ -2663,7 +2691,16 @@ class ControlledPlayer:
                                 "conflict",
                                 "Session requires matching Player, package, script, backend, module and font",
                             )
-                        if "replacement" in saved:
+                        if (
+                            "replacement" in saved
+                            and file_digest(self.config.replacement)
+                            != saved["replacement"]
+                        ):
+                            self.finish()
+                            return failure(
+                                "conflict", "Replacement module changed before restore"
+                            )
+                        if "replacement" in saved and not resume_replacement:
                             migrated = self.exchange("reload")
                             if (
                                 not migrated["ok"]
@@ -2682,7 +2719,14 @@ class ControlledPlayer:
                             f"session_prepare {len(header)}", world=header
                         )
                         del header
-                        if not reply["ok"]:
+                        if not reply["ok"] or (
+                            resume_replacement
+                            and (
+                                reply["result"].get("moduleGeneration") != 2
+                                or file_digest(self.config.replacement)
+                                != saved["replacement"]
+                            )
+                        ):
                             self.finish()
                             return failure(
                                 "invalid_checkpoint", "Session preparation rejected"
@@ -2970,6 +3014,12 @@ class ControlledPlayer:
             if name == "gameplay_reload_module":
                 if not self.config.replacement:
                     return failure("unsupported", "No replacement module authorized")
+                if self.config.session and self.replacement_digest != file_digest(
+                    self.config.replacement
+                ):
+                    return failure(
+                        "conflict", "Replacement module changed during the session"
+                    )
                 line = "reload"
             elif name == "player_input":
                 line = "input {device} {control} {value}".format(**args)

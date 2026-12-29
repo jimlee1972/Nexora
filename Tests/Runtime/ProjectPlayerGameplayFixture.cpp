@@ -126,7 +126,7 @@ uint32_t Save(void *opaque, void *data, uint32_t capacity) {
   // probe even though the callback ignores the denial and returns valid bytes.
   if (state.fixed == 7 && !data)
     (void)state.mixer.set_bus_gain(state.mixer.context, NEXORA_AUDIO_BUS_MUSIC, .25F);
-  const std::uint64_t counters[]{state.fixed, state.updates};
+  const std::uint64_t counters[]{state.fixed, state.updates, state.scene, state.entity};
   if (data) {
     if (capacity < sizeof(counters))
       return 0;
@@ -136,12 +136,19 @@ uint32_t Save(void *opaque, void *data, uint32_t capacity) {
 }
 int32_t Restore(void *opaque, const void *data, uint32_t size) {
   auto &state = *static_cast<State *>(opaque);
-  std::uint64_t counters[2]{};
+  std::uint64_t counters[4]{};
   if (!data || size != sizeof(counters))
     return NEXORA_GAMEPLAY_ERROR_INVALID_ARGUMENT;
   std::memcpy(counters, data, sizeof(counters));
   // Hot reload invokes load_state before on_start. Direct import runs after on_start.
   if (state.actions.read_action) {
+    state.scene = counters[2];
+    state.entity = counters[3];
+    NexoraVec3 saved{};
+    if (state.host.read_component(state.host.context, state.entity, TransformType(), &saved,
+                                  sizeof(saved)) ||
+        saved.x != 4)
+      return NEXORA_GAMEPLAY_ERROR_LIFECYCLE;
     NexoraGameplayActionStateV1 action{};
     action.struct_size = sizeof(action);
     action.abi_version = 1;
@@ -153,6 +160,10 @@ int32_t Restore(void *opaque, const void *data, uint32_t size) {
     std::fprintf(stderr, "player input import: sequence=%llu held=%u pressed=%u legacy=%.0f\n",
                  static_cast<unsigned long long>(action.sequence), action.held, action.pressed,
                  snapshot.move_x);
+  } else {
+    std::fprintf(stderr, "player migration handoff: fixed=%llu updates=%llu\n",
+                 static_cast<unsigned long long>(counters[0]),
+                 static_cast<unsigned long long>(counters[1]));
   }
   state.fixed = counters[0];
   state.updates = counters[1];

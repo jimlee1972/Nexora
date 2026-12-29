@@ -62,10 +62,16 @@ saves seed held controls after module import and clear transient edges.
 The module work gate closes during state transfer.
 A failed candidate exits. This path requires a V3 module that accepts loading
 after startup when a module is present. A direct snapshot from the single
-authorized hot reload carries a generation marker. The launcher checks the
-replacement digest and migrates at tick zero before importing the snapshot.
-The Player checks the marker before passing bytes to the module. World and
-Sprite sections each have a 64 MiB limit. For native payloads over 8 MiB,
+authorized hot reload carries an `R2` marker and the exact pre-start migration
+bytes. Controlled reload guards both capture calls, including cached service
+writes. The launcher checks the replacement digest before and after activation.
+Its private `--resume-replacement` flag requires both authorized module paths.
+The Player opens only the replacement during session preparation. It passes
+the original handoff to `load_state` before `on_start`, restores host bindings,
+then imports and verifies the current module snapshot. No ticks run during
+preparation. The two V3 payloads each have a 1 MiB limit and count against
+the World section. Earlier `R1` snapshots still migrate at tick zero.
+World and Sprite sections each have a 64 MiB limit. For native payloads over 8 MiB,
 `session_save` announces `worldBytes` and streams a separate hex frame through
 a fixed-size buffer. The launcher stores the binary payload with bounded
 metadata as `NexoraSession3`. A truncated or invalid import aborts the candidate.

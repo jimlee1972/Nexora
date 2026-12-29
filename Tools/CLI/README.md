@@ -477,10 +477,16 @@ reload, small snapshots use `NexoraSession2`. Large snapshots use
 `NexoraSession3` with the same replacement digest and migration checks when
 a reload occurred. For any reloaded snapshot, supply the original
 module and the exact `--reload-module` binary on restart. The launcher verifies
-the replacement digest, repeats the migration once at startup, then restores
-the World and saved replacement bytes without executing previous ticks.
-The replacement must support activation at startup and restore stable host
-identifiers from its saved state. A failed migration discards the candidate.
+the replacement digest. New direct files preserve the exact migration bytes
+used for the replacement's first activation. Only that replacement is opened
+on restore. It receives the same pre-start import, starts once, then receives
+the saved module state after World and service restoration. Both payloads
+have individual 1 MiB limits within the World section. The launcher still
+checks the original binary's identity. Earlier files without the handoff use
+their original tick-zero reload sequence. Both paths skip previous ticks.
+The replacement must support activation in the startup World and restore
+stable host identifiers from its saved state. A failed migration discards
+the candidate. Keep both binaries unchanged through save and restore.
 
 All direct formats preserve native GameWorld audio, query bodies and character
 controller bindings. The Player can rebuild authored Sprite scenes from

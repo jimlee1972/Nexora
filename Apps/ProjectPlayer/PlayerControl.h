@@ -65,35 +65,50 @@ class PlayerControl {
     pending_.push_back(event);
     return true;
   }
-  bool prepared_{}, hasInputCheckpoint_{};
+  bool prepared_{}, hasInputCheckpoint_{}, resumeReplacement_{};
+  std::vector<std::byte> handoff_;
   static NexoraInputSnapshot LegacyInput(std::uint64_t tick, auto key) {
     return {tick, key(NEXORA_INPUT_KEY_D) - key(NEXORA_INPUT_KEY_A),
             key(NEXORA_INPUT_KEY_W) - key(NEXORA_INPUT_KEY_S),
             key(NEXORA_INPUT_KEY_SPACE) ? 1U : 0U, 0};
   }
   bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
-                      runtime::GameSceneSession *session, std::string bytes) {
+                      runtime::GameSceneSession *session, std::string bytes,
+                      const std::filesystem::path &library) {
     if (prepared_ || tick_ || running_ || !pending_.empty())
       return false;
     if (bytes.size() > session_wire::kMaxBytes)
       return false;
     std::istringstream in(std::move(bytes));
     const bool replacement = in.peek() == 'R';
-    if (replacement != (module.GetReloadStats().successful_reloads == 1))
+    if (replacement != (resumeReplacement_ || module.GetReloadStats().successful_reloads == 1))
       return false;
     if (replacement) {
       std::string tag;
-      if (!(in >> tag) || tag != "R1")
+      if (!(in >> tag) || tag != (resumeReplacement_ ? "R2" : "R1"))
         return false;
+      if (resumeReplacement_) {
+        std::size_t length{};
+        if (library.empty() || module.Generation() || !(in >> length) || !length ||
+            length > module.kMaximumStateBytes || in.get() != ' ')
+          return false;
+        handoff_.resize(length);
+        if (!in.read(reinterpret_cast<char *>(handoff_.data()), length) || in.get() != ' ')
+          return false;
+      }
     }
     std::size_t size{};
     runtime::Id scene{}, request{};
     if (!(in >> scene >> gameplay.updates >> gameplay.fixed_updates >> request >> size) ||
         scene != gameplay.scene || size > module.kMaximumStateBytes ||
-        bool(size) != module.IsLoaded() || in.get() != ' ')
+        bool(size) != (resumeReplacement_ || module.IsLoaded()) || in.get() != ' ')
       return false;
     std::vector<std::byte> state(size);
     if (size && !in.read(reinterpret_cast<char *>(state.data()), size))
+      return false;
+    // Reproduce the replacement's original pre-start import. The retired
+    // binary is never opened on this path. Its launch identity is still pinned.
+    if (resumeReplacement_ && !module.LoadReplacement(library, handoff_))
       return false;
     auto &world = gameplay.world.InternalWorld();
     if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) ||
@@ -149,6 +164,7 @@ class PlayerControl {
         return false;
     }
     tools.RestoreRequest(request);
+    resumeReplacement_ = false;
     prepared_ = true;
     return true;
   }
@@ -207,8 +223,15 @@ class PlayerControl {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
         return;
       }
-      if (module->GetReloadStats().successful_reloads)
-        header << "R1 ";
+      if (module->GetReloadStats().successful_reloads) {
+        if (handoff_.empty() || handoff_.size() > module->kMaximumStateBytes) {
+          std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
+          return;
+        }
+        header << "R2 " << handoff_.size() << ' ';
+        header.write(reinterpret_cast<const char *>(handoff_.data()), handoff_.size());
+        header << ' ';
+      }
       header << gameplay.scene << ' ' << gameplay.updates << ' ' << gameplay.fixed_updates << ' '
              << tools.LastRequest() << ' ' << native.size() << ' ';
       if (!native.empty())
@@ -435,6 +458,7 @@ class PlayerControl {
   }
 
 public:
+  explicit PlayerControl(bool resumeReplacement = false) : resumeReplacement_(resumeReplacement) {}
   control::PlayerTools tools;
   void ReportFailure(runtime::GameplayModuleHost &module) const {
     const auto failure = module.GetFailureState();
@@ -472,6 +496,12 @@ public:
       std::istringstream input(line.data());
       std::string op;
       input >> op;
+      if ((resumeReplacement_ && op != "session_prepare" && op != "script" && op != "blob" &&
+           op != "stop") ||
+          (prepared_ && op != "session_restore" && op != "tool" && op != "blob" && op != "stop")) {
+        std::cout << R"({"ok":false,"code":"invalid_checkpoint"})" << std::endl;
+        return false;
+      }
       runtime::Id id{};
       if (op == "tool" || op == "blob") {
         if (!tools.Handle(input, op == "blob", running_, gameplay, surface, session, project))
@@ -510,7 +540,7 @@ public:
         if (!(input >> length) || !End(input) || running_ ||
             (!prepare && (!prepared_ || length > (2u << 20))) ||
             !session_wire::ReadHex(std::cin, length, bytes) ||
-            !(prepare ? PrepareSession(gameplay, module, session, std::move(bytes))
+            !(prepare ? PrepareSession(gameplay, module, session, std::move(bytes), library)
                       : Restore(gameplay, std::as_bytes(std::span(bytes)), session))) {
           std::cout << R"({"ok":false,"code":"invalid_checkpoint"})" << std::endl;
           return false;
@@ -579,7 +609,8 @@ public:
         script_ = std::move(candidate);
         ++scriptGeneration_;
       } else if (op == "reload" && !running_ && !library.empty()) {
-        if (module.GetReloadStats().successful_reloads || !module.Reload(library)) {
+        if (module.GetReloadStats().successful_reloads ||
+            !gameplay.ReloadModule(module, library, handoff_)) {
           std::cerr << "Gameplay reload rejected: " << static_cast<int>(module.GetReloadFailure())
                     << '\n';
           std::cout << R"({"ok":false,"code":"reload_failed"})" << std::endl;

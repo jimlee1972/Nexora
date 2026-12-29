@@ -17,7 +17,9 @@
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <Windows.h>
 #else
 #include <dlfcn.h>
@@ -246,7 +248,22 @@ bool GameplayModuleHost::Load(const std::filesystem::path &library) {
   return true;
 }
 
-bool GameplayModuleHost::LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library) {
+bool GameplayModuleHost::LoadReplacement(const std::filesystem::path &library,
+                                         const std::vector<std::byte> &handoff) {
+  if (strict_transaction_ || handoff.empty() || handoff.size() > kMaximumStateBytes)
+    return false;
+  auto candidate = DynamicLibrary::Open(library);
+  if (!candidate)
+    return false;
+  std::scoped_lock lock(mutex_);
+  if (generation_ || !LoadLocked(candidate->Loader(), candidate.get(), &handoff))
+    return false;
+  static_cast<void>(candidate.release());
+  return true;
+}
+
+bool GameplayModuleHost::LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library,
+                                    const std::vector<std::byte> *handoff) {
   if (loaded_ || generation_ == std::numeric_limits<std::uint64_t>::max())
     return false;
   if (strict_transaction_ && library && !library->unloadable) {
@@ -265,6 +282,15 @@ bool GameplayModuleHost::LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrar
   NexoraGameModuleV3 candidate{};
   if (!Create(load, candidate, *candidate_host))
     return false;
+  if (handoff && (!(candidate.capabilities & NEXORA_GAMEPLAY_CAPABILITY_STATE_MIGRATION) ||
+                  !candidate.save_state || !candidate.load_state ||
+                  InvokeGameplay("Gameplay.load_state", [&] {
+                    return candidate.load_state(candidate.module_state, handoff->data(),
+                                                static_cast<std::uint32_t>(handoff->size()));
+                  }) != NEXORA_GAMEPLAY_OK)) {
+    InvokeGameplay("Gameplay.destroy", [&] { candidate.destroy(candidate.module_state); });
+    return false;
+  }
   if (InvokeGameplay("Gameplay.on_start", [&] {
         return candidate.on_start(candidate.module_state);
       }) != NEXORA_GAMEPLAY_OK) {
@@ -277,6 +303,11 @@ bool GameplayModuleHost::LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrar
   loaded_ = true;
   close_candidate.active = false;
   ++generation_;
+  if (handoff) {
+    ++generation_;
+    reload_stats_.successful_reloads = 1;
+    reload_stats_.migrated_bytes = static_cast<std::uint32_t>(handoff->size());
+  }
   reload_failure_ = ReloadFailure::None;
   OpenWorkLocked();
   return true;
@@ -297,6 +328,22 @@ bool GameplayModuleHost::Reload(const std::filesystem::path &library) {
 
 bool GameplayModuleHost::Reload(const std::filesystem::path &library,
                                 FileStabilization stabilization) {
+  return ReloadFile(library, stabilization, nullptr, nullptr);
+}
+bool GameplayModuleHost::ReloadForCheckpoint(const std::filesystem::path &library,
+                                             const ReloadTransaction &guard,
+                                             std::vector<std::byte> &handoff) {
+  if (strict_transaction_ || guard.begin || guard.commit || guard.rollback || guard.retire ||
+      guard.validate || !guard.capture_begin || !guard.capture_valid || !guard.capture_end) {
+    std::scoped_lock lock(mutex_);
+    reload_failure_ = ReloadFailure::Isolation;
+    return false;
+  }
+  return ReloadFile(library, {}, &guard, &handoff);
+}
+bool GameplayModuleHost::ReloadFile(const std::filesystem::path &library,
+                                    FileStabilization stabilization, const ReloadTransaction *guard,
+                                    std::vector<std::byte> *handoff) {
   const auto started = std::chrono::steady_clock::now();
   const auto reject = [&](ReloadFailure failure) {
     std::scoped_lock lock(mutex_);
@@ -341,7 +388,7 @@ bool GameplayModuleHost::Reload(const std::filesystem::path &library,
     return reject(ReloadFailure::Unavailable);
   const auto load = candidate_library->Loader();
   std::scoped_lock lock(mutex_);
-  if (!ReloadLocked(load, candidate_library.get()))
+  if (!ReloadLocked(load, candidate_library.get(), guard, handoff))
     return false;
   candidate_library.release();
   reload_stats_.last_reload_duration = std::chrono::steady_clock::now() - started;
@@ -349,18 +396,19 @@ bool GameplayModuleHost::Reload(const std::filesystem::path &library,
 }
 
 GameplayModuleHost::ReloadFailure
-GameplayModuleHost::CaptureLocked(std::vector<std::byte> &saved_state) {
-  const bool capture_guarded = transaction_.capture_begin != nullptr;
+GameplayModuleHost::CaptureLocked(std::vector<std::byte> &saved_state,
+                                  const ReloadTransaction &guard) {
+  const bool capture_guarded = guard.capture_begin != nullptr;
   {
     struct CaptureGuard final {
-      ReloadTransaction &hooks;
+      const ReloadTransaction &hooks;
       bool active;
       ~CaptureGuard() {
         if (active)
           hooks.capture_end(hooks.context);
       }
-    } capture{transaction_, capture_guarded};
-    if (capture_guarded && !transaction_.capture_begin(transaction_.context))
+    } capture{guard, capture_guarded};
+    if (capture_guarded && !guard.capture_begin(guard.context))
       return ReloadFailure::Isolation;
     const auto required = InvokeGameplay("Gameplay.save_state", [&] {
       return module_.save_state(module_.module_state, nullptr, 0);
@@ -372,7 +420,7 @@ GameplayModuleHost::CaptureLocked(std::vector<std::byte> &saved_state) {
           return module_.save_state(module_.module_state, saved_state.data(), required);
         }) != required)
       return ReloadFailure::SaveState;
-    if (capture_guarded && !transaction_.capture_valid(transaction_.context))
+    if (capture_guarded && !guard.capture_valid(guard.context))
       return ReloadFailure::Isolation;
   }
   return ReloadFailure::None;
@@ -419,7 +467,7 @@ GameplayModuleHost::CaptureCheckpoint(std::vector<std::byte> *output) {
   } reopen{*this};
   try {
     std::vector<std::byte> state;
-    if (CaptureLocked(state) != ReloadFailure::None)
+    if (CaptureLocked(state, transaction_) != ReloadFailure::None)
       return {};
     // Replay uses only the fingerprint. Persistence is a separate trusted host operation.
     std::uint64_t fingerprint = 14695981039346656037ULL;
@@ -435,13 +483,17 @@ GameplayModuleHost::CaptureCheckpoint(std::vector<std::byte> *output) {
 }
 
 bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
-                                      DynamicLibrary *candidate_library) {
+                                      DynamicLibrary *candidate_library,
+                                      const ReloadTransaction *guard,
+                                      std::vector<std::byte> *handoff) {
   const auto reject = [&](ReloadFailure failure) {
     reload_failure_ = failure;
     return false;
   };
   if (!loaded_)
     return reject(ReloadFailure::NotLoaded);
+  if (handoff && generation_ != 1)
+    return reject(ReloadFailure::RestartRequired);
   if (library_ != nullptr && candidate_library == nullptr)
     return reject(ReloadFailure::InvalidCandidate);
   if (strict_transaction_ && library_ && candidate_library &&
@@ -480,7 +532,8 @@ bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
       ~Reopen() { host.OpenWorkLocked(); }
     } reopen{*this};
     std::vector<std::byte> saved_state;
-    if (const auto result = CaptureLocked(saved_state); result != ReloadFailure::None)
+    if (const auto result = CaptureLocked(saved_state, guard ? *guard : transaction_);
+        result != ReloadFailure::None)
       return reject(result);
     const auto required = static_cast<std::uint32_t>(saved_state.size());
 
@@ -563,6 +616,8 @@ bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
     // The live generation retains its original host table through destruction/finalizers.
     host_.capabilities &= ~static_cast<std::uint64_t>(NEXORA_GAMEPLAY_CAPABILITY_RELOAD_CANDIDATE);
     transaction.active = false;
+    if (handoff)
+      *handoff = std::move(saved_state);
     return true;
   } catch (const std::exception &) {
     return reject(ReloadFailure::ResourceExhausted);

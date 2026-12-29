@@ -156,7 +156,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
   GpuInspection inspection;
-  PlayerControl control;
+  PlayerControl control(options.resume_replacement);
   PlayerMeshLod meshLod;
   std::uint64_t sprite_evictions{}, sprite_upload_bytes{};
 #if defined(NEXORA_PROJECT_PLAYER_2D)
@@ -192,6 +192,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     if (options.control && !control.Next(gameplay, module, surface, gpuBudget, inspection,
                                          options.reload_module, false, &session, project.get()))
       break;
+    if (options.resume_replacement && !module_loaded)
+      module_loaded = module.IsLoaded();
     if (options.maximum_frames && std::chrono::steady_clock::now() > deadline) {
       std::cerr << "Native game stalled beyond its bounded run deadline\n";
       failed = true;
@@ -516,12 +518,12 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
 #endif
         started = true;
         if (!options.gameplay_module.empty()) {
-          if (!module.Load(options.gameplay_module)) {
+          if (!options.resume_replacement && !module.Load(options.gameplay_module)) {
             std::cerr << "Game module initialization failed\n";
             failed = true;
             break;
           }
-          module_loaded = true;
+          module_loaded = module.IsLoaded();
           previous_tick = std::chrono::steady_clock::now();
         }
       }

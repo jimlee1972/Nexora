@@ -117,6 +117,15 @@ public:
   // Trusted host persistence only. Discard the fresh paused process on load failure.
   [[nodiscard]] StateProbe CaptureCheckpoint(std::vector<std::byte> *output);
   [[nodiscard]] bool RestoreCheckpoint(const std::vector<std::byte> &state);
+  // Trusted, module-state-only Player. Export the exact handoff consumed
+  // by a successful first reload. Only the capture group may be supplied.
+  [[nodiscard]] bool ReloadForCheckpoint(const std::filesystem::path &library,
+                                         const ReloadTransaction &guard,
+                                         std::vector<std::byte> &handoff);
+  // Fresh host only. Restore generation two without loading the retired
+  // library. Its handoff precedes on_start, the current checkpoint follows.
+  [[nodiscard]] bool LoadReplacement(const std::filesystem::path &library,
+                                     const std::vector<std::byte> &handoff);
 
   struct ReloadStats final {
     std::uint64_t successful_reloads{};
@@ -164,9 +173,16 @@ private:
   struct DynamicLibrary;
   [[nodiscard]] bool Create(NexoraGameModuleLoadV3Fn load, NexoraGameModuleV3 &module,
                             const NexoraGameplayHostV3 &host) const;
-  [[nodiscard]] bool LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library);
-  [[nodiscard]] bool ReloadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *candidate_library);
-  [[nodiscard]] ReloadFailure CaptureLocked(std::vector<std::byte> &saved_state);
+  [[nodiscard]] bool LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library,
+                                const std::vector<std::byte> *handoff = nullptr);
+  [[nodiscard]] bool ReloadFile(const std::filesystem::path &library,
+                                FileStabilization stabilization, const ReloadTransaction *guard,
+                                std::vector<std::byte> *handoff);
+  [[nodiscard]] bool ReloadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *candidate_library,
+                                  const ReloadTransaction *guard = nullptr,
+                                  std::vector<std::byte> *handoff = nullptr);
+  [[nodiscard]] ReloadFailure CaptureLocked(std::vector<std::byte> &saved_state,
+                                            const ReloadTransaction &guard);
   void QuiesceLocked() const noexcept;
   void ShutdownLocked() noexcept;
   void OpenWorkLocked() noexcept;

@@ -21,7 +21,7 @@ struct NativeOptions final {
   std::filesystem::path
       gameplay_module; // Explicit trusted executable code; never package discovery.
   std::filesystem::path reload_module;
-  bool gpu_profile{}, capture_frame{}, control{};
+  bool gpu_profile{}, capture_frame{}, control{}, resume_replacement{};
   std::uint32_t maximum_frames{}; // Zero runs until a real close request.
 };
 
@@ -38,7 +38,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   const bool has_gameplay = !options.gameplay_module.empty();
   const bool active_world = has_gameplay || options.control;
   if ((active_world && !gameplay.Initialize(project, options.save_directory)) ||
-      (has_gameplay && !module.Load(options.gameplay_module))) {
+      (has_gameplay && !options.resume_replacement && !module.Load(options.gameplay_module))) {
     std::cerr << "ProjectPlayer gameplay initialization failed\n";
     return 1;
   }
@@ -62,7 +62,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
   GpuInspection inspection;
-  PlayerControl control;
+  PlayerControl control(options.resume_replacement);
   control.tools.staticItems = project.RenderItems();
   PlayerMeshLod meshLod;
   std::uint64_t frames{};

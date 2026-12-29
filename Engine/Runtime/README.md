@@ -639,6 +639,19 @@ The owned table advertises at most its actual known allocation size, including a
 supplies a candidate host. An older negotiated prefix stays its original size; an oversized future
 suffix cannot be copied through this by-value C++ boundary and is not falsely advertised.
 
+The trusted [controlled Player](../../Apps/ProjectPlayer/README.md) can call
+`ReloadForCheckpoint` for its single replacement. This module-state-only
+operation accepts the complete capture guard group with no other transaction
+hooks. The guard brackets both save calls after quiescence. On success the
+caller owns the same bytes passed to the candidate. Failure preserves the
+previous output. `LoadReplacement` on a fresh module-state-only host uses
+those bytes for create, import and start in that order. Successful activation
+publishes generation two and opens its work gate. The Player later imports
+the current checkpoint into this generation. Invalid handoffs, import or
+startup failure leave the fresh host unloaded. Neither operation changes
+the V3 wire table or the strict transaction contract. Candidate callbacks
+still own their external effects. Native lifecycle verification is pending.
+
 A transaction may add host-only `RELOAD_CANDIDATE` after staging its unpublished context. Before
 candidate creation Runtime then requires module-only `RELOAD_LIFECYCLE` on both generations;
 absence rolls back staging and reports restart required without creating a candidate. This opt-in

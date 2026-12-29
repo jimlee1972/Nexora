@@ -47,6 +47,60 @@ int main(int argc, char **argv) {
   assert(!discovered.empty() && std::filesystem::equivalent(discovered, first));
   assert(nexora::runtime::GameplayModuleHost::Discover(first.parent_path(), "missing").empty());
 
+  {
+    using Host = nexora::runtime::GameplayModuleHost;
+    struct Guard {
+      bool active{}, valid{};
+      unsigned completed{};
+    } guard;
+    Host::ReloadTransaction capture{};
+    capture.context = &guard;
+    capture.capture_begin = [](void *context) noexcept {
+      auto &g = *static_cast<Guard *>(context);
+      return !std::exchange(g.active, true);
+    };
+    capture.capture_valid = [](void *context) noexcept {
+      auto &g = *static_cast<Guard *>(context);
+      return g.active && g.valid;
+    };
+    capture.capture_end = [](void *context) noexcept {
+      auto &g = *static_cast<Guard *>(context);
+      g.active = false;
+      ++g.completed;
+    };
+    std::vector<std::byte> handoff, current;
+    Host active(MakeHost());
+    assert(active.Load(first) && active.Update(.016));
+    assert(!active.ReloadForCheckpoint(second, capture, handoff));
+    assert(active.GetReloadFailure() == Host::ReloadFailure::Isolation);
+    assert(!guard.active && guard.completed == 1 && handoff.empty() && active.Generation() == 1);
+    guard.valid = true;
+    assert(!active.ReloadForCheckpoint(failing, capture, handoff));
+    assert(guard.completed == 2 && handoff.empty() && active.Generation() == 1);
+    const auto before = active.ProbeState();
+    assert(active.ReloadForCheckpoint(second, capture, handoff));
+    assert(guard.completed == 3 && active.Generation() == 2 &&
+           handoff.size() == sizeof(std::uint32_t));
+    assert(active.Update(.016));
+    const auto after = active.CaptureCheckpoint(&current);
+    assert(current != handoff && after.status == Host::StateProbe::Status::Captured);
+    assert(!active.ReloadForCheckpoint(first, capture, handoff) && !handoff.empty());
+    active.Unload();
+    Host fresh(MakeHost());
+    assert(!fresh.LoadReplacement(second, {}));
+    assert(!fresh.LoadReplacement(second, {std::byte{1}}));
+    assert(!fresh.LoadReplacement(failing, handoff) && !fresh.IsLoaded() &&
+           fresh.Generation() == 0);
+    assert(fresh.LoadReplacement(second, handoff) && fresh.Generation() == 2);
+    assert(fresh.GetReloadStats().successful_reloads == 1 &&
+           fresh.GetReloadStats().migrated_bytes == handoff.size());
+    assert(fresh.ProbeState().fingerprint == before.fingerprint);
+    assert(fresh.RestoreCheckpoint(current) && fresh.ProbeState().fingerprint == after.fingerprint);
+    assert(!fresh.AcquireWork(1) && fresh.AcquireWork(2));
+    fresh.Unload();
+    assert(!fresh.LoadReplacement(second, handoff));
+  }
+
   Barrier barrier;
   nexora::runtime::GameplayModuleHost host(MakeHost(), {&barrier, &WaitForJobs});
   assert(host.Load(first));

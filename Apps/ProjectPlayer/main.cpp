@@ -224,6 +224,10 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
       if (options.control)
         return Usage();
       options.control = true;
+    } else if (EqualAscii(value, "--resume-replacement")) {
+      if (options.resume_replacement)
+        return Usage();
+      options.resume_replacement = true;
     } else if (EqualAscii(value, "--gpu-profile")) {
       if (options.gpu_profile)
         return Usage();
@@ -280,6 +284,8 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
     } else
       return Usage();
   }
+  if (options.resume_replacement && options.reload_module.empty())
+    return Usage();
   if (!options.reload_module.empty() &&
       (!options.control || !has_gameplay ||
        std::filesystem::equivalent(options.reload_module, options.gameplay_module)))
