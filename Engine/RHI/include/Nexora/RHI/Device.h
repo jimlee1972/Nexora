@@ -277,6 +277,9 @@ public:
 
 protected:
   std::size_t upload_slot_{};
+  // A batch has one mapping/copy completion ticket. The default preserves
+  // the single-page SubmitColor contract for external adapters.
+  virtual unsigned SampledPatchLimit() const noexcept { return 1; }
   // Extend physical backing without changing the image or existing mappings.
   // Called only for an idle texture. False selects replacement on fixed heaps.
   virtual bool GrowSampledPages(TextureHandle, unsigned, unsigned) { return false; }

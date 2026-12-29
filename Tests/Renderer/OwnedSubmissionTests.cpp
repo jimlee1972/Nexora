@@ -635,11 +635,34 @@ public:
 };
 // Simulate an extendable sparse allocation with a budget of three additional pages.
 void SparseGrowth() {
+  // Keep bounded metadata without losing the full bounds used for a dense fallback.
+  detail::SampledTiles overflow(4096, 4096, {16, 16, 256});
+  overflow.Add({0, 0, 2048, 2048});
+  overflow.Add({4095, 4095, 1, 1});
+  Require(overflow.Count() == 257 && overflow.Bounds() == SampledRegion{0, 0, 4096, 4096},
+          "sparse overflow truncated the replacement bounds");
+  Reject([&] { (void)overflow.Missing({}, 256, 32, true); });
+  detail::SampledTiles border(32, 8, {8, 8, 3});
+  border.Add({16, 2, 1, 1});
+  border.Add({18, 3, 1, 1});
+  const std::array oldTiles{SampledRegion{0, 0, 8, 8}, SampledRegion{8, 0, 8, 8},
+                            SampledRegion{24, 0, 8, 8}};
+  const auto replacement = border.Missing(oldTiles, 3, 32, true);
+  Require(border.Count() == 2 && replacement.size() == 1 && replacement[0].region.x == 16 &&
+              replacement[0].release.x == 0,
+          "filtering border evicted a neighboring tile");
+
   struct Probe final : Device {
-    unsigned creates{}, capacity{}, attempts{}, patches{};
+    unsigned creates{}, capacity{}, attempts{}, patches{}, batches{}, declined{};
+    unsigned limit = SampledUpload::MaxPatches, stagingLimit = SampledUpload::MaxPatches;
+    bool ready = true, bc = true;
     std::uint64_t completed{};
     Backend GetBackend() const noexcept override { return Backend::Null; }
-    bool SupportsSampled(TextureEncoding) const override { return true; }
+    bool SupportsSampled(TextureEncoding encoding) const override {
+      return bc || encoding == TextureEncoding::Raw;
+    }
+    unsigned SampledPatchLimit() const noexcept override { return limit; }
+    bool ColorReady() override { return ready; }
     TextureHandle CreateSampled(const SampledUpload &chain) override {
       Require(chain.reserve && chain.reserve->capacity == 2, "initial sparse reserve");
       capacity = 2;
@@ -656,12 +679,30 @@ void SparseGrowth() {
     }
     void SubmitColor(TextureHandle, std::span<const std::byte>, std::uint32_t, bool,
                      const SampledUpload *chain) override {
-      if (!chain->release.Full()) {
-        Require(chain->patch == 3 && chain->release.x == 24 && chain->region.x == 32,
-                "recycled the wrong extension page");
-      } else if (chain->patch)
-        Require(chain->patch == ++patches && patches <= capacity,
-                "unexpected patch slot or replay");
+      if (!chain->patch)
+        return;
+      Require(chain->count == 1 && chain->CopyCount() == chain->patches.size() &&
+                  chain->CopyCount() <= limit && chain->patch == chain->patches.front().page &&
+                  chain->region == chain->patches.front().region &&
+                  chain->release == chain->patches.front().release,
+              "mip range and sparse copy count were conflated");
+      if (chain->CopyCount() > stagingLimit) {
+        ++declined;
+        throw GpuBudgetExceeded{};
+      }
+      ++batches;
+      for (unsigned i = 0; i < chain->CopyCount(); ++i) {
+        const auto item = chain->patches[i];
+        auto layout = chain->Patch(i);
+        Require(chain->Mip(i) == 0 && layout.offset == item.region.x * 4 && layout.stride == 256 &&
+                    layout.rows == 8 && layout.pitch == 32,
+                "wrong sparse staging source");
+        if (!item.release.Full()) {
+          if (item.region.x == 32 && batches == 3)
+            Require(item.page == 3 && item.release.x == 24, "recycled the wrong extension page");
+        } else
+          Require(item.page == ++patches && patches <= capacity, "unexpected patch slot or replay");
+      }
     }
     TextureHandle CreateTexture(const TextureDescriptor &) override { return {}; }
     void DestroyTexture(TextureHandle) override {}
@@ -692,7 +733,16 @@ void SparseGrowth() {
   bool ready = false;
   for (unsigned i = 0; i < 6 && !ready; ++i)
     ready = cache.PrefetchRegions(0, 0, first);
-  Require(ready && device.patches == 2, "initial sparse patches");
+  Require(ready && device.patches == 2 && device.batches == 1 && cache.PatchBatches() == 1 &&
+              cache.UploadedTiles() == 2 && cache.AdditionalTiles(0).size() == 2,
+          "initial sparse patches were serialized");
+  Probe single;
+  single.limit = 1;
+  GpuResidency serial(single, plan);
+  for (unsigned i = 0; i < 6 && !serial.PrefetchRegions(0, 0, first); ++i) {
+  }
+  Require(single.batches == 2 && single.patches == 2 && serial.UploadedTiles() == 2,
+          "single-patch compatibility lost");
   const auto original = cache.Texture(0);
   Require(!cache.PrefetchRegions(0, 0, next) && !device.attempts, "expanded while recording");
   cache.Seal(7);
@@ -715,6 +765,92 @@ void SparseGrowth() {
               cache.RecycledTiles() == 1 && cache.Texture(0) == original,
           "failed to recycle an extension page");
   cache.Seal(0);
+  const std::array jump{SampledRegion{42, 2, 1, 1}, SampledRegion{50, 2, 1, 1},
+                        SampledRegion{58, 2, 1, 1}, SampledRegion{50, 2, 1, 1}};
+  auto old = cache.AdditionalTiles(0);
+  const auto sent = device.batches;
+  device.ready = false;
+  Require(!cache.StreamRegions(0, 0, jump) && !cache.Resident(0) && !cache.ResidentBase(0) &&
+              cache.AdditionalTiles(0).empty() && !cache.StreamRegions(0, 0, jump) &&
+              device.batches == sent + 1 && cache.RecycledTiles() == 1,
+          "uncompleted multi-tile patch was published or resubmitted");
+  Reject([&] { (void)cache.Texture(0); });
+  device.ready = true;
+  Require(cache.StreamRegions(0, 0, jump) && cache.RecycledTiles() == 4 &&
+              cache.Texture(0) == original && cache.PatchBatches() == sent + 1 &&
+              cache.UploadedTiles() == 7 && old.at(2).x == 32,
+          "atomic multi-tile publication failed");
+  cache.Seal(0);
+  device.stagingLimit = 0;
+  Require(!cache.StreamRegions(0, 0, moved) && cache.StreamRegions(0, 0, jump) &&
+              cache.Resident(0) && cache.Texture(0) == original && cache.RecycledTiles() == 4,
+          "staging refusal damaged the previous window");
+  cache.Seal(0);
+  device.stagingLimit = 1;
+  ready = false;
+  for (unsigned i = 0; i < 6 && !ready; ++i)
+    ready = cache.StreamRegions(0, 0, moved);
+  Require(ready && device.declined > 3 && cache.RecycledTiles() == 7 &&
+              cache.Texture(0) == original,
+          "reduced upload batch did not converge");
+  cache.Seal(0);
+  const std::array edge{SampledRegion{15, 2, 2, 1}, SampledRegion{34, 2, 1, 1}};
+  Require(cache.StreamRegions(0, 0, edge) && cache.RecycledTiles() == 7,
+          "filter border displaced a live tile");
+
+  ResidencyPlan::Filtered blocks{
+      {18, 8, TextureFormat::Rgba8Unorm, ResourceState::ShaderRead, "tiles"},
+      TextureEncoding::BC1,
+      {}};
+  for (unsigned w = 18, h = 8;; w = (std::max)(1u, w / 2), h = (std::max)(1u, h / 2)) {
+    blocks.levels.emplace_back(((w + 3) / 4) * ((h + 3) / 4) * 8);
+    if (w == 1 && h == 1)
+      break;
+  }
+  for (std::size_t i = 0; i < blocks.levels[0].size(); i += 8) {
+    blocks.levels[0][i] = std::byte(i);
+    blocks.levels[0][i + 1] = std::byte{0xf8};
+  }
+  const auto reference = detail::ExpandBlocks(blocks.descriptor, blocks.encoding, blocks.levels[0]);
+  const std::array batch{SampledUpload::TilePatch{1, {8, 0, 8, 8}, {}},
+                         SampledUpload::TilePatch{2, {16, 0, 2, 8}, {}}};
+  for (bool native : {true, false}) {
+    device.bc = native;
+    blocks.Visit(
+        device, 0, batch.front().region,
+        [&](const SampledUpload &upload) {
+          Require(upload.CopyCount() == 2 && upload.expanded.empty() == native,
+                  "BC tile fallback incorrect");
+          for (unsigned i = 0; i < 2; ++i) {
+            auto layout = upload.Patch(i);
+            auto box = batch[i].region;
+            if (native) {
+              Require(layout.stride == 40 && layout.pitch == (i ? 8U : 16U) && layout.rows == 2 &&
+                          layout.offset == box.x / 4 * 8,
+                      "BC patch row layout");
+            } else {
+              Require(layout.bytes.size() == box.width * box.height * 4 &&
+                          layout.pitch == box.width * 4,
+                      "fallback decoded the entire mip");
+              std::array<std::byte, 64 * 8> staged{};
+              detail::StagePatch(staged.data(), 64, layout, TextureFormat::Rgba8Unorm);
+              for (unsigned row = 0; row < box.height; ++row)
+                Require(std::equal(staged.data() + row * 64,
+                                   staged.data() + row * 64 + layout.pitch,
+                                   reference.data() + (row * 18 + box.x) * 4),
+                        "tile edge decode mismatch");
+            }
+          }
+          return 1;
+        },
+        batch, {8, 8, 2}, true);
+  }
+  auto conflict = batch;
+  conflict[1].release = batch[0].region;
+  Reject([&] {
+    blocks.Visit(
+        device, 0, batch.front().region, [](const auto &) { return 1; }, conflict, {8, 8, 2}, true);
+  });
 }
 void ResidencyPolicy() {
   detail::GpuPages pages;

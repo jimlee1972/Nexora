@@ -1696,16 +1696,23 @@ request, with one to 64 rectangles. Poll until true before acquiring the texture
 Use this result to validate the requested union. `ResidentRegion` describes the
 initial rectangle only. On sparse D3D12, Metal and Vulkan layouts the first
 allocation reserves up to `ResidencyPlan::Asset::initialSparsePages` additional
-pages (default 8, valid range 1–256). Each poll can submit one missing tile
-after the last use completes. Acquisition is blocked during transfer. Overlapping
-requests reuse mapped tiles. A packed level or dense fallback covers the level.
+pages (default 8, valid range 1–256). Each poll can submit up to 32 missing
+tiles after the last use completes. A bounded union includes the complete
+filtering footprint before choosing reusable pages. One ticket covers all
+mapping changes and staged copies in a batch. The handle and views remain
+stable. Acquisition and coverage queries stay unavailable until the whole
+batch completes. Overlapping requests reuse mapped tiles. A packed level or
+dense fallback covers the level.
 Changing base or evicting the asset discards the accumulated region set.
 
 Use `StreamRegions(index, base, areas)` for a moving sampling window. Each call
 supplies the entire desired footprint. Once spare pages fill, an unpinned
-texture can reuse one previously added tile outside every requested rectangle
+texture can reuse previously added tiles outside every requested rectangle
 including filtering borders. The first rectangle and coarser levels remain
-mapped. `RecycledTiles()` counts completed page reuses for this cache.
+mapped. `PatchBatches()`, `UploadedTiles()` and `RecycledTiles()` count completed
+batches, transferred tiles and the reused subset for this cache.
+`AdditionalTiles(index)` returns a copy of the extra mapped tile extents.
+Use the original request to decide which texels can be filtered safely.
 Never sample old windows after requesting a new one. Poll until true
 before recording.
 
@@ -1722,8 +1729,16 @@ windows when handle stability matters. A larger moving window can replace the
 texture. Additive or pinned requests on fixed heaps and requests beyond the
 page limit can fall back to a bounding rectangle or full mip. Replacement can
 change the handle. Do not mix moving windows with additive requests that depend on prior
-windows. Vulkan requires device recreation if submission fails after a patch
-binding was accepted.
+windows. Staging quota refusals shrink the batch before trying eviction.
+The native adapters can decode unsupported BC storage one tile at a time.
+D3D12 groups tile mappings by backing heap and aligns each placed footprint.
+Vulkan binds the batch before the semaphore-ordered transfer. Metal records
+unmaps, maps and blits in the same command buffer. A failed post-bind submit
+on Vulkan or failed Metal transfer requires device recreation. External
+adapters default to one patch per ticket unless they override
+`SampledPatchLimit()` and consume every entry of the borrowed patch span.
+Rebuild C++ callers. Native sparse mapping, compressed upload and pressure
+validation remain pending.
 
 `GpuResidency::Seal` also offers completed unpinned textures and buffers to
 automatic GPU memory maintenance under a 200 microsecond soft scheduling budget

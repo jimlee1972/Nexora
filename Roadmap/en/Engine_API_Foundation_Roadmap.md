@@ -26,8 +26,10 @@ short-lived allocations from new live leases and rank live growth by source.
 [Interval and page reports](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
 cover skin compute, copy timing and compaction of retained mesh and sampled texture pages. Setup usage deltas
 inform automatic private reserves. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
-support incremental tile updates for multiple regions with bounded spare pages.
-Moving windows can recycle tiles outside the current filtering footprint.
+support incremental updates for up to 64 regions. D3D12, Metal and Vulkan
+can publish up to 32 missing tiles together after GPU completion. Moving
+windows recycle tiles outside the filtering footprint. Staging pressure
+reduces the batch size before eviction.
 D3D12 and Vulkan can extend backing in place for up to 256 additional pages.
 Metal supports a configurable initial reserve and replacement on overflow.
 RHI and Player profiling measure independent compute overlap. Player skinning

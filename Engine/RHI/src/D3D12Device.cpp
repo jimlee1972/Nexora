@@ -862,6 +862,7 @@ public:
                                   TextureHandle owner) override {
     return AllocateTexture(descriptor, true, owner);
   }
+  unsigned SampledPatchLimit() const noexcept override { return SampledUpload::MaxPatches; }
   bool SupportsSampled(TextureEncoding) const override { return true; }
   bool GrowSampledPages(TextureHandle handle, unsigned current, unsigned pages) override {
     std::lock_guard lock{mutex_};
@@ -3359,6 +3360,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
   std::array<D3D12_PLACED_SUBRESOURCE_FOOTPRINT, 32> footprints{};
   auto &footprint = footprints[0];
   const auto count = chain ? chain->count : 1;
+  const auto copies = chain ? chain->CopyCount() : 1;
+  static_assert(SampledUpload::MaxPatches <= 32);
   std::uint64_t fence_value{};
   std::uint64_t total{};
   std::uint32_t height{};
@@ -3390,12 +3393,16 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       device_->GetCopyableFootprints(&description, record.base, count, 0, footprints.data(),
                                      nullptr, nullptr, &total);
       if (patch) {
-        const auto layout = chain->Patch();
-        auto &tile = footprint.Footprint;
-        tile.Width = chain->region.width;
-        tile.Height = chain->region.height;
-        tile.RowPitch = (layout.pitch + 255u) & ~255u;
-        total = UINT64(tile.RowPitch) * layout.rows;
+        total = 0;
+        const auto format = footprint.Footprint.Format;
+        for (unsigned i = 0; i < copies; ++i) {
+          const auto layout = chain->Patch(i);
+          const auto &box = chain->patches[i].region;
+          auto &tile = footprints[i];
+          tile.Offset = (total + 511u) & ~UINT64{511};
+          tile.Footprint = {format, box.width, box.height, 1, (layout.pitch + 255u) & ~255u};
+          total = tile.Offset + UINT64(tile.Footprint.RowPitch) * layout.rows;
+        }
       }
       D3D12_HEAP_PROPERTIES heap{};
       heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_READBACK;
@@ -3418,13 +3425,10 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         const D3D12_RANGE empty{};
         Check(readback->Map(0, &empty, &mapped), "Map(texture upload)");
         if (patch) {
-          const auto layout = chain->Patch();
-          const auto &level = chain->levels[0];
-          const auto stride = footprint.Footprint.RowPitch;
-          for (unsigned y = 0; y < layout.rows; ++y)
-            detail::StageColor(static_cast<std::byte *>(mapped) + y * stride, stride,
-                               level.bytes.subspan(layout.offset + y * level.pitch, layout.pitch),
-                               layout.pitch, record.descriptor.format);
+          for (unsigned i = 0; i < copies; ++i)
+            detail::StagePatch(static_cast<std::byte *>(mapped) + footprints[i].Offset,
+                               footprints[i].Footprint.RowPitch, chain->Patch(i),
+                               record.descriptor.format);
         } else if (chain) {
           for (UINT i = 0; i < count; ++i) {
             const auto &level = chain->levels[i];
@@ -3447,7 +3451,7 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
               .enabled)
         Check(list.As(&enhanced), "QueryInterface(texture readback enhanced barriers)");
 #endif
-      if (patch && !chain->release.Full()) {
+      if (patch && chain->Recycling()) {
         D3D12_RESOURCE_BARRIER alias{};
         alias.Type = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
         alias.Aliasing.pResourceAfter = record.resource.Get();
@@ -3485,10 +3489,10 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       source.pResource = record.resource.Get();
       source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
       if (upload) {
-        for (UINT i = 0; i < count; ++i) {
+        for (UINT i = 0; i < copies; ++i) {
           destination.PlacedFootprint = footprints[i];
-          source.SubresourceIndex = record.base + i;
-          const auto area = patch ? chain->region : record.coverage;
+          source.SubresourceIndex = record.base + (patch ? 0 : i);
+          const auto area = patch ? chain->patches[i].region : record.coverage;
           if (patch)
             list->CopyTextureRegion(&source, area.x, area.y, 0, &destination, nullptr);
           else if (!i && !area.Full()) {
@@ -3525,31 +3529,50 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                    nullptr);
         Require(record.tiles && shape.WidthInTexels && shape.HeightInTexels,
                 "invalid sparse patch");
-        D3D12_TILED_RESOURCE_COORDINATE start{chain->region.x / shape.WidthInTexels,
-                                              chain->region.y / shape.HeightInTexels, 0,
-                                              record.base};
-        Require(chain->patch <= record.pageCapacity, "invalid tile page");
-        auto *heap = record.tiles.Get();
-        const UINT page = chain->patch - 1, countTiles = 1;
-        UINT offset = record.tileCount + page;
-        for (const auto &block : record.extensions) {
-          if (page < block.first)
-            break;
-          heap = block.heap.Get();
-          offset = page - block.first;
+        // Validate all pages and resolve extension blocks before the first
+        // queue mutation. A mapping call addresses exactly one physical heap.
+        constexpr auto batch = SampledUpload::MaxPatches;
+        std::array<D3D12_TILED_RESOURCE_COORDINATE, batch> previous{}, starts{};
+        std::array<UINT, batch> offsets{}, sizes{};
+        std::array<ID3D12Heap *, batch> heaps{};
+        UINT releases{};
+        const auto coordinate = [&](SampledRegion box) {
+          return D3D12_TILED_RESOURCE_COORDINATE{box.x / shape.WidthInTexels,
+                                                 box.y / shape.HeightInTexels, 0, record.base};
+        };
+        for (UINT i = 0; i < copies; ++i) {
+          const auto &item = chain->patches[i];
+          Require(item.page && item.page <= record.pageCapacity, "invalid tile page");
+          starts[i] = coordinate(item.region);
+          const UINT page = item.page - 1;
+          heaps[i] = record.tiles.Get();
+          offsets[i] = record.tileCount + page;
+          sizes[i] = 1;
+          for (const auto &block : record.extensions) {
+            if (page < block.first)
+              break;
+            heaps[i] = block.heap.Get();
+            offsets[i] = page - block.first;
+          }
+          if (!item.release.Full())
+            previous[releases++] = coordinate(item.release);
         }
-        D3D12_TILE_REGION_SIZE region{1, FALSE, 0, 0, 0};
-        if (!chain->release.Full()) {
-          const auto old = chain->release;
-          const D3D12_TILED_RESOURCE_COORDINATE previous{
-              old.x / shape.WidthInTexels, old.y / shape.HeightInTexels, 0, record.base};
+        if (releases) {
           const D3D12_TILE_RANGE_FLAGS flag = D3D12_TILE_RANGE_FLAG_NULL;
-          uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &previous, &region, nullptr, 1,
-                                          &flag, nullptr, &countTiles,
+          uploadQueue->UpdateTileMappings(record.resource.Get(), releases, previous.data(), nullptr,
+                                          nullptr, 1, &flag, nullptr, &releases,
                                           D3D12_TILE_MAPPING_FLAG_NONE);
         }
-        uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region, heap, 1, nullptr,
-                                        &offset, &countTiles, D3D12_TILE_MAPPING_FLAG_NONE);
+        for (UINT first = 0; first < copies;) {
+          auto end = first + 1;
+          while (end < copies && heaps[first] == heaps[end])
+            ++end;
+          uploadQueue->UpdateTileMappings(record.resource.Get(), end - first, starts.data() + first,
+                                          nullptr, heaps[first], end - first, nullptr,
+                                          offsets.data() + first, sizes.data() + first,
+                                          D3D12_TILE_MAPPING_FLAG_NONE);
+          first = end;
+        }
       } else if (record.tiles) {
         const bool partial = !record.coverage.Full();
         const UINT detail = partial ? record.region.NumTiles : 0;

@@ -404,6 +404,7 @@ public:
                                   TextureHandle owner) override {
     return AllocateTexture(descriptor, true, owner);
   }
+  unsigned SampledPatchLimit() const noexcept override { return SampledUpload::MaxPatches; }
   bool SupportsSampled(TextureEncoding e) const override {
     return e == TextureEncoding::Raw || bc_;
   }
@@ -2258,17 +2259,23 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
   auto byte_count =
       static_cast<VkDeviceSize>(descriptor.width) * descriptor.height * (half ? 8 : 4);
   std::array<VkBufferImageCopy, 32> regions{};
+  static_assert(SampledUpload::MaxPatches <= 32);
+  const auto copies = chain ? chain->CopyCount() : 1;
   if (chain) {
     byte_count = 0;
-    for (unsigned i = 0; i < chain->count; ++i) {
-      const auto &level = chain->levels[i];
+    for (unsigned i = 0; i < copies; ++i) {
+      const auto mip = chain->Mip(i);
+      const auto &level = chain->levels[mip];
       regions[i] = {byte_count, 0,
-                    0,          {VK_IMAGE_ASPECT_COLOR_BIT, target->base + i, 0, 1},
+                    0,          {VK_IMAGE_ASPECT_COLOR_BIT, target->base + mip, 0, 1},
                     {0, 0, 0},  {level.width, level.height, 1}};
       if (chain->patch) {
-        regions[i].imageOffset = {static_cast<int>(chain->region.x),
-                                  static_cast<int>(chain->region.y), 0};
-        regions[i].imageExtent = {chain->region.width, chain->region.height, 1};
+        const auto box = chain->patches[i].region;
+        regions[i].imageOffset = {static_cast<int>(box.x), static_cast<int>(box.y), 0};
+        regions[i].imageExtent = {box.width, box.height, 1};
+        auto layout = chain->Patch(i);
+        byte_count += VkDeviceSize(layout.pitch) * layout.rows;
+        continue;
       } else if (!i && target->mapping && !target->mapping->levels.empty()) {
         const auto &bind = target->mapping->levels.front();
         regions[i].imageOffset = bind.offset;
@@ -2354,9 +2361,15 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       void *mapped{};
       Check(functions_.MapMemory(device_, staging_memory, 0, byte_count, 0, &mapped), "map upload");
       if (chain) {
-        for (unsigned i = 0; i < chain->count; ++i) {
-          const auto &level = chain->levels[i];
+        for (unsigned i = 0; i < copies; ++i) {
           const auto &region = regions[i];
+          if (chain->patch) {
+            const auto layout = chain->Patch(i);
+            detail::StagePatch(static_cast<std::byte *>(mapped) + region.bufferOffset, layout.pitch,
+                               layout, descriptor.format);
+            continue;
+          }
+          const auto &level = chain->levels[i];
           const auto block = chain->encoding == TextureEncoding::Raw ? 1u : 4u;
           const auto unit = level.pitch / ((level.width + block - 1) / block);
           const auto pitch = ((region.imageExtent.width + block - 1) / block) * unit;
@@ -2394,8 +2407,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                                    0,         {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
                                    {0, 0, 0}, {descriptor.width, descriptor.height, 1}};
     if (upload)
-      functions_.CmdCopyBufferToImage(command_buffer, staging, image, layout,
-                                      chain ? chain->count : 1, chain ? regions.data() : &region);
+      functions_.CmdCopyBufferToImage(command_buffer, staging, image, layout, copies,
+                                      chain ? regions.data() : &region);
     else
       functions_.CmdCopyImageToBuffer(command_buffer, image, layout, staging, 1, &region);
     // Restore the layout the render graph last recorded, so the readback leaves no trace.
@@ -2428,20 +2441,24 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
         b.memory = target->memory;
       for (auto &b : map.opaque)
         b.memory = target->memory;
-      std::array<VkSparseImageMemoryBind, 2> patch{};
+      // Bind all removals and new addresses atomically with respect to
+      // the upload semaphore. Each tile targets the same exposed mip.
+      std::array<VkSparseImageMemoryBind, 2 * SampledUpload::MaxPatches> patch{};
       unsigned changed = 0;
-      if (!chain->release.Full()) {
-        const auto old = chain->release;
-        patch[changed++] = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
-                            {static_cast<int>(old.x), static_cast<int>(old.y), 0},
-                            {old.width, old.height, 1},
-                            VK_NULL_HANDLE,
-                            0,
-                            0};
+      for (const auto &item : chain->patches) {
+        const auto old = item.release;
+        if (!old.Full())
+          patch[changed++] = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
+                              {static_cast<int>(old.x), static_cast<int>(old.y), 0},
+                              {old.width, old.height, 1},
+                              VK_NULL_HANDLE,
+                              0,
+                              0};
       }
-      if (chain->patch) {
-        Require(chain->patch <= map.capacity, "invalid sparse image page");
-        const unsigned page = chain->patch - 1;
+      for (unsigned i = 0; i < chain->patches.size(); ++i) {
+        const auto index = chain->patches[i].page;
+        Require(index && index <= map.capacity, "invalid sparse image page");
+        const unsigned page = index - 1;
         auto memory = target->memory;
         auto offset = map.spareOffset + page * map.pageBytes;
         for (const auto &block : map.extensions) {
@@ -2451,8 +2468,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
           offset = (page - block.first) * map.pageBytes;
         }
         patch[changed++] = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
-                            regions[0].imageOffset,
-                            regions[0].imageExtent,
+                            regions[i].imageOffset,
+                            regions[i].imageExtent,
                             memory,
                             offset,
                             0};

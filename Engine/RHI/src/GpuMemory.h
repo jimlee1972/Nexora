@@ -30,6 +30,13 @@ inline void StageColor(std::byte *output, std::size_t stride, std::span<const st
       }
   }
 }
+inline void StagePatch(std::byte *output, std::size_t stride,
+                       const SampledUpload::PatchLayout &layout, TextureFormat format) noexcept {
+  for (unsigned y = 0; y < layout.rows; ++y)
+    StageColor(output + y * stride, stride,
+               layout.bytes.subspan(layout.offset + y * layout.stride, layout.pitch), layout.pitch,
+               format);
+}
 struct BudgetSample {
   // Vulkan exposes up to 16 heaps. Other backends use one aggregate sample.
   static constexpr std::size_t MaxHeaps = 16;

@@ -1,8 +1,8 @@
 #pragma once
 #include "Nexora/RHI/BlockTexture.h"
 #include "Nexora/RHI/DeviceSession.h"
+#include "Nexora/RHI/SampledTiles.h"
 #include <algorithm>
-#include <set>
 #include <tuple>
 #include <variant>
 
@@ -25,7 +25,9 @@ struct ResidencyPlan {
       return out;
     }
     template <class F>
-    std::uint64_t Visit(Device &device, unsigned base, SampledRegion area, F send) const {
+    std::uint64_t Visit(Device &device, unsigned base, SampledRegion area, F send,
+                        std::span<const SampledUpload::TilePatch> patches = {},
+                        SampledUpload::Pages pages = {}, bool compactDecode = false) const {
       std::vector<std::span<const std::byte>> spans(levels.begin(), levels.end());
       const SampledUpload all(descriptor, encoding, spans);
       if (base >= all.count)
@@ -34,14 +36,36 @@ struct ResidencyPlan {
       tail.width = all.levels[base].width;
       tail.height = all.levels[base].height;
       spans.erase(spans.begin(), spans.begin() + base);
-      const SampledUpload checked(tail, encoding, spans);
+      SampledUpload checked(tail, encoding, spans, base, descriptor.width, descriptor.height, area);
       const bool aligned = !(tail.width % 4 || tail.height % 4);
       if (encoding == TextureEncoding::Raw ||
           (device.SupportsSampled(encoding) &&
-           (device.GetBackend() != Backend::Direct3D12 || aligned)))
-        return send(
-            SampledUpload(tail, encoding, spans, base, descriptor.width, descriptor.height, area));
+           (device.GetBackend() != Backend::Direct3D12 || aligned))) {
+        if (!patches.empty())
+          checked.SetPatches(patches, pages);
+        return send(checked);
+      }
       std::vector<std::vector<std::byte>> decoded;
+      if (compactDecode && !patches.empty() && !(pages.width % 4 || pages.height % 4)) {
+        checked.SetPatches(patches, pages);
+        decoded.reserve(patches.size());
+        std::array<std::span<const std::byte>, SampledUpload::MaxPatches> tiles{};
+        std::vector<std::byte> blocks;
+        for (unsigned i = 0; i < patches.size(); ++i) {
+          const auto layout = checked.Patch(i);
+          blocks.resize(std::size_t(layout.pitch) * layout.rows);
+          for (unsigned row = 0; row < layout.rows; ++row)
+            std::copy_n(layout.bytes.data() + layout.offset + row * layout.stride, layout.pitch,
+                        blocks.data() + row * layout.pitch);
+          auto d = tail;
+          d.width = patches[i].region.width;
+          d.height = patches[i].region.height;
+          decoded.push_back(detail::ExpandBlocks(d, encoding, blocks));
+          tiles[i] = decoded.back();
+        }
+        checked.expanded = std::span(tiles).first(patches.size());
+        return send(checked);
+      }
       for (unsigned i = 0; i < checked.count; ++i) {
         auto d = tail;
         d.width = checked.levels[i].width;
@@ -49,8 +73,11 @@ struct ResidencyPlan {
         decoded.push_back(detail::ExpandBlocks(d, encoding, spans[i]));
         spans[i] = decoded.back();
       }
-      return send(SampledUpload(tail, TextureEncoding::Raw, spans, base, descriptor.width,
-                                descriptor.height, area));
+      SampledUpload raw(tail, TextureEncoding::Raw, spans, base, descriptor.width,
+                        descriptor.height, area);
+      if (!patches.empty())
+        raw.SetPatches(patches, pages);
+      return send(raw);
     }
     std::uint64_t Begin(Device &device, unsigned base, SampledRegion area = {}) const {
       return Visit(device, base, area, [&](const SampledUpload &upload) {
@@ -111,14 +138,13 @@ class GpuResidency final {
     SampledRegion area{}, requestedArea{};
     SampledUpload::Pages pages{}, nextPages{};
     std::vector<SampledRegion> additions;
-    SampledRegion pendingTile{};
-    std::size_t pendingIndex{};
+    std::vector<SampledUpload::TilePatch> pendingTiles;
     TextureHandle previous{};
     std::uint64_t previousFence{};
     std::uint64_t fence{}, use{};
     unsigned priority{};
     bool pinned{}, recording{}, seen{};
-    bool Patching() const noexcept { return ticket && !pendingTile.Full(); }
+    bool Patching() const noexcept { return ticket && !pendingTiles.empty(); }
     bool Loaded() const noexcept { return buffer.IsValid() || texture.IsValid(); }
   };
   Device &device_;
@@ -126,7 +152,8 @@ class GpuResidency final {
   std::vector<Slot> slots_;
   std::vector<TextureHandle> idle_;
   std::vector<BufferHandle> buffers_;
-  std::uint64_t clock_{}, evictions_{}, reloads_{}, recycled_tiles_{};
+  std::uint64_t clock_{}, evictions_{}, reloads_{}, recycled_tiles_{}, uploaded_tiles_{},
+      patch_batches_{};
 
   // Slots are sized once at construction. Only scan active transfers during a poll.
   std::array<Slot *, Device::MaxUploads> active_{};
@@ -143,13 +170,23 @@ class GpuResidency final {
         auto handle = device_.PollColorUpload(slot.ticket);
         if (!handle.IsValid())
           continue;
-        if (handle == slot.texture) {
-          if (slot.pendingIndex == slot.additions.size())
-            slot.additions.push_back(slot.pendingTile);
-          else {
-            slot.additions.at(slot.pendingIndex) = slot.pendingTile;
-            ++recycled_tiles_;
+        if (slot.Patching()) {
+          if (handle != slot.texture)
+            throw DeviceLostError("sparse upload changed the resident handle");
+          // Capacity was reserved before submission. Publish the whole set
+          // only once its shared ticket completes, without further allocation.
+          for (const auto &item : slot.pendingTiles) {
+            const auto index = item.page - 1;
+            if (index == slot.additions.size())
+              slot.additions.push_back(item.region);
+            else {
+              slot.additions.at(index) = item.region;
+              ++recycled_tiles_;
+            }
           }
+          ++patch_batches_;
+          uploaded_tiles_ += slot.pendingTiles.size();
+          slot.pendingTiles.clear();
           slot.use = ++clock_;
           slot.ticket = 0;
           pending = nullptr;
@@ -284,17 +321,26 @@ public:
   // False means pending or busy. Poll each frame, even when the requested level changes.
   [[nodiscard]] std::optional<unsigned> ResidentBase(std::size_t id) const {
     const auto &slot = slots_.at(id);
-    if (slot.Patching() || !slot.texture.IsValid())
+    if (!slot.texture.IsValid() || !Resident(id))
       return {};
     return slot.base;
   }
   [[nodiscard]] std::optional<SampledRegion> ResidentRegion(std::size_t id) const {
     const auto &slot = slots_.at(id);
-    if (slot.Patching() || !slot.texture.IsValid())
+    if (!slot.texture.IsValid() || !Resident(id))
       return {};
     return slot.area;
   }
-  // Grow an immutable sampled mip in place, one previously unmapped tile per poll.
+  // These are physical tile extents beyond the initial rectangle. Their
+  // boundaries are not safe filtering borders. Use Regions to validate a
+  // requested sampling footprint before recording.
+  [[nodiscard]] std::vector<SampledRegion> AdditionalTiles(std::size_t id) const {
+    const auto &slot = slots_.at(id);
+    if (!slot.texture.IsValid() || !Resident(id))
+      return {};
+    return slot.additions;
+  }
+  // Grow one immutable sampled mip in place with one batch per poll.
   // A bounded spare-page reserve is charged on first allocation.
   [[nodiscard]] bool PrefetchRegions(std::size_t id, unsigned base,
                                      std::span<const SampledRegion> areas) {
@@ -332,47 +378,20 @@ private:
     const auto [w, h, capacity] = slot.pages;
     if (!w || !h)
       return Prefetch(id, base);
-    auto coverage = [&](SampledRegion a) {
-      if (a.Full())
-        return SampledRegion{0, 0, width, height};
-      const auto x = (a.x ? a.x - 1 : 0) / w * w, y = (a.y ? a.y - 1 : 0) / h * h;
-      return SampledRegion{x, y, (std::min)(width, (a.x + a.width + w) / w * w) - x,
-                           (std::min)(height, (a.y + a.height + h) / h * h) - y};
-    };
-    auto first = coverage(slot.area);
-    auto expand = [&] {
-      // Size a replacement once for the complete window. Limit sparse metadata
-      // even if the request covers millions of texels.
-      unsigned left = first.x, top = first.y, right = left + first.width,
-               bottom = top + first.height;
-      auto include = [&](SampledRegion b) {
-        left = (std::min)(left, b.x);
-        top = (std::min)(top, b.y);
-        right = (std::max)(right, b.x + b.width);
-        bottom = (std::max)(bottom, b.y + b.height);
-      };
-      std::set<std::pair<unsigned, unsigned>> needed;
-      if (!recycle || slot.pinned)
-        for (auto old : slot.additions) {
-          include(old);
-          needed.emplace(old.x, old.y);
-        }
-      for (auto region : areas) {
-        const auto box = coverage(region);
-        include(box);
-        for (unsigned y = box.y; y < box.y + box.height && needed.size() <= 256; y += h)
-          for (unsigned x = box.x; x < box.x + box.width && needed.size() <= 256; x += w)
-            if (x < first.x || x >= first.x + first.width || y < first.y ||
-                y >= first.y + first.height)
-              needed.emplace(x, y);
-      }
-      if (needed.size() > capacity && needed.size() <= 256 && capacity == slot.reservedPages) {
+    const auto first = slot.area.Coverage(width, height, w, h);
+    detail::SampledTiles window(width, height, slot.pages, first);
+    if (!recycle || slot.pinned)
+      window.Keep(slot.additions);
+    for (auto region : areas)
+      window.Add(region);
+    const auto needed = window.Count();
+    if (needed > capacity) {
+      if (needed <= 256 && capacity == slot.reservedPages) {
         const auto tiles = [&](unsigned x, unsigned y) {
           return ((x + w - 1) / w) * ((y + h - 1) / h);
         };
         const auto limit = tiles(width, height) - tiles(first.width, first.height);
-        const auto pages = (std::min)(limit, (std::max)(static_cast<unsigned>(needed.size()),
-                                                        (std::min)(256u, capacity * 2)));
+        const auto pages = (std::min)(limit, (std::max)(needed, (std::min)(256u, capacity * 2)));
         device_.CollectCompletedSubmissions();
         if (slot.recording || slot.fence > device_.CompletedSubmissionValue())
           return false;
@@ -385,69 +404,57 @@ private:
             slot.pages.capacity = slot.reservedPages = target;
             return false;
           } catch (const GpuBudgetExceeded &) {
-            if (target == needed.size()) {
+            if (target == needed) {
               EvictOne(slot.priority, &slot);
               return false;
             }
-            target = static_cast<unsigned>(needed.size());
+            target = needed;
           }
         }
         if (recycle && !slot.pinned)
           return Request(id, base, slot.area, pages);
       }
-      if (left == 0 && top == 0 && right == width && bottom == height)
+      const auto bounds = window.Bounds();
+      if (bounds.width == width && bounds.height == height)
         return Prefetch(id, base);
-      return Request(id, base, {left, top, right - left, bottom - top}, initial);
-    };
-    for (auto a : areas) {
-      auto box = coverage(a);
-      for (unsigned y = box.y; y < box.y + box.height; y += h)
-        for (unsigned x = box.x; x < box.x + box.width; x += w) {
-          if (x >= first.x && x < first.x + first.width && y >= first.y &&
-              y < first.y + first.height)
-            continue;
-          SampledRegion tile{x, y, (std::min)(width - x, w), (std::min)(height - y, h)};
-          if (std::find(slot.additions.begin(), slot.additions.end(), tile) != slot.additions.end())
-            continue;
-          auto index = slot.additions.size();
-          if (index >= capacity) {
-            if (!recycle || slot.pinned)
-              return expand();
-            // Inspect the full request before choosing a victim, including later rectangles.
-            auto victim = std::ranges::find_if(slot.additions, [&](SampledRegion old) {
-              return std::ranges::none_of(areas, [&](SampledRegion region) {
-                const auto bounds = coverage(region);
-                return old.x >= bounds.x && old.x < bounds.x + bounds.width && old.y >= bounds.y &&
-                       old.y < bounds.y + bounds.height;
-              });
-            });
-            if (victim == slot.additions.end())
-              return expand();
-            index = static_cast<std::size_t>(victim - slot.additions.begin());
-          }
-          device_.CollectCompletedSubmissions();
-          if (slot.recording || slot.fence > device_.CompletedSubmissionValue())
-            return false;
-          auto next = std::find(active_.begin(), active_.end(), nullptr);
-          if (next == active_.end())
-            return false;
-          slot.additions.reserve(capacity);
-          slot.ticket = source->Visit(device_, base, tile, [&](SampledUpload upload) {
-            upload.patch = static_cast<unsigned>(index + 1);
-            if (index < slot.additions.size())
-              upload.release = slot.additions[index];
-            upload.count = 1;
-            return device_.Begin(upload.descriptor, upload.levels[0].bytes, &upload, slot.texture);
-          });
-          if (slot.ticket) {
-            slot.pendingTile = tile;
-            slot.pendingIndex = index;
-            *next = &slot;
-          }
+      return Request(id, base, bounds, initial);
+    }
+
+    const auto limit = (std::clamp)(device_.SampledPatchLimit(), 1u, SampledUpload::MaxPatches);
+    auto pending = window.Missing(slot.additions, capacity, limit, recycle && !slot.pinned);
+    if (pending.empty())
+      return true;
+    device_.CollectCompletedSubmissions();
+    if (slot.recording || slot.fence > device_.CompletedSubmissionValue())
+      return false;
+    auto next = std::find(active_.begin(), active_.end(), nullptr);
+    if (next == active_.end())
+      return false;
+    slot.additions.reserve(capacity);
+    for (;;) {
+      try {
+        slot.ticket = source->Visit(
+            device_, base, pending.front().region,
+            [&](SampledUpload upload) {
+              return device_.Begin(upload.descriptor, upload.levels[0].bytes, &upload,
+                                   slot.texture);
+            },
+            pending, slot.pages, limit > 1);
+        if (slot.ticket) {
+          slot.pendingTiles = std::move(pending);
+          *next = &slot;
+        }
+        return false;
+      } catch (const GpuBudgetExceeded &) {
+        // Staging is admitted before mapping. Narrow this submission first
+        // and leave the currently published pages untouched on refusal.
+        if (pending.size() == 1) {
+          EvictOne(slot.priority, &slot);
           return false;
         }
+        pending.resize((pending.size() + 1) / 2);
+      }
     }
-    return true;
   }
 
 public:
@@ -488,7 +495,7 @@ private:
     auto pixels = source ? source->Pixels(scratch) : std::span<const std::byte>{};
     for (;;) {
       try {
-        slot.pendingTile = {};
+        slot.pendingTiles.clear();
         slot.nextPages = {0, 0, spare};
         slot.ticket =
             chain ? chain->Visit(device_, base, area,
@@ -536,7 +543,7 @@ public:
     const auto desired = range.first + level;
     TextureHandle fallback{};
     for (auto i = desired; i < range.first + range.count; ++i)
-      if (slots_[i].texture.IsValid() && !device_.IsTextureMoving(slots_[i].texture)) {
+      if (slots_[i].texture.IsValid() && Resident(i)) {
         fallback = Texture(i);
         if (i == desired)
           return fallback;
@@ -624,10 +631,15 @@ public:
   }
   bool Resident(std::size_t id) const {
     const auto &slot = slots_.at(id);
-    return slot.Loaded() && !slot.Patching();
+    if (!slot.Loaded() || slot.Patching() || device_.RequiresRecreation())
+      return false;
+    return slot.buffer.IsValid() ? slot.buffer != device_.GpuMemoryUsage().pending_buffer
+                                 : !device_.IsTextureMoving(slot.texture);
   }
   std::uint64_t Evictions() const { return evictions_; }
   std::uint64_t Reloads() const { return reloads_; }
   std::uint64_t RecycledTiles() const { return recycled_tiles_; }
+  std::uint64_t UploadedTiles() const { return uploaded_tiles_; }
+  std::uint64_t PatchBatches() const { return patch_batches_; }
 };
 } // namespace nexora::rhi
