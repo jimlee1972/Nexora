@@ -406,6 +406,7 @@ public:
   bool SupportsSampled(TextureEncoding e) const override {
     return e == TextureEncoding::Raw || bc_;
   }
+  bool GrowSampledPages(TextureHandle, unsigned, unsigned) override;
   TextureHandle CreateSampled(const SampledUpload &chain) override {
     auto d = chain.descriptor;
     d.initial_state = ResourceState::Undefined;
@@ -668,7 +669,15 @@ struct VulkanDevice::TextureRecord final {
   detail::GpuPages::Lease sampled_charge;
   VkDescriptorPool sampled_pool{};
   VkDescriptorSet sampled_set{};
+  struct Heap;
   struct Mapping {
+    struct Extension {
+      unsigned first;
+      detail::GpuPages::Lease charge;
+      std::shared_ptr<Heap> memory;
+    };
+    std::vector<Extension> extensions;
+    unsigned capacity{};
     VkDeviceSize spareOffset{}, pageBytes{};
     VkExtent3D tile{};
     std::vector<VkSparseImageMemoryBind> levels;
@@ -1632,6 +1641,7 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
           if (chain->reserve && !map->levels.empty()) {
             const auto spare = static_cast<unsigned>((std::min)(
                 VkDeviceSize(chain->reserve->capacity), (memory.size - offset) / memory.alignment));
+            map->capacity = spare;
             map->spareOffset = offset;
             map->pageBytes = memory.alignment;
             offset += spare * memory.alignment;
@@ -1748,6 +1758,28 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
   }
 }
 
+bool VulkanDevice::GrowSampledPages(TextureHandle handle, unsigned current, unsigned pages) {
+  std::lock_guard lock{mutex_};
+  auto &record = ValidateTextureLocked(handle);
+  Require(record.mapping && record.mapping->capacity == current && pages > current && pages <= 256,
+          "invalid sparse image expansion");
+  auto &map = *record.mapping;
+  const VkMemoryAllocateInfo info{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, nullptr,
+                                  (pages - current) * map.pageBytes, record.memory_type};
+  auto charge = pages_.Charge(info.allocationSize, allocation_heaps_[record.memory_type]);
+  auto heap = std::make_shared<TextureRecord::Heap>();
+  heap->owner = this;
+  VkDeviceMemory allocation{};
+  const auto result = functions_.AllocateMemory(device_, &info, nullptr, &allocation);
+  if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY)
+    throw GpuBudgetExceeded{};
+  Check(result, "sparse extension memory");
+  heap->allocation = allocation;
+  map.extensions.push_back({current, std::move(charge), std::move(heap)});
+  map.capacity = pages;
+  return true;
+}
+
 void VulkanDevice::DestroyTextureRecord(TextureRecord &texture) {
   if (texture.sampled_pool)
     functions_.DestroyDescriptorPool(device_, texture.sampled_pool, nullptr);
@@ -1760,6 +1792,7 @@ void VulkanDevice::DestroyTextureRecord(TextureRecord &texture) {
     texture.heap.reset();
   else if (!texture.slice && texture.memory != VK_NULL_HANDLE)
     functions_.FreeMemory(device_, texture.memory, nullptr);
+  texture.mapping.reset();
   texture.view = VK_NULL_HANDLE;
   texture.image = VK_NULL_HANDLE;
   texture.memory = VK_NULL_HANDLE;
@@ -2381,13 +2414,24 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                             0,
                             0};
       }
-      if (chain->patch)
+      if (chain->patch) {
+        Require(chain->patch <= map.capacity, "invalid sparse image page");
+        const unsigned page = chain->patch - 1;
+        auto memory = target->memory;
+        auto offset = map.spareOffset + page * map.pageBytes;
+        for (const auto &block : map.extensions) {
+          if (page < block.first)
+            break;
+          memory = block.memory->allocation;
+          offset = (page - block.first) * map.pageBytes;
+        }
         patch[changed++] = {{VK_IMAGE_ASPECT_COLOR_BIT, target->base, 0},
                             regions[0].imageOffset,
                             regions[0].imageExtent,
-                            target->memory,
-                            map.spareOffset + (chain->patch - 1) * map.pageBytes,
+                            memory,
+                            offset,
                             0};
+      }
       const VkSparseImageMemoryBindInfo tiles{
           image, changed ? changed : static_cast<unsigned>(map.levels.size()),
           changed ? patch.data() : map.levels.data()};

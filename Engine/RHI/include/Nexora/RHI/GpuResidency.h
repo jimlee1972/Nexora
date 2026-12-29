@@ -67,6 +67,7 @@ struct ResidencyPlan {
     std::variant<ResourcePlan::Buffer, ResourcePlan::Texture, Reload, Filtered> source;
     unsigned priority{};
     bool pinned{};
+    unsigned initialSparsePages{8};
   };
   std::vector<Asset> assets;
   struct Mips {
@@ -265,6 +266,8 @@ public:
     buffers_.reserve(plan_->assets.size());
     for (const auto &asset : plan_->assets) {
       auto &slot = slots_.emplace_back();
+      if (!asset.initialSparsePages || asset.initialSparsePages > 256)
+        throw std::invalid_argument("invalid initial sparse page reserve");
       slot.priority = asset.priority;
       slot.pinned = asset.pinned;
     }
@@ -319,8 +322,9 @@ private:
       return false;
     if (std::ranges::any_of(areas, [](auto area) { return area.Full(); }))
       return Prefetch(id, base);
+    const auto initial = plan_->assets[id].initialSparsePages;
     if (!slot.Loaded() || slot.base != base)
-      return Request(id, base, areas.front(), 8);
+      return Request(id, base, areas.front(), initial);
     if (device_.IsTextureMoving(slot.texture))
       return false;
     if (slot.area.Full())
@@ -347,15 +351,15 @@ private:
         right = (std::max)(right, b.x + b.width);
         bottom = (std::max)(bottom, b.y + b.height);
       };
-      if (!recycle || slot.pinned)
-        for (auto old : slot.additions)
-          include(old);
       std::set<std::pair<unsigned, unsigned>> needed;
+      if (!recycle || slot.pinned)
+        for (auto old : slot.additions) {
+          include(old);
+          needed.emplace(old.x, old.y);
+        }
       for (auto region : areas) {
         const auto box = coverage(region);
         include(box);
-        if (!recycle || slot.pinned)
-          continue;
         for (unsigned y = box.y; y < box.y + box.height && needed.size() <= 256; y += h)
           for (unsigned x = box.x; x < box.x + box.width && needed.size() <= 256; x += w)
             if (x < first.x || x >= first.x + first.width || y < first.y ||
@@ -363,13 +367,37 @@ private:
               needed.emplace(x, y);
       }
       if (needed.size() > capacity && needed.size() <= 256 && capacity == slot.reservedPages) {
-        const auto pages =
-            (std::max)(static_cast<unsigned>(needed.size()), (std::min)(256u, capacity * 2));
-        return Request(id, base, slot.area, pages);
+        const auto tiles = [&](unsigned x, unsigned y) {
+          return ((x + w - 1) / w) * ((y + h - 1) / h);
+        };
+        const auto limit = tiles(width, height) - tiles(first.width, first.height);
+        const auto pages = (std::min)(limit, (std::max)(static_cast<unsigned>(needed.size()),
+                                                        (std::min)(256u, capacity * 2)));
+        device_.CollectCompletedSubmissions();
+        if (slot.recording || slot.fence > device_.CompletedSubmissionValue())
+          return false;
+        // Retry with exactly the missing pages before evicting another asset.
+        auto target = pages;
+        for (;;) {
+          try {
+            if (!device_.GrowSampledPages(slot.texture, capacity, target))
+              break;
+            slot.pages.capacity = slot.reservedPages = target;
+            return false;
+          } catch (const GpuBudgetExceeded &) {
+            if (target == needed.size()) {
+              EvictOne(slot.priority, &slot);
+              return false;
+            }
+            target = static_cast<unsigned>(needed.size());
+          }
+        }
+        if (recycle && !slot.pinned)
+          return Request(id, base, slot.area, pages);
       }
       if (left == 0 && top == 0 && right == width && bottom == height)
         return Prefetch(id, base);
-      return Request(id, base, {left, top, right - left, bottom - top}, 8);
+      return Request(id, base, {left, top, right - left, bottom - top}, initial);
     };
     for (auto a : areas) {
       auto box = coverage(a);

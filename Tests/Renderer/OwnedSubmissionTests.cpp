@@ -289,6 +289,8 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
         device.WaitIdle();
       }
       Require(expanded && cache.Texture(5).IsValid(), "expanded sparse window did not converge");
+      if (backend == Backend::Direct3D12 || backend == Backend::Vulkan)
+        Require(cache.Texture(5) == stable, "sparse growth replaced native texture");
       cache.Seal(0);
     });
     streaming.Rebuild();
@@ -631,6 +633,89 @@ public:
   void WaitIdle() override { DrainMove(); }
   DeviceDiagnostics Diagnostics() const noexcept override { return {}; }
 };
+// Simulate an extendable sparse allocation with a budget of three additional pages.
+void SparseGrowth() {
+  struct Probe final : Device {
+    unsigned creates{}, capacity{}, attempts{}, patches{};
+    std::uint64_t completed{};
+    Backend GetBackend() const noexcept override { return Backend::Null; }
+    bool SupportsSampled(TextureEncoding) const override { return true; }
+    TextureHandle CreateSampled(const SampledUpload &chain) override {
+      Require(chain.reserve && chain.reserve->capacity == 2, "initial sparse reserve");
+      capacity = 2;
+      *chain.reserve = {8, 8, capacity};
+      return {++creates, 1};
+    }
+    bool GrowSampledPages(TextureHandle, unsigned current, unsigned target) override {
+      Require(current == capacity && target > current, "invalid extension range");
+      ++attempts;
+      if (target > 3)
+        throw GpuBudgetExceeded{};
+      capacity = target;
+      return true;
+    }
+    void SubmitColor(TextureHandle, std::span<const std::byte>, std::uint32_t, bool,
+                     const SampledUpload *chain) override {
+      if (!chain->release.Full()) {
+        Require(chain->patch == 3 && chain->release.x == 24 && chain->region.x == 32,
+                "recycled the wrong extension page");
+      } else if (chain->patch)
+        Require(chain->patch == ++patches && patches <= capacity,
+                "unexpected patch slot or replay");
+    }
+    TextureHandle CreateTexture(const TextureDescriptor &) override { return {}; }
+    void DestroyTexture(TextureHandle) override {}
+    PipelineHandle CreatePipeline(const PipelineDescriptor &) override { return {}; }
+    void DestroyPipeline(PipelineHandle) override {}
+    std::unique_ptr<CommandList> CreateCommandList(QueueType) override { return {}; }
+    std::uint64_t Submit(CommandList &) override { return 0; }
+    std::uint64_t CompletedSubmissionValue() const noexcept override { return completed; }
+    void WaitForSubmission(std::uint64_t) override {}
+    void Present(TextureHandle) override {}
+    void WaitIdle() override {}
+    DeviceDiagnostics Diagnostics() const noexcept override { return {}; }
+  } device;
+  auto plan = std::make_shared<ResidencyPlan>();
+  ResidencyPlan::Filtered image{
+      {64, 8, TextureFormat::Rgba8Unorm, ResourceState::ShaderRead, "growth"},
+      TextureEncoding::Raw,
+      {}};
+  for (unsigned side = 64; side; side /= 2)
+    image.levels.emplace_back(side * (std::max)(1u, side / 8) * 4);
+  plan->assets.push_back({std::move(image), 0, true, 257});
+  Reject([&] { GpuResidency invalid(device, plan); });
+  plan->assets.front().initialSparsePages = 2;
+  GpuResidency cache(device, plan);
+  const std::array first{SampledRegion{2, 2, 1, 1}, SampledRegion{10, 2, 1, 1},
+                         SampledRegion{18, 2, 1, 1}};
+  const std::array next{SampledRegion{26, 2, 1, 1}};
+  bool ready = false;
+  for (unsigned i = 0; i < 6 && !ready; ++i)
+    ready = cache.PrefetchRegions(0, 0, first);
+  Require(ready && device.patches == 2, "initial sparse patches");
+  const auto original = cache.Texture(0);
+  Require(!cache.PrefetchRegions(0, 0, next) && !device.attempts, "expanded while recording");
+  cache.Seal(7);
+  Require(!cache.PrefetchRegions(0, 0, next) && !device.attempts, "expanded before last use");
+  device.completed = 7;
+  Require(!cache.PrefetchRegions(0, 0, next) && device.attempts == 2 && device.capacity == 3,
+          "did not retry exact growth under pressure");
+  Require(!cache.PrefetchRegions(0, 0, next) && cache.PrefetchRegions(0, 0, next) &&
+              cache.PrefetchRegions(0, 0, first) && device.creates == 1 && device.patches == 3 &&
+              cache.Texture(0) == original,
+          "growth replaced texture or lost old pages");
+  cache.Seal(0);
+  Require(!cache.PrefetchRegions(0, 0, std::array{SampledRegion{34, 2, 1, 1}}) &&
+              cache.PrefetchRegions(0, 0, first) && cache.Texture(0) == original,
+          "refusal damaged resident pages");
+  cache.Seal(0);
+  cache.Prioritize(0, 0, false);
+  const std::array moved{SampledRegion{34, 2, 1, 1}, first[1], first[2]};
+  Require(!cache.StreamRegions(0, 0, moved) && cache.StreamRegions(0, 0, moved) &&
+              cache.RecycledTiles() == 1 && cache.Texture(0) == original,
+          "failed to recycle an extension page");
+  cache.Seal(0);
+}
 void ResidencyPolicy() {
   detail::GpuPages pages;
   DeviceCreationOptions options;
@@ -749,6 +834,7 @@ void ResidencyPolicy() {
           "freed site still flagged");
 }
 void RetirementModel() {
+  SparseGrowth();
   ResidencyPolicy();
   MoveDevice scheduled(true);
   const auto initial = scheduled.ProfileGpuMemory();

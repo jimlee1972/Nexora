@@ -1695,14 +1695,11 @@ For additive requests use `PrefetchRegions(index, base, areas)` from the first
 request, with one to 64 rectangles. Poll until true before acquiring the texture.
 Use this result to validate the requested union. `ResidentRegion` describes the
 initial rectangle only. On sparse D3D12, Metal and Vulkan layouts the first
-allocation charges up to eight extra pages. Each poll can submit one missing
-tile after the last use completes. The existing native texture and coarser mips
-stay in place. Acquisition is blocked during transfer. Overlapping requests
-reuse mapped tiles. A packed level or dense fallback already covers the level.
-At exhaustion, additive requests first try a replacement covering the bounding
-rectangle of all prior and requested tiles. A
-budget refusal can defer that replacement. Changing base or evicting the asset
-discards the accumulated region set. The caller supplies regions explicitly.
+allocation reserves up to `ResidencyPlan::Asset::initialSparsePages` additional
+pages (default 8, valid range 1–256). Each poll can submit one missing tile
+after the last use completes. Acquisition is blocked during transfer. Overlapping
+requests reuse mapped tiles. A packed level or dense fallback covers the level.
+Changing base or evicting the asset discards the accumulated region set.
 
 Use `StreamRegions(index, base, areas)` for a moving sampling window. Each call
 supplies the entire desired footprint. Once spare pages fill, an unpinned
@@ -1710,12 +1707,21 @@ texture can reuse one previously added tile outside every requested rectangle
 including filtering borders. The first rectangle and coarser levels remain
 mapped. `RecycledTiles()` counts completed page reuses for this cache.
 Never sample old windows after requesting a new one. Poll until true
-before recording. When every spare page is needed, a moving window can request
-a new sparse generation with space for up to 256 extra tiles. The allocator
-counts distinct tiles and charges the actual backend allocation. Pinning,
-larger requests or a backend limit can select the bounding rectangle instead.
-The handle can change during expansion. Full coverage remains the fallback
-when the rectangle spans the mip or sparse allocation is unavailable. Do not mix this with additive requests that depend on prior
+before recording.
+
+For up to 256 additional tiles, D3D12 and Vulkan can extend the backing of
+an idle sparse image in place. The allocator counts distinct tiles, retaining
+previous additions for additive and pinned requests. New heaps or memory blocks
+are charged to the texture's budget and retained through its retirement.
+Existing mappings, texture handles and views survive growth. On budget refusal
+the cache retries with just the required pages before attempting eviction of
+another eligible asset. A refused extension leaves the old mappings intact.
+
+Metal sparse heaps have fixed capacity. Set the initial reserve to fit known
+windows when handle stability matters. A larger moving window can replace the
+texture. Additive or pinned requests on fixed heaps and requests beyond the
+page limit can fall back to a bounding rectangle or full mip. Replacement can
+change the handle. Do not mix moving windows with additive requests that depend on prior
 windows. Vulkan requires device recreation if submission fails after a patch
 binding was accepted.
 

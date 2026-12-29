@@ -277,6 +277,9 @@ public:
 
 protected:
   std::size_t upload_slot_{};
+  // Extend physical backing without changing the image or existing mappings.
+  // Called only for an idle texture. False selects replacement on fixed heaps.
+  virtual bool GrowSampledPages(TextureHandle, unsigned, unsigned) { return false; }
   virtual TextureHandle CreateSampled(const SampledUpload &) {
     throw std::logic_error("sampled textures unsupported");
   }

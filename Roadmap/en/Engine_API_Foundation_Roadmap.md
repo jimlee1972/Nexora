@@ -27,8 +27,9 @@ short-lived allocations from new live leases and rank live growth by source.
 cover skin compute, copy timing and retained mesh page compaction. Setup usage deltas
 inform automatic private reserves. [RHI filtered textures](../../Engine/RHI/README.md#hardware-filtered-textures)
 support incremental tile updates for multiple regions with bounded spare pages.
-Moving windows can recycle tiles outside the current filtering footprint
-and request a larger sparse generation for up to 256 extra pages.
+Moving windows can recycle tiles outside the current filtering footprint.
+D3D12 and Vulkan can extend backing in place for up to 256 additional pages.
+Metal supports a configurable initial reserve and replacement on overflow.
 RHI diagnostics measure independent compute overlap. Residency maintenance
 includes idle textures and buffers. Native verification is pending.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)

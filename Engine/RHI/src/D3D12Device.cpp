@@ -863,6 +863,26 @@ public:
     return AllocateTexture(descriptor, true, owner);
   }
   bool SupportsSampled(TextureEncoding) const override { return true; }
+  bool GrowSampledPages(TextureHandle handle, unsigned current, unsigned pages) override {
+    std::lock_guard lock{mutex_};
+    auto &record = ValidateTextureLocked(handle);
+    Require(record.tiles && current == record.pageCapacity && pages > current && pages <= 256,
+            "invalid tiled resource expansion");
+    D3D12_HEAP_DESC desc{};
+    desc.Properties.Type = D3D12_HEAP_TYPE_DEFAULT;
+    desc.Properties.CreationNodeMask = desc.Properties.VisibleNodeMask = 1;
+    desc.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_NON_RT_DS_TEXTURES;
+    desc.SizeInBytes = UINT64(pages - current) * 65536;
+    auto charge = pages_.Charge(desc.SizeInBytes);
+    ComPtr<ID3D12Heap> heap;
+    const auto result = device_->CreateHeap(&desc, IID_PPV_ARGS(&heap));
+    if (result == E_OUTOFMEMORY)
+      throw GpuBudgetExceeded{};
+    Check(result, "sparse extension heap");
+    record.extensions.push_back({current, std::move(charge), std::move(heap)});
+    record.pageCapacity = pages;
+    return true;
+  }
   TextureHandle CreateSampled(const SampledUpload &chain) override {
     const auto &d = chain.descriptor;
     const bool bc = chain.encoding != TextureEncoding::Raw;
@@ -930,6 +950,7 @@ public:
             rec.base = chain.base;
             rec.firstTileMip = first;
             rec.tileCount = total - offset - skipped;
+            rec.pageCapacity = spare;
             if (spare)
               *chain.reserve = {shape.WidthInTexels, shape.HeightInTexels, spare};
             if (skipped)
@@ -2261,7 +2282,13 @@ private:
   struct TextureRecord final {
     detail::GpuPages::Lease sample_charge;
     ComPtr<ID3D12Heap> tiles;
-    UINT base{}, firstTileMip{}, tileCount{};
+    struct Extension {
+      UINT first;
+      detail::GpuPages::Lease charge;
+      ComPtr<ID3D12Heap> heap;
+    };
+    std::vector<Extension> extensions;
+    UINT base{}, firstTileMip{}, tileCount{}, pageCapacity{};
     SampledRegion coverage{};
     D3D12_TILED_RESOURCE_COORDINATE start{};
     D3D12_TILE_REGION_SIZE region{};
@@ -3501,7 +3528,16 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         D3D12_TILED_RESOURCE_COORDINATE start{chain->region.x / shape.WidthInTexels,
                                               chain->region.y / shape.HeightInTexels, 0,
                                               record.base};
-        const UINT offset = record.tileCount + chain->patch - 1, countTiles = 1;
+        Require(chain->patch <= record.pageCapacity, "invalid tile page");
+        auto *heap = record.tiles.Get();
+        const UINT page = chain->patch - 1, countTiles = 1;
+        UINT offset = record.tileCount + page;
+        for (const auto &block : record.extensions) {
+          if (page < block.first)
+            break;
+          heap = block.heap.Get();
+          offset = page - block.first;
+        }
         D3D12_TILE_REGION_SIZE region{1, FALSE, 0, 0, 0};
         if (!chain->release.Full()) {
           const auto old = chain->release;
@@ -3512,9 +3548,8 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                                           &flag, nullptr, &countTiles,
                                           D3D12_TILE_MAPPING_FLAG_NONE);
         }
-        uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region,
-                                        record.tiles.Get(), 1, nullptr, &offset, &countTiles,
-                                        D3D12_TILE_MAPPING_FLAG_NONE);
+        uploadQueue->UpdateTileMappings(record.resource.Get(), 1, &start, &region, heap, 1, nullptr,
+                                        &offset, &countTiles, D3D12_TILE_MAPPING_FLAG_NONE);
       } else if (record.tiles) {
         const bool partial = !record.coverage.Full();
         const UINT detail = partial ? record.region.NumTiles : 0;
