@@ -32,8 +32,12 @@ Tightly packed even RGBA8 pages from 4 to 4096 pixels per axis use one lower mip
 (nearest or alpha-weighted). The reduced cache target halves while protecting visible
 pages. Recently reused pages get priority over cold pages for 30 planning ticks.
 Full detail reloads from the original pixels. Upload warmup still hides partial generations.
-A second refusal is reported as a
-draw error. The report includes adapter budget and reservations plus surface recovery
+A second draw refusal ends the image and defers the packet. Suspended reacquisition
+also defers without another present. The Player backs off for 8 ms and continues audio
+and world housekeeping. Before planning again it retires uncertain upload IDs even if
+mip quality is unchanged. Deferred packets increment `gpu_deferred_packets` and contribute
+no `native_frames` or accepted upload bytes. Recording, replay and the requested capture
+tick still require their frames. The report includes adapter budget and reservations plus surface recovery
 passes and bytes. Native pressure and visual recovery acceptance are pending.
 
 `NexoraTwoDPlayer` is an engine-owned host for an explicitly selected trusted V3 gameplay library.

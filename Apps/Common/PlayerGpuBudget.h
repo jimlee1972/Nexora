@@ -5,6 +5,8 @@
 namespace nexora::player {
 // Replay only the borrowed render packet, never input, world updates or scene publication.
 class PlayerGpuBudget final {
+  std::uint64_t deferredPackets_{};
+  bool deferred_{};
   unsigned reducedFrames_{}, rebuilds_{};
   using Status = Nexora::Presentation::SurfaceStatus;
   template <class Surface, class Reset>
@@ -28,6 +30,7 @@ class PlayerGpuBudget final {
 
 public:
   template <class Surface, class Reset> Status Begin(Surface &surface, Reset reset) {
+    deferred_ = false;
     auto status = surface.BeginFrame();
     return status == Status::DeviceLost ? Recover(surface, true, reset) : status;
   }
@@ -38,9 +41,12 @@ public:
     status = Recover(surface, false, reset);
     return status == Status::Ready ? Status::OutOfDate : status;
   }
+  // True only after an interrupted Record with no image left for the caller to present.
+  bool Deferred() const noexcept { return deferred_; }
   const auto &History() const { return history_; }
   std::string ProfileJson() const {
     auto out = std::string(",\"gpu_device_rebuild_attempts\":") + std::to_string(rebuilds_) +
+               ",\"gpu_deferred_packets\":" + std::to_string(deferredPackets_) +
                ",\"gpu_feedback_bytes\":" + std::to_string(feedback_) +
                ",\"gpu_profile_missed\":" + std::to_string(missed_) + ",\"gpu_memory_history\":[";
     for (auto n = (std::min<std::uint64_t>)(60, history_.Count()); n; --n) {
@@ -81,19 +87,41 @@ public:
     using Nexora::Presentation::SurfaceStatus;
     if constexpr (requires { surface.Diagnostics().gpuMemory; })
       Observe(surface.Diagnostics().gpuMemory);
+    deferred_ = false;
+    bool acquired = true;
     auto status = draw(reducedFrames_ != 0);
     if (status == SurfaceStatus::BudgetExceeded) {
       reducedFrames_ = 120;
       status = restart();
-      if (status == SurfaceStatus::Ready)
+      acquired = status == Status::Ready;
+      if (acquired)
         status = draw(true);
     }
     if constexpr (requires { surface.RecreateDevice(true); }) {
       if (status == Status::DeviceLost) {
         status = Recover(surface, true, reset);
-        if (status == Status::Ready)
+        acquired = status == Status::Ready;
+        if (acquired)
           status = draw(true);
       }
+    }
+    // A refused draw still owns its image. A failed reacquire owns none.
+    if constexpr (requires {
+                    surface.EndFrame();
+                    surface.RecreateDevice(false);
+                  }) {
+      if (acquired && status == Status::BudgetExceeded) {
+        const auto finished = Present(surface, reset);
+        acquired = false;
+        if (finished != Status::Ready)
+          status = finished;
+      }
+    }
+    if (!acquired && (status == Status::BudgetExceeded || status == Status::OutOfDate ||
+                      status == Status::ZeroExtent || status == Status::Occluded)) {
+      deferred_ = true;
+      ++deferredPackets_;
+      reducedFrames_ = 120;
     }
     if constexpr (requires { surface.ProfileGpuMemory(); }) {
       if (status == SurfaceStatus::Ready && packets_++ % 120 == 0) {

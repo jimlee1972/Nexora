@@ -84,13 +84,18 @@ public:
     reduced_ = reduced;
     return true;
   }
+  std::uint64_t ResidentCount(std::span<const std::uint64_t> ids) const {
+    std::uint64_t count{};
+    for (auto id : ids)
+      count += resident.contains(id);
+    return count;
+  }
   bool Reduced() const { return reduced_; }
   template <class Release> bool SetReduced(bool enabled, Release release) {
-    if (enabled == reduced_)
-      return true;
-    std::vector<std::uint64_t> ids;
-    for (const auto &item : resident)
-      ids.push_back(item.first);
+    std::vector<std::uint64_t> ids(unconfirmed.begin(), unconfirmed.end());
+    if (enabled != reduced_)
+      for (const auto &item : resident)
+        ids.push_back(item.first);
     if (!ids.empty() && !release(ids))
       return false;
     Forget(ids);
@@ -206,8 +211,15 @@ public:
       if (std::find(ids.begin(), ids.end(), id) == ids.end())
         ids.push_back(id);
     const auto status = surface.RestartBudgetFrame(ids);
-    if (status != SurfaceStatus::Ready)
-      return status; // Terminal for this Player session, including failed reacquisition.
+    if (status != SurfaceStatus::Ready) {
+      if (status == SurfaceStatus::BudgetExceeded || status == SurfaceStatus::OutOfDate ||
+          status == SurfaceStatus::Occluded || status == SurfaceStatus::ZeroExtent) {
+        // Retirement may have succeeded before reacquisition failed. Reconcile between frames.
+        Forget(ids);
+        unconfirmed.insert(ids.begin(), ids.end());
+      }
+      return status;
+    }
     Forget(ids);
     evictions += known;
     reduced_ = true;

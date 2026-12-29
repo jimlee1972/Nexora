@@ -91,6 +91,21 @@ void Streaming() {
             surface.retired == std::vector<std::uint64_t>{2} && evictions == 2 &&
             cache.ResidentBytes() == 16 && plan.ready && !plan.bytes,
         "reduced retry evicted a visible generation");
+  cache.Recorded(cache.Prepare(std::array{b}, 64, 128));
+  plan = cache.Prepare(visible, 64, 128);
+  surface.result = SurfaceStatus::BudgetExceeded;
+  Check(cache.Restart(surface, plan, visible, 64, 128, evictions) ==
+                SurfaceStatus::BudgetExceeded &&
+            cache.ResidentBytes() == 16 && evictions == 2,
+        "failed reacquire kept stale residents");
+  Check(!cache.SetReduced(true, [](const auto &) { return false; }),
+        "ignored uncertain retirement");
+  Check(cache.SetReduced(true,
+                         [&](const auto &ids) {
+                           return ids == std::vector<std::uint64_t>{2} && !cache.ResidentCount(ids);
+                         }) &&
+            cache.Prepare(std::array{b}, 64, 128).bytes != 0,
+        "failed reacquire skipped reload");
 }
 void GameStreaming() {
   using Upload = Nexora::Presentation::UiTextureUpload;

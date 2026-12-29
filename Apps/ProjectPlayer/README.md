@@ -19,8 +19,17 @@ It preserves instance and material ranges and falls back on excessive triangle l
 Full detail uses the original CPU geometry. Inspect silhouettes and UV seams on hardware.
 StaticView uses scalar PBR materials. Texture reduction applies to packaged game Sprite
 Atlases. Scene and Sprite data are recorded together. Input,
-gameplay and scene publication run once. A second refusal follows the existing draw error
-path. Device loss never triggers a budget retry. Native pressure acceptance is pending.
+gameplay and scene publication run once. A second draw refusal finishes the acquired
+image and defers rendering until a later iteration. A suspended reacquire leaves no image
+to finish. Both paths back off, keep reduced detail and increment `gpu_deferred_packets`.
+Only a successful complete packet increments `delivered_frames`. Raw surface
+`presented_frames` can include clear or partial images from recovery.
+
+Before the first publication the host can requeue its startup scene on deferral within
+the initial 30-second deadline. After publication a deferred candidate fails its request
+and retains the live world. The next iteration renders that world unless a new request
+arrives. Bounded runs still time out if delivery stalls. Device loss follows the separate
+rebuild policy. Native pressure acceptance is pending.
 
 Packaged games with TwoD reuse the [standalone Atlas mip policy](../TwoDPlayer/README.md).
 A refused packet releases partial Atlas generations before retrying both passes. Between

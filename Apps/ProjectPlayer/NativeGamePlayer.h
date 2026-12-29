@@ -93,7 +93,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   auto retire = [&](const auto &ids) {
     if (surface.ReleaseSpriteTextures(ids) != SurfaceStatus::Ready)
       return false;
-    sprite_evictions += ids.size();
+    sprite_evictions += sprite_cache.ResidentCount(ids);
     return true;
   };
 #endif
@@ -306,9 +306,21 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
           return prepared;
         });
     if (!processed) {
+      // Startup is host-owned. Nothing has been published and no module is running yet.
+      if (!published && gpuBudget.Deferred() && std::chrono::steady_clock::now() < deadline &&
+          session.RequestLoad(project->StartupScene(), runtime::GameSceneLoadMode::Replace, false,
+                              startup) == runtime::GameSceneError::None) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        continue;
+      }
       ++rejected;
       std::cerr << "Game scene request failed; live World retained: " << session.ErrorText()
                 << '\n';
+      // A refused candidate keeps the published world, but the image has already ended.
+      if (published && gpuBudget.Deferred()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        continue;
+      }
       if (!published || (candidate_status != SurfaceStatus::Ready &&
                          !sceneview::CanRedrawRetainedScene(candidate_status))) {
         failed = true;
@@ -343,7 +355,13 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       }
 #endif
       auto data = refreshed->DrawData(gameplay.world.InternalWorld(), aspect);
-      if (!data || record(*data, !refreshed->instances.empty(), sprites) != SurfaceStatus::Ready) {
+      const auto result = data ? record(*data, !refreshed->instances.empty(), sprites)
+                               : SurfaceStatus::InvalidDescriptor;
+      if (gpuBudget.Deferred()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        continue;
+      }
+      if (result != SurfaceStatus::Ready) {
         std::cerr << "Live game draw failed\n";
         failed = true;
         break;
@@ -403,6 +421,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             << ",\"instances\":" << stats.instances
             << ",\"stored_entities\":" << stats.stored_entities
             << ",\"presented_frames\":" << observed.presentedFrames
+            << ",\"delivered_frames\":" << frames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls << gpuBudget.ProfileJson()
             << ",\"sprite_draw_calls\":" << sprite_draws
             << ",\"sprite_upload_bytes\":" << sprite_upload_bytes

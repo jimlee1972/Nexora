@@ -872,7 +872,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                        if (surface.surface->ReleaseSpriteTextures(ids) !=
                                            Nexora::Presentation::SurfaceStatus::Ready)
                                          return false;
-                                       atlasEvictions += ids.size();
+                                       atlasEvictions += streaming.ResidentCount(ids);
                                        return true;
                                      }),
                 "Atlas mip retirement");
@@ -1296,58 +1296,66 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                                project->cacheBytes);
               }
             });
-        Check(drawStatus == Nexora::Presentation::SurfaceStatus::Ready, "native Sprite draw");
-        if (!streamPlan.ready)
-          visible = 0;
-        const auto beforePresent = std::chrono::steady_clock::now();
-        auto presented = Nexora::Presentation::SurfaceStatus::Ready;
-        if (captureTick && !captured && simulationTick == captureTick) {
-          Check(streamPlan.ready, "capture tick still loading Atlas textures");
-          const auto pixels = surface.surface->PresentRgba8();
-          Check(!pixels.empty() && pixels.size() == std::size_t(width) * height * 4,
-                "DX12 frame capture failed");
-          auto file = nexora::player::FreshOutput(nexora::player::GamePath(captureFile));
-          file << width << ' ' << height << ' ' << simulationTick << ' ' << rendered + 1 << '\n';
-          file.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
-          file.close();
-          captured = true;
-        } else
-          presented = gpuBudget.Present(*surface.surface, [&] {
-            streaming = {};
-            streamPlan = {};
-          });
-        // A window request during module update can invalidate the acquired image. The next
-        // BeginFrame consumes its new extent; never count an unpresented frame as delivered.
-        Check(presented == Nexora::Presentation::SurfaceStatus::Ready ||
-                  presented == Nexora::Presentation::SurfaceStatus::OutOfDate ||
-                  presented == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
-                  presented == Nexora::Presentation::SurfaceStatus::Occluded,
-              "native present");
-        // Native caches take ownership at recording even if presentation is occluded.
-        streaming.Recorded(streamPlan);
-        peakAtlasBytes = std::max(peakAtlasBytes, streaming.ResidentBytes());
-        atlasUploadBytes += streamPlan.bytes;
-        if (presented == Nexora::Presentation::SurfaceStatus::Ready) {
-          streamFrames += streamPlan.ready ? 0U : 1U;
-          ++rendered;
-        }
-        if (!streamPlan.evict.empty()) {
-          Check(surface.surface->ReleaseSpriteTextures(streamPlan.evict) ==
-                    Nexora::Presentation::SurfaceStatus::Ready,
-                "streaming LRU retirement");
-          streaming.Forget(streamPlan.evict);
-          atlasEvictions += streamPlan.evict.size();
-        }
-        if (!traceFile.empty() && presented == Nexora::Presentation::SurfaceStatus::Ready) {
-          const auto finished = std::chrono::steady_clock::now();
-          NexoraAssetUsageV1 usage{};
-          usage.struct_size = sizeof(usage);
-          Check(services.assets.get_usage(services.assets.context, &usage) == 0,
-                "trace asset usage");
-          trace.Record(rendered, simulationTick, startFrame, publishStart, published, beforePresent,
-                       finished, storage ? storage->ReadMilliseconds() - readBefore : 0,
-                       storage ? storage->SaveMilliseconds() - saveBefore : 0, instances.size(),
-                       visible, usage, surface.surface->Diagnostics());
+        if (gpuBudget.Deferred()) {
+          Check(!recording && !replay && !(captureTick && simulationTick == captureTick),
+                "required Sprite frame deferred");
+          streaming.Rejected(streamPlan);
+          std::this_thread::sleep_for(std::chrono::milliseconds(8));
+        } else {
+          Check(drawStatus == Nexora::Presentation::SurfaceStatus::Ready, "native Sprite draw");
+          if (!streamPlan.ready)
+            visible = 0;
+          const auto beforePresent = std::chrono::steady_clock::now();
+          auto presented = Nexora::Presentation::SurfaceStatus::Ready;
+          if (captureTick && !captured && simulationTick == captureTick) {
+            Check(streamPlan.ready, "capture tick still loading Atlas textures");
+            const auto pixels = surface.surface->PresentRgba8();
+            Check(!pixels.empty() && pixels.size() == std::size_t(width) * height * 4,
+                  "DX12 frame capture failed");
+            auto file = nexora::player::FreshOutput(nexora::player::GamePath(captureFile));
+            file << width << ' ' << height << ' ' << simulationTick << ' ' << rendered + 1 << '\n';
+            file.write(reinterpret_cast<const char *>(pixels.data()), pixels.size());
+            file.close();
+            captured = true;
+          } else
+            presented = gpuBudget.Present(*surface.surface, [&] {
+              streaming = {};
+              streamPlan = {};
+            });
+          // A window request during module update can invalidate the acquired image. The next
+          // BeginFrame consumes its new extent; never count an unpresented frame as delivered.
+          Check(presented == Nexora::Presentation::SurfaceStatus::Ready ||
+                    presented == Nexora::Presentation::SurfaceStatus::OutOfDate ||
+                    presented == Nexora::Presentation::SurfaceStatus::ZeroExtent ||
+                    presented == Nexora::Presentation::SurfaceStatus::Occluded,
+                "native present");
+          // Native caches take ownership at recording even if presentation is occluded.
+          streaming.Recorded(streamPlan);
+          peakAtlasBytes = std::max(peakAtlasBytes, streaming.ResidentBytes());
+          atlasUploadBytes += streamPlan.bytes;
+          if (presented == Nexora::Presentation::SurfaceStatus::Ready) {
+            streamFrames += streamPlan.ready ? 0U : 1U;
+            ++rendered;
+          }
+          if (!streamPlan.evict.empty()) {
+            Check(surface.surface->ReleaseSpriteTextures(streamPlan.evict) ==
+                      Nexora::Presentation::SurfaceStatus::Ready,
+                  "streaming LRU retirement");
+            streaming.Forget(streamPlan.evict);
+            atlasEvictions += streamPlan.evict.size();
+          }
+          if (!traceFile.empty() && presented == Nexora::Presentation::SurfaceStatus::Ready) {
+            const auto finished = std::chrono::steady_clock::now();
+            NexoraAssetUsageV1 usage{};
+            usage.struct_size = sizeof(usage);
+            Check(services.assets.get_usage(services.assets.context, &usage) == 0,
+                  "trace asset usage");
+            trace.Record(rendered, simulationTick, startFrame, publishStart, published,
+                         beforePresent, finished,
+                         storage ? storage->ReadMilliseconds() - readBefore : 0,
+                         storage ? storage->SaveMilliseconds() - saveBefore : 0, instances.size(),
+                         visible, usage, surface.surface->Diagnostics());
+          }
         }
       }
       if (project && wantsAudio && !audioOutput && now >= nextAudioAttempt) {

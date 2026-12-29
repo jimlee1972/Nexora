@@ -25,7 +25,11 @@ For direct Player draws, `RestartBudgetFrame()` completes the current image and 
 again without pumping window events. The overload taking Sprite texture IDs releases
 those immutable textures between presentation and reacquisition. Only pass IDs owned by
 the caller. Release may drain GPU work. Treat failure as terminal for this packet because
-release can succeed before reacquisition fails. The first image can show a partial draw or a clear.
+release can succeed before reacquisition fails. For suspended or out-of-date restarts,
+Players invalidate the affected cache entries and retire uncertain immutable IDs again
+between frames before reloading. Missing IDs are safe to release. If reacquisition
+succeeded and drawing was refused again, finish that image exactly once before resuming
+the event loop. A recovery image can show a partial draw or a clear.
 Only replay a complete draw packet with valid borrowed data. Never replay simulation or
 publication side effects. Offscreen work requiring an explicit composite must finish it
 before presentation.

@@ -139,6 +139,10 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       draw->retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
       return surface.DrawScene(meshLod.Select(*draw, reduced));
     });
+    if (gpuBudget.Deferred()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      continue;
+    }
     if (drawn != SurfaceStatus::Ready) {
       std::cerr << "Native ProjectPlayer draw failed: " << ToString(drawn) << '\n';
       failed = true;
@@ -165,7 +169,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   module.Unload(); // Stop/destroy code before draining or destroying native resources.
   const auto observed = surface.Diagnostics();
   const auto drained = surface.DrainAndDestroy();
-  if (drained != SurfaceStatus::Ready || failed || !observed.presentedFrames ||
+  if (drained != SurfaceStatus::Ready || failed || !frames || !observed.presentedFrames ||
       !observed.sceneDrawCalls) {
     std::cerr
         << "Native ProjectPlayer did not complete a drawn presentation and successful drain\n";
@@ -179,6 +183,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
             << "\",\"render_instances\":" << view->instances.size() << ",\"camera\":\""
             << view->camera << "\",\"light\":\"" << view->light
             << "\",\"presented_frames\":" << observed.presentedFrames
+            << ",\"delivered_frames\":" << frames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls << gpuBudget.ProfileJson()
             << ",\"software_rasterizer\":" << (observed.softwareRasterizer ? "true" : "false")
             << ",\"resize_generations\":" << observed.resizeGenerations

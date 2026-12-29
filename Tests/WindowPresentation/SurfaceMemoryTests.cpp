@@ -188,7 +188,58 @@ void Detail() {
   indices[0] = 65535;
   Require(lod.Select(draw, true).indices.data() == indices.data());
 }
+void DeferredPackets() {
+  using Nexora::Presentation::SurfaceStatus;
+  struct Surface {
+    unsigned ended{}, restarted{};
+    SurfaceStatus restart{SurfaceStatus::Ready}, finish{SurfaceStatus::Ready};
+    SurfaceStatus RestartBudgetFrame() {
+      ++restarted;
+      return restart;
+    }
+    SurfaceStatus EndFrame() {
+      ++ended;
+      return finish;
+    }
+    SurfaceStatus RecreateDevice(bool acquire) {
+      Require(!acquire);
+      return SurfaceStatus::Ready;
+    }
+  } surface;
+  nexora::player::PlayerGpuBudget budget;
+  unsigned draws{};
+  auto refuse = [&](bool) {
+    ++draws;
+    return SurfaceStatus::BudgetExceeded;
+  };
+  Require(budget.Record(surface, refuse) == SurfaceStatus::BudgetExceeded && budget.Deferred());
+  Require(draws == 2 && surface.restarted == 1 && surface.ended == 1);
+  Require(budget.ProfileJson().find("\"gpu_deferred_packets\":1,") != std::string::npos);
+  for (auto stopped : {SurfaceStatus::BudgetExceeded, SurfaceStatus::ZeroExtent,
+                       SurfaceStatus::Occluded, SurfaceStatus::OutOfDate}) {
+    surface.restart = stopped;
+    Require(budget.Record(surface, refuse) == stopped && budget.Deferred());
+  }
+  Require(draws == 6 && surface.ended == 1 && surface.restarted == 5);
+  Require(budget.Record(surface,
+                        [](bool reduced) {
+                          Require(reduced);
+                          return SurfaceStatus::Ready;
+                        }) == SurfaceStatus::Ready &&
+          !budget.Deferred());
+  surface.restart = SurfaceStatus::Ready;
+  surface.finish = SurfaceStatus::DeviceLost;
+  unsigned resets{};
+  Require(budget.Record(
+              surface, refuse, [&] { return surface.RestartBudgetFrame(); }, [&] { ++resets; }) ==
+              SurfaceStatus::OutOfDate &&
+          budget.Deferred());
+  Require(resets == 1 && surface.ended == 2);
+  surface.finish = SurfaceStatus::WrongThread;
+  Require(budget.Record(surface, refuse) == SurfaceStatus::WrongThread && !budget.Deferred());
+}
 void Retry() {
+  DeferredPackets();
   using Nexora::Presentation::SurfaceStatus;
   struct FakeSurface {
     int retries{};
