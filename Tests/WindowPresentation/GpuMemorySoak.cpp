@@ -6,6 +6,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 
 namespace {
 using namespace Nexora::Presentation;
@@ -85,10 +86,16 @@ void Run(unsigned seconds) {
   };
   auto primary = open();
   std::vector<std::byte> pixels(16U << 20, std::byte{255});
-  std::uint64_t cycles{}, recoveries{};
+  std::uint64_t cycles{}, recoveries{}, transientCount{}, transientBytes{};
   const auto deadline = Clock::now() + std::chrono::seconds(seconds);
   do {
     auto secondary = open();
+    const auto measure = [](RenderSurface &surface) {
+      const auto profile = surface.ProfileGpuMemory();
+      return std::pair{profile.checkpoint, profile.allocatedBytes};
+    };
+    const auto first = measure(*primary);
+    const auto second = measure(*secondary);
     for (unsigned frame = 0; frame < 60; ++frame) {
       for (auto *surface : {primary.get(), secondary.get()}) {
         const auto acquire = [&] {
@@ -155,6 +162,17 @@ void Run(unsigned seconds) {
           Require(profile.usage.recoveryPasses != 0, "missing pressure recovery");
       }
     }
+    const auto record = [&](RenderSurface &surface, auto baseline) {
+      const auto newer = surface.ProfileGpuMemory(baseline.first);
+      const auto count = newer.checkpoint - baseline.first;
+      const auto bytes = newer.allocatedBytes - baseline.second;
+      Require(count >= newer.outstanding.size() && bytes >= newer.outstandingBytes,
+              "live leases exceeded cycle admissions");
+      transientCount += count - newer.outstanding.size();
+      transientBytes += bytes - newer.outstandingBytes;
+    };
+    record(*primary, first);
+    record(*secondary, second);
     // Exercise the replacement path on a healthy window independently of driver fault injection.
     const auto domain = secondary->UiResourceDomain();
     Ready(secondary->RecreateDevice(true));
@@ -168,7 +186,9 @@ void Run(unsigned seconds) {
     ++cycles;
   } while (Clock::now() < deadline);
   Ready(primary->DrainAndDestroy());
-  std::cout << "cycles=" << cycles << " recoveries=" << recoveries << '\n';
+  std::cout << "cycles=" << cycles << " recoveries=" << recoveries
+            << " transient_count=" << transientCount << " transient_bytes=" << transientBytes
+            << '\n';
 }
 } // namespace
 int main(int argc, char **argv) {

@@ -629,8 +629,12 @@ warmup. Load and unload a scene, allow outstanding frames to complete, then call
 `gpu.allocations.since_baseline` for the count and bytes of new leases still
 live and baseline leases released. The comparison lists the 16 largest new
 leases separately, even when older caches dominate the full list. A resource
-created and released between samples contributes to neither total. Repeat the
-cycle to investigate persistent growth. Caches and work in flight can also grow.
+created and released since the baseline contributes only to `transient_count`
+and `transient_bytes`. These counters accumulate until the baseline changes.
+Inspect `largest_sites` for the top 16 sources by total new live bytes. This
+includes small leases outside the largest individual allocations. Compare
+`site_count` with the list length to detect truncation. Repeat the cycle to
+investigate persistent growth. Caches and work in flight can also grow.
 
 Use `{"baseline":"clear"}` to stop comparing. A new Player or device generation
 also clears the baseline. The comparison is null without a baseline. Check

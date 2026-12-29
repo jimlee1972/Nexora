@@ -89,12 +89,19 @@ After draining, `ProfileGpuMemory(checkpoint)` lists remaining newer resource le
 with allocation ID, size, native allocation source line and locality. Shared ownership
 counts until final release. Compare equivalent idle points to identify leak candidates.
 Fixed reserves and swapchain images appear separately in usage.
+`allocatedBytes` counts admitted resource bytes since device creation, including
+leases already released. Like `checkpoint`, it ignores the profile filter. Subtract
+the baseline counter and then the filtered outstanding bytes to measure allocations
+both created and released within the interval. Compare within one device generation.
+The C++ profile layout changed. Rebuild native consumers with matching headers.
 
 For manual native acceptance on a desktop with a display, the Actions build with native
 backends can run `NexoraGpuMemorySoak 3600` (duration in seconds, 1 through 86400).
 This opt-in target repeatedly opens and closes a second surface, uploads and releases
 textures on both and forces a 16 MiB Atlas refusal under 12 MiB caps. It retries with
 the same ID at 4 MiB through the Player streaming policy and checks reservation balances.
+It sums `transient_count` and `transient_bytes` for leases created and released
+within each 60-frame window on either surface, before device replacement.
 It also recreates a healthy secondary device, checks for a fresh UI domain and records
 a new frame. It is outside default CTest. Vulkan swapchain tests separately inject device loss during
 acquire. Real driver loss and long native runs remain pending.

@@ -21,7 +21,8 @@ CPU mesh previews and command host memory samples. An explicitly configured
 frame capture and GPU timing, budget and allocation reports for native
 D3D12, Vulkan and Metal presentation. [Live GPU comparisons](../../Tools/CLI/README.md#compare-live-gpu-allocations)
 track new and released leases against a device-local baseline alongside budget
-headroom, recovery history, mesh LOD and cache residency.
+headroom, recovery history, mesh LOD and cache residency. They separate
+short-lived allocations from new live leases and rank live growth by source.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
 adds static scene cooking, paused and continuous execution, movement script authoring
 and reload, opt-in trusted V3 migration, keyboard, mouse and gamepad injection,

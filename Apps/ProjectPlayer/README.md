@@ -137,12 +137,17 @@ leases by size, with source basename, line and locality. Host allocation failure
 can leave this snapshot null. Live allocations can include caches and in-flight
 objects. Normal runs omit inspection output and keep native timing disabled.
 A controlled Player accepts `profile set`, `profile` and `profile clear`.
-The baseline retains only a device-local checkpoint, count and byte total.
+The baseline retains a device-local checkpoint, live count, live bytes and
+cumulative admitted bytes.
 Lease IDs and checkpoints are decimal strings. `allocations.since_baseline`
 reports `new_count`, `new_bytes`, `released_count`, `released_bytes` across all
-tracked leases and a separate `largest` list for new live leases. Setting a
-baseline replaces the previous one, including when sampling fails. Device
-replacement invalidates it. See the [CLI example](../../Tools/CLI/README.md#compare-live-gpu-allocations).
+tracked leases and a separate `largest` list for new live leases.
+`transient_count` and `transient_bytes` cover leases admitted and released
+after the checkpoint. `site_count` counts distinct source basename, line and
+locality combinations among new live leases. `largest_sites` ranks up to 16
+of these groups by summed bytes, breaking ties by source, line and locality.
+Setting a baseline replaces the previous one, including when sampling fails.
+Device replacement invalidates it. See the [CLI example](../../Tools/CLI/README.md#compare-live-gpu-allocations).
 
 `headroom_bytes` is the smaller remaining surface or adapter allowance,
 clamped at zero and null when neither has a limit. This is accounting capacity.

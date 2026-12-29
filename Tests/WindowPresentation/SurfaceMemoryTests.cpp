@@ -535,7 +535,8 @@ int main() {
     const auto base = surface.Profile(0).checkpoint;
     Require(surface.Reserve(384, upload));
     const auto snapshot = surface.Profile(base);
-    Require(snapshot.outstandingBytes == 384 && snapshot.outstanding.size() == 1 &&
+    Require(snapshot.checkpoint == base + 1 && snapshot.allocatedBytes == 384 &&
+            snapshot.outstandingBytes == 384 && snapshot.outstanding.size() == 1 &&
             snapshot.outstanding.front().source == "SurfaceMemoryTests.cpp" &&
             snapshot.outstanding.front().line != 0 &&
             surface.Profile(snapshot.checkpoint).outstanding.empty());
@@ -559,6 +560,9 @@ int main() {
     surface.Refresh(2048, 192, true);
     Require(surface.Usage().unassignedUsageBytes == 64);
     upload.reset();
+    const auto churn = surface.Profile(snapshot.checkpoint);
+    Require(churn.outstanding.empty() && churn.checkpoint == snapshot.checkpoint + 1 &&
+            churn.allocatedBytes - snapshot.allocatedBytes == 64);
     Require(surface.Reserve(1, shared));
   }
   shared.reset();

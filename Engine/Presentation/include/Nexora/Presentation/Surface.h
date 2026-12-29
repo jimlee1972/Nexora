@@ -53,6 +53,8 @@ struct SurfaceMemoryProfile {
   SurfaceMemoryUsage usage;
   std::uint64_t checkpoint{}, outstandingBytes{};
   std::vector<SurfaceAllocation> outstanding;
+  // Cumulative admitted lease bytes for this counter, independent of the checkpoint filter.
+  std::uint64_t allocatedBytes{};
 };
 
 struct SurfaceDescriptor final {

@@ -189,6 +189,10 @@ class ControlledPlayer(unittest.TestCase):
         self.assertEqual(delta["new_count"], 0)
         self.assertEqual(delta["released_count"], 0)
         self.assertEqual(delta["largest"], [])
+        self.assertEqual(delta["largest_sites"], [])
+        self.assertEqual(delta["site_count"], 0)
+        self.assertEqual(delta["transient_count"], 0)
+        self.assertEqual(delta["transient_bytes"], 0)
         image = call("player_snapshot")
         self.assertEqual(image["tick"], 10)
         self.assertTrue(base64.b64decode(image["pngBase64"]).startswith(b"\x89PNG"))
@@ -204,6 +208,21 @@ class ControlledPlayer(unittest.TestCase):
                     base[key] + change["new_" + key] - change["released_" + key],
                 )
             self.assertEqual(len(change["largest"]), min(16, change["new_count"]))
+            self.assertGreaterEqual(
+                change["transient_bytes"], change["transient_count"]
+            )
+            self.assertGreaterEqual(change["transient_count"], 0)
+            sites = change["largest_sites"]
+            self.assertEqual(len(sites), min(16, change["site_count"]))
+            self.assertEqual(
+                len({(s["source"], s["line"], s["local"]) for s in sites}), len(sites)
+            )
+            self.assertEqual(sites, sorted(sites, key=lambda site: -site["bytes"]))
+            if change["site_count"] <= 16:
+                for key in ("count", "bytes"):
+                    self.assertEqual(
+                        sum(site[key] for site in sites), change["new_" + key]
+                    )
             for row in change["largest"]:
                 self.assertGreater(int(row["id"]), int(delta["checkpoint"]))
         cleared = call("player_profile", baseline="clear")["gpu"]
@@ -464,6 +483,7 @@ class ControlledPlayer(unittest.TestCase):
                 self.assertEqual(
                     call("player_scenes")["instances"], loaded["instances"]
                 )
+                before = call("player_profile", baseline="set")["gpu"]["allocations"]
                 call("player_scene_unload", id=scene_id)
                 queued = call("player_replay_verify", replayRevision=token)
                 self.assertTrue(queued["tickMatches"])
@@ -473,6 +493,15 @@ class ControlledPlayer(unittest.TestCase):
                 self.assertFalse(queued["matches"])
                 call("player_step", frames=1)
                 self.assertEqual(len(call("player_scenes")["instances"]), 1)
+                after = call("player_profile")["gpu"]["allocations"]
+                change = after["since_baseline"]
+                self.assertEqual(
+                    change["checkpoint"], before["since_baseline"]["checkpoint"]
+                )
+                self.assertEqual(
+                    after["bytes"],
+                    before["bytes"] + change["new_bytes"] - change["released_bytes"],
+                )
         replaced = call("player_replay_save", replayRevision=token)
         call("player_stop")
         saved_path = Path(root.name) / "game.nxreplay"

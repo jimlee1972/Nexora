@@ -18,7 +18,7 @@ class SurfaceMemory final {
       std::source_location site;
     };
     std::mutex mutex;
-    Size sequence{};
+    Size sequence{}, allocatedBytes{};
     std::map<Size, Entry> live;
     std::atomic<Size> total{}, local{};
   };
@@ -192,6 +192,7 @@ public:
     std::lock_guard lock(resources_->mutex);
     result.usage = Usage();
     result.checkpoint = resources_->sequence;
+    result.allocatedBytes = resources_->allocatedBytes;
     for (const auto &[id, allocation] : resources_->live) {
       if (id <= since)
         continue;
@@ -216,8 +217,11 @@ public:
       return Refuse();
     {
       std::lock_guard lock(resources_->mutex);
-      next->id = ++resources_->sequence;
+      next->id = resources_->sequence + 1;
       resources_->live.emplace(next->id, Counter::Entry{bytes, local, site});
+      // Publish only after insertion succeeds. A failed allocation must not count as churn.
+      resources_->sequence = next->id;
+      resources_->allocatedBytes += bytes;
       next->counter = resources_;
       next->bytes = bytes;
       next->local = local;

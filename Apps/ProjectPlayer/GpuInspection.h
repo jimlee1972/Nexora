@@ -3,12 +3,14 @@
 #include "../Common/PlayerGpuBudget.h"
 #include "Nexora/Foundation/Types.h"
 #include <algorithm>
+#include <array>
 #include <iomanip>
 #include <new>
 #include <optional>
 #include <ostream>
 #include <span>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace nexora::player {
@@ -19,7 +21,7 @@ class GpuInspection final {
   using Timing = Nexora::Presentation::SurfaceGpuTiming;
   using Allocation = Nexora::Presentation::SurfaceAllocation;
   struct Baseline {
-    std::uint64_t checkpoint, count, bytes;
+    std::uint64_t checkpoint, count, bytes, allocatedBytes;
   };
   std::optional<Baseline> baseline_;
   unsigned generation_{};
@@ -49,6 +51,51 @@ class GpuInspection final {
     out << ']';
   }
 
+  static void WriteSites(std::ostream &out, std::span<Allocation> rows) {
+    // Reuse the snapshot after both largest-lease lists have been emitted.
+    const auto key = [](const Allocation &row) {
+      return std::tie(row.source, row.line, row.local);
+    };
+    std::sort(rows.begin(), rows.end(),
+              [&](const auto &a, const auto &b) { return key(a) < key(b); });
+    struct Site {
+      const Allocation *first;
+      std::size_t count;
+      std::uint64_t bytes;
+    };
+    std::array<Site, 16> top{};
+    std::size_t sites{};
+    while (!rows.empty()) {
+      Site group{&rows.front(), 0, 0};
+      do {
+        ++group.count;
+        group.bytes += rows.front().bytes;
+        rows = rows.subspan(1);
+      } while (!rows.empty() && key(rows.front()) == key(*group.first));
+      ++sites;
+      // Groups arrive in source order. Preserve that order for ties.
+      const auto pos = std::find_if(top.begin(), top.end(), [&](const Site &entry) {
+        return !entry.first || group.bytes > entry.bytes;
+      });
+      if (pos != top.end()) {
+        std::move_backward(pos, top.end() - 1, top.end());
+        *pos = group;
+      }
+    }
+    out << R"(,"site_count":)" << sites << R"(,"largest_sites":[)";
+    for (std::size_t i = 0; i < (std::min)(sites, top.size()); ++i) {
+      if (i)
+        out << ',';
+      const auto &site = top[i];
+      out << R"({"source":)";
+      WriteString(out, site.first->source);
+      out << R"(,"line":)" << site.first->line << R"(,"local":)"
+          << (site.first->local ? "true" : "false") << R"(,"count":)" << site.count
+          << R"(,"bytes":)" << site.bytes << '}';
+    }
+    out << ']';
+  }
+
   void WriteAllocations(std::ostream &out, const std::string &action) {
     if (action == "clear" || action == "set")
       baseline_.reset();
@@ -58,7 +105,8 @@ class GpuInspection final {
     }
     auto &rows = memory_->outstanding;
     if (action == "set")
-      baseline_ = Baseline{memory_->checkpoint, rows.size(), memory_->outstandingBytes};
+      baseline_ = Baseline{memory_->checkpoint, rows.size(), memory_->outstandingBytes,
+                           memory_->allocatedBytes};
     out << R"({"count":)" << rows.size() << R"(,"bytes":)" << memory_->outstandingBytes;
     WriteLargest(out, rows);
     out << R"(,"since_baseline":)";
@@ -66,7 +114,7 @@ class GpuInspection final {
       out << "null}";
       return;
     }
-    // Lease IDs increase within a device generation. Only the three baseline totals persist.
+    // Lease IDs increase within a device generation. No baseline rows persist.
     const auto split = std::partition(rows.begin(), rows.end(), [&](const Allocation &row) {
       return row.id <= baseline_->checkpoint;
     });
@@ -78,7 +126,12 @@ class GpuInspection final {
         << R"(,"new_bytes":)" << memory_->outstandingBytes - retainedBytes
         << R"(,"released_count":)" << baseline_->count - (rows.size() - added.size())
         << R"(,"released_bytes":)" << baseline_->bytes - retainedBytes;
+    const auto admitted = memory_->checkpoint - baseline_->checkpoint;
+    const auto admittedBytes = memory_->allocatedBytes - baseline_->allocatedBytes;
+    out << R"(,"transient_count":)" << admitted - added.size() << R"(,"transient_bytes":)"
+        << admittedBytes - (memory_->outstandingBytes - retainedBytes);
     WriteLargest(out, added);
+    WriteSites(out, added);
     out << "}}";
   }
   std::vector<Timing> samples_;
