@@ -39,9 +39,16 @@ void TestValidationUnavailable() {
   Require(sample.graphics_samples == 2 && sample.compute_samples == 1 && sample.graphics_ms == 10 &&
               sample.overlap_ms == 8 && sample.concurrent_compute_percent == 80,
           "overlap counted twice");
+  window.Add(sample, false, 44, 48);
+  Require(sample.window_ms == 40 && sample.uncovered_ms == 24 &&
+              sample.graphics_coverage_percent == 35 && sample.compute_coverage_percent == 25 &&
+              sample.parallel_percent == 20 && sample.concurrent_compute_percent == 80,
+          "parallel share omitted gaps between measured workloads");
   for (int i = 0; i < 32; ++i)
     window.Add(sample, false, 30 + i, 31 + i);
-  Require(!sample.concurrent_compute_percent && sample.compute_samples == 0,
+  Require(!sample.concurrent_compute_percent && sample.compute_samples == 0 &&
+              sample.window_ms == 32 && sample.uncovered_ms == 0 &&
+              sample.graphics_coverage_percent == 100 && sample.parallel_percent == 0,
           "expired compute samples retained");
   auto device = rhi::CreateDeviceWithOptions(rhi::Backend::Null, {true, true});
   Require(!device->Capabilities().recording_resource_reuse_enabled &&

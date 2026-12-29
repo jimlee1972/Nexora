@@ -49,6 +49,9 @@ comparable lane coverage and the share of compute overlapping graphics. Vulkan
 uses the common valid timestamp bits and discards ambiguous clock windows.
 Player exposes cross-frame graphics and transfer overlap separately from
 same-frame intervals. Independent copy timing also works without skinning.
+Both windows include lane coverage and parallel share over the full GPU
+span. The standalone hardware queue fixture checks submission order,
+readback and timing consistency. Native acceptance is pending.
 Residency maintenance
 includes idle textures and buffers. [Player texture placement](../../Engine/Presentation/README.md#automatic-sampled-texture-compaction)
 also compacts sampled Sprite and scene textures with graphics-ordered mip copies

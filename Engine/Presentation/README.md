@@ -1390,6 +1390,13 @@ time by total transfer coverage. Both windows use a union per lane. Gaps
 between command buffers stay empty. The windows can include earlier graphics
 work during a later frame's upload or deformation.
 
+Both windows report the span from the first measured start to the last
+measured end in `windowMilliseconds`. `uncoveredMilliseconds` sums periods
+outside both measured lanes. Per-lane coverage and `parallelPercent` divide
+the corresponding union or intersection by the full span. The denominator
+therefore includes gaps even across frames. Rebuild C++ consumers for these
+additional fields.
+
 Same-frame copy timing uses the copy queue frequency on supported DX12 devices. Vulkan uses the transfer
 family timestamp width. Graphics resets alternating copy pairs for the next fenced
 slot use, so its first use has no copy measurement. Both paths order graphics after

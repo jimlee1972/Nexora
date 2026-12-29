@@ -765,6 +765,16 @@ multiplies by 100. For example, a 2 ms upload overlapping 1.5 ms of an
 earlier frame reports 75% even with a same-frame `copy_overlap_ms` of zero.
 Metal excludes known dependency waits from the rolling comparison. A null
 window means comparable coverage is unavailable. Older reports can omit it.
+
+Both windows expose `window_ms` from the earliest measured GPU start to
+the latest measured end. `uncovered_ms` is time outside the two measured
+lanes and can include work on other queues. `graphics_coverage_percent` and
+`compute_coverage_percent` or `copy_coverage_percent` use the whole window.
+`parallel_percent` is the fraction of that window with both lanes active,
+expressed as a percentage. For example, if 1 ms of a 2 ms compute batch
+overlaps graphics over an 80 ms span, `concurrent_compute_percent` is 50
+and `parallel_percent` is 1.25. Older reports omit these five fields.
+
 `gpu.independent_copy_submissions` counts observed frame samples marked
 `copy_submitted`. Several transfers may share one frame or command buffer.
 

@@ -1,6 +1,6 @@
 # Nexora Window 與 Native Presentation Roadmap
 
-Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-intervals) 支援繪圖、運算與複製佇列使用不同位寬的計數器，兩組比較各自處理回繞。跨幀複製重疊量測會保留批次空檔並扣除 Metal 可辨識的相依等待。測試案例涵蓋回繞、延遲完成與時鐘中斷，原生執行待驗收。
+Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-intervals) 支援繪圖、運算與複製佇列使用不同位寬的計數器，兩組比較各自處理回繞。跨幀複製重疊量測會保留批次空檔並扣除 Metal 可辨識的相依等待。兩組比較也會回報整段 GPU 時間內各佇列的涵蓋率及並行占比。測試案例涵蓋回繞、延遲完成與時鐘中斷，原生執行待驗收。
 
 共用 GPU 預算在只能取得容量時，最多沿用兩秒內的實測值。Metal 可依 Registry ID 分組。Player 品質調整與報告會辨識額度歸零，多裝置原生驗收待辦。
 

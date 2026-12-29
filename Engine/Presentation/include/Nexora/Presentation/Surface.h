@@ -139,11 +139,14 @@ enum class GpuTimingSource : std::uint8_t {
 };
 
 // Union of the last 32 comparable completed graphics/compute intervals on this device.
-// Duration is the intersection of the two unions, divided by compute time for the percentage.
+// Concurrent share uses the auxiliary lane as denominator. Coverage and
+// parallel shares include gaps between measured GPU intervals in the window.
 struct SurfaceComputeOverlap final {
   std::uint32_t graphicsSamples{}, computeSamples{};
   double graphicsMilliseconds{}, computeMilliseconds{}, overlapMilliseconds{};
   double concurrentComputePercent{};
+  double windowMilliseconds{}, uncoveredMilliseconds{};
+  double graphicsCoveragePercent{}, computeCoveragePercent{}, parallelPercent{};
 };
 
 // A separate rolling window for independent texture transfers, including
@@ -152,6 +155,8 @@ struct SurfaceCopyOverlap final {
   std::uint32_t graphicsSamples{}, copySamples{};
   double graphicsMilliseconds{}, copyMilliseconds{}, overlapMilliseconds{};
   double concurrentCopyPercent{};
+  double windowMilliseconds{}, uncoveredMilliseconds{};
+  double graphicsCoveragePercent{}, copyCoveragePercent{}, parallelPercent{};
 };
 
 // Latest completed native command-buffer interval, not CPU wall time or display latency.

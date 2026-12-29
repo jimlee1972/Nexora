@@ -32,9 +32,17 @@ public:
       window_.Add(total_, true, *auxStart, *auxStart + *auxMs);
     if (!total_.concurrent_compute_percent)
       return {};
-    return Summary{total_.graphics_samples, total_.compute_samples,
-                   total_.graphics_ms,      total_.compute_ms,
-                   total_.overlap_ms,       *total_.concurrent_compute_percent};
+    return Summary{total_.graphics_samples,
+                   total_.compute_samples,
+                   total_.graphics_ms,
+                   total_.compute_ms,
+                   total_.overlap_ms,
+                   *total_.concurrent_compute_percent,
+                   total_.window_ms,
+                   total_.uncovered_ms,
+                   total_.graphics_coverage_percent,
+                   total_.compute_coverage_percent,
+                   total_.parallel_percent};
   }
 };
 using ComputeWindow = SurfaceQueueWindow<SurfaceComputeOverlap>;

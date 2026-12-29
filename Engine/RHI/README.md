@@ -1506,6 +1506,15 @@ exercises independent draw/dispatch, supported transfers, allocation reuse and r
 `--independent-vulkan` requires three queues within one family. Compare GPU traces on physical
 hardware. Submission, wait and allocation counters alone cannot establish overlap or speedup.
 
+The separate `NexoraOwnedSubmissionTests --queue-overlap` mode requires a
+non-software device, independent queues and comparable timestamps. It submits
+eight pairs of independent draw and dispatch lists in alternating order,
+checks pixel and compute readback and prints `RHI_QUEUE_OVERLAP`. It explicitly
+waits between pairs for resource reuse. Gaps include those waits. The ordinary
+queue fixture also requests timing but accepts `measured=0` when unavailable.
+A measured zero intersection is a valid serialized result. This workload does
+not set a minimum percentage or imply a speedup. Hardware acceptance is pending.
+
 ## GPU memory budgets and compaction
 
 Enable managed allocation on Vulkan, D3D12 or Metal with a positive
@@ -1762,6 +1771,10 @@ With independent queues and GPU timing enabled, `DeviceDiagnostics::queue_overla
 integrates the most recent 32 valid graphics and compute submission intervals.
 `concurrent_compute_percent` divides their intersection by compute coverage
 after merging each lane. Missing lanes leave the percentage unavailable.
+`window_ms` spans the earliest start to the latest end. Graphics, compute
+and parallel coverage percentages use this full duration. `uncovered_ms`
+sums gaps in both sampled lanes. Other queues and unmeasured work can still
+be active. Rebuild C++ clients for the appended diagnostic fields.
 D3D12 calibrates queue clocks against QPC. Vulkan requires valid counters on
 both lanes and an enabled KHR or EXT calibrated timestamps extension. The
 shared clock uses the narrower counter width and masks both values before

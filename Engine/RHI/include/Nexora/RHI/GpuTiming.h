@@ -27,6 +27,10 @@ struct QueueOverlap {
   unsigned graphics_samples{}, compute_samples{};
   double graphics_ms{}, compute_ms{}, overlap_ms{};
   std::optional<double> concurrent_compute_percent;
+  // Earliest GPU begin through latest GPU end. Gaps may contain work
+  // outside the instrumented lanes and do not prove device idleness.
+  double window_ms{}, uncovered_ms{};
+  double graphics_coverage_percent{}, compute_coverage_percent{}, parallel_percent{};
 };
 namespace detail {
 // Integrate the union on each lane. Completion callbacks can arrive out of order.
@@ -64,6 +68,13 @@ public:
     std::sort(events.begin(), events.begin() + n, [](auto a, auto b) { return a.time < b.time; });
     int g = 0, c = 0;
     double last = events[0].time;
+    out.window_ms = events[n - 1].time - last;
+    if (!std::isfinite(out.window_ms) || out.window_ms <= 0) {
+      samples_ = {};
+      next_ = 0;
+      out = {};
+      return;
+    }
     for (unsigned i = 0; i < n; ++i) {
       auto e = events[i];
       const double dt = e.time - last;
@@ -73,12 +84,20 @@ public:
         out.compute_ms += dt;
       if (g && c)
         out.overlap_ms += dt;
+      if (!g && !c)
+        out.uncovered_ms += dt;
       g += e.graphics;
       c += e.compute;
       last = e.time;
     }
+    const auto coverage = [&](double duration) {
+      return 100 * (std::min)(1.0, duration / out.window_ms);
+    };
+    out.graphics_coverage_percent = coverage(out.graphics_ms);
+    out.compute_coverage_percent = coverage(out.compute_ms);
+    out.parallel_percent = coverage(out.overlap_ms);
     if (out.graphics_ms > 0 && out.compute_ms > 0)
-      out.concurrent_compute_percent = 100 * (out.overlap_ms / out.compute_ms);
+      out.concurrent_compute_percent = 100 * (std::min)(1.0, out.overlap_ms / out.compute_ms);
   }
 };
 

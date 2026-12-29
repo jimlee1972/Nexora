@@ -228,13 +228,21 @@ public:
     const auto &name = observed.device.name;
     const std::string device(name.begin(), std::find(name.begin(), name.end(), '\0'));
     WriteString(out, device);
+    const auto writeCoverage = [&](const auto &window) {
+      out << R"(,"window_ms":)" << window.windowMilliseconds << R"(,"uncovered_ms":)"
+          << window.uncoveredMilliseconds << R"(,"graphics_coverage_percent":)"
+          << window.graphicsCoveragePercent << R"(,"parallel_percent":)" << window.parallelPercent
+          << '}';
+    };
     out << R"(,"compute_overlap":)";
     if (const auto &window = drained.computeOverlap) {
       out << std::setprecision(17) << R"({"graphics_samples":)" << window->graphicsSamples
           << R"(,"compute_samples":)" << window->computeSamples << R"(,"graphics_ms":)"
           << window->graphicsMilliseconds << R"(,"compute_ms":)" << window->computeMilliseconds
           << R"(,"overlap_ms":)" << window->overlapMilliseconds
-          << R"(,"concurrent_compute_percent":)" << window->concurrentComputePercent << '}';
+          << R"(,"concurrent_compute_percent":)" << window->concurrentComputePercent
+          << R"(,"compute_coverage_percent":)" << window->computeCoveragePercent;
+      writeCoverage(*window);
     } else {
       out << "null";
     }
@@ -244,7 +252,9 @@ public:
           << R"(,"copy_samples":)" << window->copySamples << R"(,"graphics_ms":)"
           << window->graphicsMilliseconds << R"(,"copy_ms":)" << window->copyMilliseconds
           << R"(,"overlap_ms":)" << window->overlapMilliseconds << R"(,"concurrent_copy_percent":)"
-          << window->concurrentCopyPercent << '}';
+          << window->concurrentCopyPercent << R"(,"copy_coverage_percent":)"
+          << window->copyCoveragePercent;
+      writeCoverage(*window);
     } else {
       out << "null";
     }

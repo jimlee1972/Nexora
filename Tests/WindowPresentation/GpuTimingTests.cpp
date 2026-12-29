@@ -152,7 +152,9 @@ void Run() {
   const auto joined = window.Observe(17, 6, 13, 6);
   Require(joined && joined->graphicsSamples == 2 && joined->computeSamples == 1 &&
               joined->graphicsMilliseconds == 12 && joined->computeMilliseconds == 6 &&
-              joined->overlapMilliseconds == 5 &&
+              joined->overlapMilliseconds == 5 && joined->windowMilliseconds == 13 &&
+              joined->uncoveredMilliseconds == 0 &&
+              std::abs(joined->parallelPercent - 500. / 13) < 1e-10 &&
               std::abs(joined->concurrentComputePercent - 500. / 6) < 1e-10,
           "cross-frame overlap or utilization denominator incorrect");
   const auto duplicate = window.Observe(19, 2, 15, 4);
@@ -165,6 +167,13 @@ void Run() {
   Require(serial && serial->overlapMilliseconds == 0 && serial->concurrentComputePercent == 0 &&
               serial->graphicsMilliseconds == 31,
           "measured zero overlap confused with unavailable");
+  detail::ComputeWindow gaps;
+  Require(!gaps.Observe(100, 8, {}, {}), "unpaired graphics returned a window");
+  const auto delayed = gaps.Observe(177, 3, 107, 2);
+  Require(delayed && delayed->windowMilliseconds == 80 && delayed->uncoveredMilliseconds == 68 &&
+              delayed->concurrentComputePercent == 50 && delayed->computeCoveragePercent == 2.5 &&
+              delayed->parallelPercent == 1.25 && delayed->graphicsCoveragePercent == 13.75,
+          "sparse work reported as continuous parallel coverage");
   detail::CopyWindow transfer;
   Require(!transfer.Observe(10, 10, {}, {}), "fabricated copy sample");
   detail::CopyBatchTiming batches;
@@ -179,7 +188,9 @@ void Run() {
   const auto copies = transfer.Observe(start, duration, {}, {});
   Require(copies && copies->copySamples == 3 && copies->graphicsSamples == 2 &&
               copies->graphicsMilliseconds == 15 && copies->copyMilliseconds == 7 &&
-              copies->overlapMilliseconds == 3 &&
+              copies->overlapMilliseconds == 3 && copies->windowMilliseconds == 19 &&
+              copies->uncoveredMilliseconds == 0 &&
+              std::abs(copies->copyCoveragePercent - 700. / 19) < 1e-10 &&
               std::abs(copies->concurrentCopyPercent - 300. / 7) < 1e-10,
           "rolling transfer time includes a same-frame or previous-reader wait");
   detail::AfterGpuWait(start, duration, {});

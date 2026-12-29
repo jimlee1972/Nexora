@@ -1175,6 +1175,40 @@ def summarize_gpu(gpu):
             and math.isclose(percent, 100 * (shared / auxiliary), abs_tol=1e-8),
             f"Invalid GPU {queue} overlap",
         )
+        coverage = (
+            "window_ms",
+            "uncovered_ms",
+            "graphics_coverage_percent",
+            f"{queue}_coverage_percent",
+            "parallel_percent",
+        )
+        # A legacy report has none of these fields. Missing timestamps cannot
+        # be reconstructed by summing the two lanes.
+        if any(key in overlap for key in coverage):
+            values = [overlap.get(key) for key in coverage]
+            require(
+                all(
+                    type(t) in (float, int) and math.isfinite(t) and t >= 0
+                    for t in values
+                ),
+                f"Invalid GPU {queue} coverage timing",
+            )
+            window, uncovered, *shares = values
+            require(
+                window > 0
+                and uncovered < window
+                and math.isclose(
+                    window, graphics + auxiliary - shared + uncovered, abs_tol=1e-9
+                )
+                and all(
+                    share <= 100
+                    and math.isclose(share, 100 * (duration / window), abs_tol=1e-8)
+                    for share, duration in zip(
+                        shares, (graphics, auxiliary, shared), strict=True
+                    )
+                ),
+                f"Invalid GPU {queue} coverage",
+            )
     if "adapter_budget_active" in gpu or "adapter_usage_retained" in gpu:
         active = gpu.get("adapter_budget_active")
         retained = gpu.get("adapter_usage_retained")

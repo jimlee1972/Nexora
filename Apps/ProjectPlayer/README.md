@@ -196,6 +196,10 @@ Metal intersects completed command-buffer intervals, which can include waits.
 `copy_overlap` separately compares rolling transfer and graphics intervals.
 An upload can overlap earlier graphics even when the same-frame result is
 zero. Each window covers up to 32 intervals in total and can be null.
+`window_ms` includes gaps. `uncovered_ms` counts time outside both sampled
+lanes and `parallel_percent` reports the share of the whole window covered
+by both. The existing concurrent percentages still divide by the duration
+of the compute or copy lane.
 See [backend timing limits](../../Engine/Presentation/README.md#queue-and-compute-intervals).
 
 The optional `mesh_heap` reports native backing, usable capacity, free bytes,

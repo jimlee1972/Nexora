@@ -1,6 +1,6 @@
 # Nexora Window and Native Presentation Roadmap
 
-Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports mixed widths and independent wrap tracking for graphics/compute and graphics/copy. Rolling copy coverage retains gaps and trims measured Metal dependencies. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
+Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports mixed widths and independent wrap tracking for graphics/compute and graphics/copy. Rolling copy coverage retains gaps and trims measured Metal dependencies. Both comparisons also report per-lane and parallel coverage over the full GPU interval. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
 
 Shared GPU budgets retain a recent usage sample for up to two seconds on capacity fallback. Metal uses registry IDs when available. Player quality and reporting honor exhausted zero limits. Native multi-device acceptance remains pending.
 

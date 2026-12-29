@@ -8,13 +8,16 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <span>
 #include <stdexcept>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 using namespace nexora::rhi;
 namespace {
@@ -1329,8 +1332,49 @@ void CheckMemoryReuse(Device &device) {
   device.DestroyTexture(next);
 }
 
-void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
+void ReportQueueOverlap(const Device &device, bool required) {
+  const auto stats = device.Diagnostics().queue_overlap;
+  const auto caps = device.Capabilities();
+  std::cout << "RHI_QUEUE_OVERLAP software=" << caps.software_device
+            << " cross_family=" << caps.cross_family_queues_enabled
+            << " timing_enabled=" << caps.gpu_timing_enabled
+            << " measured=" << stats.concurrent_compute_percent.has_value();
+  if (!stats.concurrent_compute_percent) {
+    std::cout << '\n';
+    Require(!required, "comparable graphics and compute GPU clocks required");
+    return;
+  }
+  const auto percent = [&](double duration, double denominator, double reported) {
+    return reported >= 0 && reported <= 100 &&
+           std::abs(100 * (duration / denominator) - reported) < 1e-8;
+  };
+  Require(caps.gpu_timing_enabled && stats.graphics_samples && stats.compute_samples &&
+              stats.graphics_samples + stats.compute_samples <= 32 && stats.graphics_ms > 0 &&
+              stats.compute_ms > 0 && stats.overlap_ms >= 0 &&
+              stats.overlap_ms <= (std::min)(stats.graphics_ms, stats.compute_ms) &&
+              stats.window_ms > 0 && stats.uncovered_ms >= 0 &&
+              std::abs(stats.graphics_ms + stats.compute_ms - stats.overlap_ms +
+                       stats.uncovered_ms - stats.window_ms) <
+                  1e-8 * (std::max)(1., stats.window_ms) &&
+              percent(stats.overlap_ms, stats.compute_ms, *stats.concurrent_compute_percent) &&
+              percent(stats.graphics_ms, stats.window_ms, stats.graphics_coverage_percent) &&
+              percent(stats.compute_ms, stats.window_ms, stats.compute_coverage_percent) &&
+              percent(stats.overlap_ms, stats.window_ms, stats.parallel_percent),
+          "inconsistent completed queue coverage");
+  std::cout << std::setprecision(17) << " graphics_samples=" << stats.graphics_samples
+            << " compute_samples=" << stats.compute_samples << " window_ms=" << stats.window_ms
+            << " uncovered_ms=" << stats.uncovered_ms << " graphics_ms=" << stats.graphics_ms
+            << " compute_ms=" << stats.compute_ms << " overlap_ms=" << stats.overlap_ms
+            << " concurrent_compute_percent=" << *stats.concurrent_compute_percent
+            << " graphics_coverage_percent=" << stats.graphics_coverage_percent
+            << " compute_coverage_percent=" << stats.compute_coverage_percent
+            << " parallel_percent=" << stats.parallel_percent << '\n';
+}
+
+void IndependentQueues(Backend backend, bool copy, bool cross_family = false,
+                       bool measureHardware = false) {
   DeviceCreationOptions options;
+  options.enable_gpu_timing = true;
   options.enable_owned_deferred_submission = true;
   options.enable_native_submission_timeline = true;
   options.enable_native_queue_handoffs = true;
@@ -1339,39 +1383,64 @@ void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
   options.enable_gpu_memory_reuse = true;
   options.enable_cross_family_queues = cross_family;
   if (backend == Backend::Direct3D12)
-    options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
+    options.d3d12_adapter_policy =
+        measureHardware ? D3D12AdapterPolicy::RequireHardware : D3D12AdapterPolicy::Software;
   auto device = CreateDeviceWithOptions(backend, options);
+  if (measureHardware)
+    Require(!device->Capabilities().software_device && device->Capabilities().gpu_timing_enabled,
+            "queue measurement needs hardware timestamps on a non-software device");
   Require(device->Capabilities().cross_family_queues_enabled == cross_family,
           "cross-family request ignored");
   Require(device->Capabilities().independent_queues_enabled &&
               device->Capabilities().native_copy_queue_enabled == copy,
           "missing independent queue");
   CheckMemoryReuse(*device);
+  const unsigned side = measureHardware ? 1024 : 8;
   const auto target = device->CreateTexture(
-      {8, 8, TextureFormat::Rgba8Unorm, ResourceState::RenderTarget, "target"});
+      {side, side, TextureFormat::Rgba8Unorm,
+       measureHardware ? ResourceState::ShaderRead : ResourceState::RenderTarget, "target"});
   const auto draw = device->CreatePipeline({1, 1, TextureFormat::Rgba8Unorm, "draw"});
   const auto dispatch =
       device->CreatePipeline({1, 2, TextureFormat::Rgba8Unorm, "dispatch", PipelineType::Compute});
   std::array<BufferHandle, 4> buffers;
-  std::array<std::uint32_t, 64> input{};
-  input[0] = 1; // One disabled candidate. The shader writes the candidate count to statistics.
+  // GPUDriven.slang uses a 44-word header and 12 words per candidate.
+  // All candidates are disabled. The shader still clears each indirect record.
+  static_assert(GPUDrivenIndirectCommandWords <= 12);
+  const unsigned candidates = measureHardware ? 1024 : 1;
+  std::vector<std::uint32_t> input((std::max)(64U, 44 + candidates * 12));
+  input[0] = candidates;
+  const auto bytes = std::as_bytes(std::span{input});
   for (auto &buffer : buffers)
-    buffer = device->CreateBuffer({sizeof(input), "compute"});
-  device->WriteBuffer(buffers[0], 0, std::as_bytes(std::span{input}));
+    buffer = device->CreateBuffer({bytes.size(), "compute"});
+  device->WriteBuffer(buffers[0], 0, bytes);
   const auto output = device->CreateBuffer({256, "copy destination"});
-  auto graphics = device->CreateCommandList(QueueType::Graphics);
-  graphics->BeginRendering({target, 8, 8});
-  graphics->BindPipeline(draw);
-  graphics->Draw(3);
-  graphics->EndRendering();
-  auto compute = device->CreateCommandList(QueueType::Compute);
-  compute->BindPipeline(dispatch);
-  for (std::uint32_t i = 0; i < 4; ++i)
-    compute->BindStorageBuffer(i, buffers[i]);
-  compute->Dispatch(1);
-  (void)device->SubmitOwned(std::move(graphics));
-  auto last = device->SubmitOwned(std::move(compute));
-  Require(device->Diagnostics().native_queue_gpu_waits == 0, "disjoint queues serialized");
+  std::uint64_t last{};
+  for (unsigned pair = 0; pair < (measureHardware ? 8U : 1U); ++pair) {
+    // Record both first, then submit in alternating order. The explicit
+    // completion between pairs allows safe reuse of both sets of outputs.
+    if (last)
+      device->WaitForSubmission(last);
+    auto graphics = device->CreateCommandList(QueueType::Graphics);
+    if (measureHardware)
+      graphics->Transition({target, ResourceState::ShaderRead, ResourceState::RenderTarget});
+    graphics->BeginRendering({target, side, side});
+    graphics->BindPipeline(draw);
+    for (unsigned i = 0; i < (measureHardware ? 32U : 1U); ++i)
+      graphics->Draw(3);
+    graphics->EndRendering();
+    if (measureHardware)
+      graphics->Transition({target, ResourceState::RenderTarget, ResourceState::ShaderRead});
+    auto compute = device->CreateCommandList(QueueType::Compute);
+    compute->BindPipeline(dispatch);
+    for (std::uint32_t i = 0; i < 4; ++i)
+      compute->BindStorageBuffer(i, buffers[i]);
+    compute->Dispatch(1);
+    if (pair % 2)
+      graphics.swap(compute);
+    (void)device->SubmitOwned(std::move(graphics));
+    last = device->SubmitOwned(std::move(compute));
+    Require(device->Diagnostics().native_queue_gpu_waits == 0, "disjoint queues serialized");
+  }
   if (copy) {
     auto transfer = device->CreateCommandList(QueueType::Copy);
     Reject([&] { transfer->BindPipeline(dispatch); });
@@ -1408,10 +1477,20 @@ void IndependentQueues(Backend backend, bool copy, bool cross_family = false) {
   std::uint32_t result{};
   device->ReadBufferForTesting(copy ? output : buffers[3], copy ? 8 : 0,
                                std::as_writable_bytes(std::span{&result, 1}));
-  Require(result == 1 && device->CompletedSubmissionValue() >= last &&
+  Require(result == candidates && device->CompletedSubmissionValue() >= last &&
               device->Diagnostics().owned_deferred_pending == 0 &&
               device->Diagnostics().synchronous_submission_waits == 0,
           "queue result or completion prefix");
+  if (measureHardware) {
+    std::vector<std::byte> pixels(std::size_t(side) * side * 4);
+    device->ReadTextureForTesting(target, pixels);
+    bool colored = false;
+    for (std::size_t i = 0; i < pixels.size(); i += 4)
+      colored |=
+          pixels[i] != std::byte{} || pixels[i + 1] != std::byte{} || pixels[i + 2] != std::byte{};
+    Require(colored, "timed graphics output missing");
+  }
+  ReportQueueOverlap(*device, measureHardware);
   device->DestroyBuffer(output);
   for (auto buffer : buffers)
     device->DestroyBuffer(buffer);
@@ -1573,7 +1652,7 @@ void CheckManagedMemory(Backend backend, DeviceCreationOptions options) {
               usage.budget_bytes <= options.gpu_memory_budget_bytes,
           "automatic budget ignored cap");
 }
-int QueueNative() {
+int QueueNative(bool measureHardware = false) {
 #if defined(_WIN32)
   constexpr auto backend = Backend::Direct3D12;
 #elif defined(__APPLE__)
@@ -1584,6 +1663,15 @@ int QueueNative() {
   DeviceCreationOptions options;
   options.enable_native_submission_timeline = true;
   options.enable_owned_deferred_submission = true;
+  if (measureHardware) {
+    bool crossFamily = false;
+    if constexpr (backend == Backend::Vulkan) {
+      const auto capabilities = CreateDeviceWithOptions(backend, options)->Capabilities();
+      crossFamily = capabilities.cross_family_queue_support == CapabilitySupport::Supported;
+    }
+    IndependentQueues(backend, false, crossFamily, true);
+    return 0;
+  }
   if constexpr (backend == Backend::Direct3D12)
     options.d3d12_adapter_policy = D3D12AdapterPolicy::Software;
   if constexpr (backend == Backend::Metal) {
@@ -1821,6 +1909,8 @@ int main(int argc, char **argv) {
       IndependentQueues(Backend::Vulkan, true, true);
       return 0;
     }
+    if (argc == 2 && std::string_view(argv[1]) == "--queue-overlap")
+      return QueueNative(true);
     if (argc == 2 && std::string_view(argv[1]) == "--queues")
       return QueueNative();
     if (argc == 2 && std::string_view(argv[1]) == "--native")

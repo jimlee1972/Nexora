@@ -348,6 +348,11 @@ class Commands(unittest.TestCase):
             "copy_ms": 2,
             "overlap_ms": 1.5,
             "concurrent_copy_percent": 75,
+            "window_ms": 10,
+            "uncovered_ms": 3.5,
+            "graphics_coverage_percent": 60,
+            "copy_coverage_percent": 20,
+            "parallel_percent": 15,
         }
         gpu = {"samples": samples, "last_submission": 3, "copy_overlap": window}
         summarize(gpu)
@@ -358,6 +363,11 @@ class Commands(unittest.TestCase):
         for invalid in (
             {"overlap_ms": 3},
             {"concurrent_copy_percent": 0},
+            {"window_ms": 6.5},
+            {"uncovered_ms": 3},
+            {"parallel_percent": 75},
+            {"copy_coverage_percent": None},
+            {"graphics_coverage_percent": False},
             {"copy_samples": 31},
             {"copy_ms": 0},
             {"graphics_ms": float("inf")},
@@ -405,7 +415,23 @@ class Commands(unittest.TestCase):
             gpu["intervals"]["compute_ms"], {"samples": 1, "mean_ms": 2, "p95_ms": 2}
         )
         self.assertEqual(gpu["independent_compute_submissions"], 2)
+        # Old Player data has no endpoint bounds. Do not infer a shorter
+        # interval and manufacture a utilization percentage.
+        self.assertNotIn("parallel_percent", gpu["compute_overlap"])
+        coverage = {
+            "window_ms": 20,
+            "uncovered_ms": 9.5,
+            "graphics_coverage_percent": 45,
+            "compute_coverage_percent": 10,
+            "parallel_percent": 2.5,
+        }
+        summarize(dict(gpu, compute_overlap=window | coverage))
         for invalid in [
+            {"window_ms": 20},
+            coverage | {"uncovered_ms": -1},
+            coverage | {"compute_coverage_percent": 25},
+            coverage | {"parallel_percent": float("nan")},
+            coverage | {"window_ms": float("inf")},
             {"overlap_ms": 3},
             {"concurrent_compute_percent": 10},
             {"compute_samples": 31},
