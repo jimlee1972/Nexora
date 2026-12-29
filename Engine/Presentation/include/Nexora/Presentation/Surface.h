@@ -131,6 +131,14 @@ struct SurfaceComputeOverlap final {
   double concurrentComputePercent{};
 };
 
+// A separate rolling window for independent texture transfers, including
+// overlaps with earlier frames. A single frame may include several batches.
+struct SurfaceCopyOverlap final {
+  std::uint32_t graphicsSamples{}, copySamples{};
+  double graphicsMilliseconds{}, copyMilliseconds{}, overlapMilliseconds{};
+  double concurrentCopyPercent{};
+};
+
 // Latest completed native command-buffer interval, not CPU wall time or display latency.
 // Read on the existing render thread. A missing value explicitly denotes unavailable timing.
 struct SurfaceGpuTiming final {
@@ -143,6 +151,7 @@ struct SurfaceGpuTiming final {
   bool computeSubmitted{};
   std::optional<double> computeMilliseconds{};
   std::optional<SurfaceComputeOverlap> computeOverlap{};
+  std::optional<SurfaceCopyOverlap> copyOverlap{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

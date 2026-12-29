@@ -165,6 +165,35 @@ void Run() {
   Require(serial && serial->overlapMilliseconds == 0 && serial->concurrentComputePercent == 0 &&
               serial->graphicsMilliseconds == 31,
           "measured zero overlap confused with unavailable");
+  detail::CopyWindow transfer;
+  Require(!transfer.Observe(10, 10, {}, {}), "fabricated copy sample");
+  detail::CopyBatchTiming batches;
+  Require(!batches.Add(2, 1, false) && !batches.Add(nan, 2, false) && batches.Add(21, 24, false) &&
+              batches.Add(13, 18, true) && batches.Add(19, 22, false),
+          "transfer validation failed");
+  const auto metrics = batches.Resolve(transfer, 21, 8, 16);
+  Require(metrics.total == 10 && metrics.sameFrame == 3 && metrics.last == 24,
+          "copy intervals filled a gap or double counted overlap");
+  std::optional<double> start = 21, duration = 8;
+  detail::AfterGpuWait(start, duration, metrics.last);
+  const auto copies = transfer.Observe(start, duration, {}, {});
+  Require(copies && copies->copySamples == 3 && copies->graphicsSamples == 2 &&
+              copies->graphicsMilliseconds == 15 && copies->copyMilliseconds == 7 &&
+              copies->overlapMilliseconds == 3 &&
+              std::abs(copies->concurrentCopyPercent - 300. / 7) < 1e-10,
+          "rolling transfer time includes a same-frame or previous-reader wait");
+  detail::AfterGpuWait(start, duration, {});
+  Require(!start && !duration, "unmeasured dependency became a timed graphics interval");
+  detail::CopyBatchTiming uncertain;
+  detail::CopyWindow absent;
+  Require(uncertain.Add(13, 18, true), "invalid transfer");
+  const auto raw = uncertain.Resolve(absent, {}, {}, {});
+  Require(raw.total == 5 && !absent.Observe(10, 10, {}, {}),
+          "missing read completion gained an overlap sample");
+  const auto ordered = absent.Observe(20, 8, 19, 3);
+  Require(ordered && ordered->graphicsMilliseconds == 16 && ordered->copyMilliseconds == 3 &&
+              ordered->overlapMilliseconds == 1,
+          "same-frame consumption was counted as independent transfer");
   SurfaceGpuTiming timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 1.25);
   timing.copySubmitted = true;
@@ -174,6 +203,7 @@ void Run() {
   timing.computeSubmitted = true;
   timing.computeMilliseconds = 2;
   timing.computeOverlap = joined;
+  timing.copyOverlap = copies;
   const auto copied = timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 1, 2.5);
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 2.5);
@@ -182,7 +212,8 @@ void Run() {
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 3, std::nullopt);
   Require(!timing.copySubmitted && !timing.skinDispatched && !timing.copyMilliseconds &&
               !timing.skinMilliseconds && !timing.computeSubmitted && !timing.computeMilliseconds &&
-              !timing.computeOverlap && copied.computeOverlap && copied.copyMilliseconds == 0.5,
+              !timing.computeOverlap && copied.computeOverlap && !timing.copyOverlap &&
+              copied.copyOverlap && copied.copyMilliseconds == 0.5,
           "stale interval across submissions");
   Require(timing.completedSubmission == 3 && !timing.milliseconds && copied.milliseconds == 1.25,
           "unavailable result fabricated latest or mutated copied observation");

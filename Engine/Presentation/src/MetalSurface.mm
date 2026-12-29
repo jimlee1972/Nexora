@@ -1204,6 +1204,30 @@ private:
     }
     auto &timing = diagnostics_.gpuTiming;
     auto &copies = copyTimes_[slot];
+    std::optional<detail::CopyBatchTiming::Metrics> copyMetrics;
+    if (@available(macOS 10.15, *)) {
+      if (copies.count && copies.count <= copies.buffers.size()) {
+        detail::CopyBatchTiming batches;
+        bool complete = true;
+        for (std::size_t i = 0; i < copies.count; ++i) {
+          auto batch = copies.buffers[i];
+          if (batch.status != MTLCommandBufferStatusCompleted ||
+              !batches.Add(batch.GPUStartTime * 1000, batch.GPUEndTime * 1000, copies.waits[i])) {
+            complete = false;
+            break;
+          }
+        }
+        if (complete) {
+          std::optional<double> previousRead;
+          if (copies.reader && copies.reader.status == MTLCommandBufferStatusCompleted) {
+            const double end = copies.reader.GPUEndTime * 1000;
+            if (std::isfinite(end) && end > 0)
+              previousRead = end;
+          }
+          copyMetrics = batches.Resolve(copyWindow_, graphicsStart, measured, previousRead);
+        }
+      }
+    }
     if (timingSequences_[slot] > timing.completedSubmission) {
       detail::PublishGpuTiming(timing, source, timingSequences_[slot], measured);
       timing.computeSubmitted = compute != nil;
@@ -1226,43 +1250,29 @@ private:
         }
       }
       timing.copySubmitted = copies.count != 0;
-      if (@available(macOS 10.15, *)) {
-        if (copies.count && copies.count <= copies.buffers.size()) {
-          double total{}, overlap{}, previous{};
-          bool valid = true;
-          for (std::size_t i = 0; i < copies.count; ++i) {
-            auto batch = copies.buffers[i];
-            if (batch.status != MTLCommandBufferStatusCompleted) {
-              valid = false;
-              break;
-            }
-            const double start = batch.GPUStartTime, end = batch.GPUEndTime;
-            if (!std::isfinite(start) || !std::isfinite(end) || start <= 0 || end < start ||
-                end < previous) {
-              valid = false;
-              break;
-            }
-            const auto first = (std::max)(start, previous);
-            total += end - first;
-            if (measured)
-              overlap += (std::max)(0.0, (std::min)(end, inflight_[slot].GPUEndTime) -
-                                             (std::max)(first, inflight_[slot].GPUStartTime));
-            previous = end;
-          }
-          if (valid) {
-            timing.copyMilliseconds = total * 1000;
-            if (measured)
-              timing.copyOverlapMilliseconds = overlap * 1000;
-          }
-        }
+      if (copyMetrics) {
+        timing.copyMilliseconds = copyMetrics->total;
+        if (measured)
+          timing.copyOverlapMilliseconds = copyMetrics->sameFrame;
       }
     }
-    // Without the interval of the awaited buffer, we cannot tell how much
-    // of the graphics buffer elapsed waiting for the shared event.
-    if (compute && !computeMs)
-      graphicsStart.reset();
+    // Shared events may suspend graphics inside its command-buffer interval.
+    // Omit uncertain prefixes in both rolling comparisons.
+    if (compute) {
+      std::optional<double> ready;
+      if (computeStart && computeMs)
+        ready = *computeStart + *computeMs;
+      detail::AfterGpuWait(graphicsStart, measured, ready);
+    }
+    if (copies.count) {
+      std::optional<double> ready;
+      if (copyMetrics)
+        ready = copyMetrics->last;
+      detail::AfterGpuWait(graphicsStart, measured, ready);
+    }
     timing.computeOverlap =
         computeWindow_.Observe(graphicsStart, measured, computeStart, computeMs);
+    timing.copyOverlap = copyWindow_.Observe(graphicsStart, measured, {}, {});
     computeTimes_[slot] = nil;
     copies = {};
     timingSequences_[slot] = 0;
@@ -2013,6 +2023,7 @@ private:
   id computeReady_ = nil;
   std::array<id<MTLCommandBuffer>, kFrames> computeTimes_{};
   detail::ComputeWindow computeWindow_;
+  detail::CopyWindow copyWindow_;
   id<MTLCommandBuffer> lastCopy_ = nil;
   std::shared_ptr<std::atomic<bool>> queueFailed_ = std::make_shared<std::atomic<bool>>(false);
   id<MTLCommandBuffer> commands_ = nil;
@@ -2067,7 +2078,9 @@ private:
   std::unordered_map<std::uint64_t, id<MTLTexture>> sceneSrgbTextures_;
   std::unordered_map<std::uint64_t, id<MTLTexture>> sceneLinearTextures_;
   struct CopyTimes {
-    std::array<id<MTLCommandBuffer>, 64> buffers{};
+    std::array<id<MTLCommandBuffer>, detail::CopyBatchTiming::Limit> buffers{};
+    std::array<bool, detail::CopyBatchTiming::Limit> waits{};
+    id<MTLCommandBuffer> reader = nil;
     std::size_t count{};
   };
   std::array<CopyTimes, kFrames> copyTimes_{};

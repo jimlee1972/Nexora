@@ -318,8 +318,9 @@ public:
       gpuMemory_.Join(nexora::rhi::SharedGpuBudget(
           nexora::rhi::GpuAdapterKey::Vulkan(id.deviceUUID, id.deviceLUID, id.deviceLUIDValid)));
     }
-    const bool wantClock = gpuTimingEnabled_ && timestampBits_ && computeTimestampBits_ &&
-                           selected.compute != selected.graphics;
+    const bool wantClock = gpuTimingEnabled_ && timestampBits_ &&
+                           ((computeTimestampBits_ && selected.compute != selected.graphics) ||
+                            (copyTimestampBits_ && selected.copy != selected.graphics));
     const char *clock = nullptr;
     if ((gpuMemory_.Automatic() || wantClock) &&
         deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
@@ -1913,10 +1914,13 @@ private:
       return measured;
     };
     auto &timing = diagnostics_.gpuTiming;
-    std::optional<std::uint64_t> graphicsStart, computeStart;
+    std::optional<std::uint64_t> graphicsStart, computeStart, copyStart;
     const auto graphics = read(0, timestampBits_, &graphicsStart);
     const auto compute =
         frame.computing ? read(8, computeTimestampBits_, &computeStart) : std::nullopt;
+    const auto copy = frame.copying && frame.copyQuery
+                          ? read(frame.copyQuery, copyTimestampBits_, &copyStart)
+                          : std::nullopt;
     if (frame.timingSequence > timing.completedSubmission) {
       detail::PublishGpuTiming(timing, timing.source, frame.timingSequence, graphics);
       timing.computeSubmitted = frame.computing;
@@ -1927,20 +1931,26 @@ private:
         timing.skinMilliseconds =
             frame.computing ? read(10, computeTimestampBits_) : read(2, timestampBits_);
       if (frame.copying) {
-        if (frame.copyQuery)
-          timing.copyMilliseconds = read(frame.copyQuery, copyTimestampBits_);
+        timing.copyMilliseconds = copy;
         // Graphics waits at ALL_COMMANDS for this submission's copy semaphore.
         timing.copyOverlapMilliseconds = 0.0;
       }
     }
     if (calibratedTimestamps_) {
-      const auto starts = queueClock_.Align(
-          timestampBits_, computeTimestampBits_, timestampPeriodNs_, frame.submittedAt,
-          std::chrono::steady_clock::now(), graphicsStart, computeStart);
-      if (starts.reset)
-        computeWindow_ = {};
-      timing.computeOverlap =
-          computeWindow_.Observe(starts.graphics, graphics, starts.compute, compute);
+      // A narrower Copy counter can wrap independently of Compute.
+      const auto now = std::chrono::steady_clock::now();
+      const auto observe = [&](auto &clock, auto &window, unsigned bits, auto start, auto ms) {
+        const auto [graphicsTime, auxiliaryTime, reset] = clock.Align(
+            timestampBits_, bits, timestampPeriodNs_, frame.submittedAt, now, graphicsStart, start);
+        if (reset)
+          window = {};
+        return window.Observe(graphicsTime, graphics, auxiliaryTime, ms);
+      };
+      if (computeQueue_)
+        timing.computeOverlap =
+            observe(queueClock_, computeWindow_, computeTimestampBits_, computeStart, compute);
+      if (copyQueue_)
+        timing.copyOverlap = observe(copyClock_, copyWindow_, copyTimestampBits_, copyStart, copy);
     }
     frame.copyQuery = frame.copyQuery == 4 ? 6 : 4;
     frame.timingSequence = 0;
@@ -3619,7 +3629,8 @@ private:
   bool calibratedTimestamps_{};
   unsigned timestampBits_{}, copyTimestampBits_{}, computeTimestampBits_{};
   detail::ComputeWindow computeWindow_;
-  nexora::rhi::detail::VulkanClock queueClock_;
+  detail::CopyWindow copyWindow_;
+  nexora::rhi::detail::VulkanClock queueClock_, copyClock_;
   double timestampPeriodNs_{};
   std::uint64_t timingSequence_{};
   VkSurfaceKHR surface_{};

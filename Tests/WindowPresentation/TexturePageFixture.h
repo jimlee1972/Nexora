@@ -107,6 +107,16 @@ inline bool SparseAtlasPixels(ISurface &surface, unsigned width, unsigned height
     if (!frame)
       std::fill(rgba.begin(), rgba.end(), std::byte{});
     const auto observed = surface.Diagnostics();
+    if (const auto &coverage = observed.gpuTiming.copyOverlap) {
+      if (!coverage->graphicsSamples || !coverage->copySamples ||
+          coverage->graphicsSamples + coverage->copySamples > 32 ||
+          !(coverage->copyMilliseconds > 0 && coverage->graphicsMilliseconds > 0 &&
+            coverage->overlapMilliseconds >= 0 &&
+            coverage->overlapMilliseconds <= coverage->copyMilliseconds &&
+            coverage->overlapMilliseconds <= coverage->graphicsMilliseconds &&
+            coverage->concurrentCopyPercent >= 0 && coverage->concurrentCopyPercent <= 100))
+        return false;
+    }
     const auto &stats = observed.sparseAtlases;
     const auto batches = stats.creations + stats.updates + stats.replacements;
     if (stats.copyQueueBatches > batches || stats.copyQueueBytes > stats.uploadedBytes ||

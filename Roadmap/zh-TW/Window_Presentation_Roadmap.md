@@ -1,6 +1,6 @@
 # Nexora Window 與 Native Presentation Roadmap
 
-Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-intervals) 支援繪圖與運算佇列使用不同位寬的計數器。測試案例涵蓋回繞、延遲完成與時鐘中斷，原生執行待驗收。
+Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-intervals) 支援繪圖、運算與複製佇列使用不同位寬的計數器，兩組比較各自處理回繞。跨幀複製重疊量測會保留批次空檔並扣除 Metal 可辨識的相依等待。測試案例涵蓋回繞、延遲完成與時鐘中斷，原生執行待驗收。
 
 可啟用 [Sprite 圖集稀疏駐留](../../Engine/Presentation/README.md#sparse-sprite-atlases)，在 D3D12、Vulkan、Metal 更新多個取樣區域並保留過濾邊界。像素案例涵蓋尚未結束的讀取、重用、擴充、獨立複製佇列統計及改用完整貼圖。Vulkan 選擇佇列前會檢查 BC 區塊與邊界限制。規劃測試涵蓋縮減初始配置與擴充受拒後重選可重用圖塊。僅完成靜態檢查，原生驗收待辦。
 

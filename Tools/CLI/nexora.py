@@ -1141,21 +1141,23 @@ def summarize_gpu(gpu):
     intervals = {
         key: [] for key in ("copy_ms", "skin_ms", "copy_overlap_ms", "compute_ms")
     }
-    overlap = gpu.get("compute_overlap")
-    if overlap is not None:
-        require(isinstance(overlap, dict), "Invalid GPU compute window")
-        counts = [overlap.get(key) for key in ("graphics_samples", "compute_samples")]
+    for queue in ("compute", "copy"):
+        overlap = gpu.get(f"{queue}_overlap")
+        if overlap is None:
+            continue
+        require(isinstance(overlap, dict), f"Invalid GPU {queue} window")
+        counts = [overlap.get(key) for key in ("graphics_samples", f"{queue}_samples")]
         require(
             all(type(n) is int and n > 0 for n in counts) and sum(counts) <= 32,
-            "Invalid GPU compute sample counts",
+            f"Invalid GPU {queue} sample counts",
         )
         durations = [
             overlap.get(key)
             for key in (
                 "graphics_ms",
-                "compute_ms",
+                f"{queue}_ms",
                 "overlap_ms",
-                "concurrent_compute_percent",
+                f"concurrent_{queue}_percent",
             )
         ]
         require(
@@ -1163,15 +1165,15 @@ def summarize_gpu(gpu):
                 type(t) in (float, int) and math.isfinite(t) and t >= 0
                 for t in durations
             ),
-            "Invalid GPU compute window timing",
+            f"Invalid GPU {queue} window timing",
         )
-        graphics, compute, shared, percent = durations
+        graphics, auxiliary, shared, percent = durations
         require(
-            min(graphics, compute) > 0
-            and shared <= min(graphics, compute) + 1e-9
+            min(graphics, auxiliary) > 0
+            and shared <= min(graphics, auxiliary) + 1e-9
             and percent <= 100
-            and math.isclose(percent, 100 * (shared / compute), abs_tol=1e-8),
-            "Invalid GPU compute overlap",
+            and math.isclose(percent, 100 * (shared / auxiliary), abs_tol=1e-8),
+            f"Invalid GPU {queue} overlap",
         )
     sparse = gpu.get("sparse_atlas")
     if sparse is not None:
@@ -1267,6 +1269,7 @@ def summarize_gpu(gpu):
             sparse["graphics_queue_batches"] = batches - copied
             sparse["graphics_queue_bytes"] = payload - size
     gpu["independent_compute_submissions"] = 0
+    gpu["independent_copy_submissions"] = 0
     for kind in ("mesh", "texture"):
         heap = gpu.get(kind + "_heap")
         if heap is None:
@@ -1336,6 +1339,20 @@ def summarize_gpu(gpu):
             "GPU compute timing without an independent submission",
         )
         gpu["independent_compute_submissions"] += int(submitted)
+        copied = sample.get("copy_submitted", False)
+        require(
+            type(copied) is bool
+            and (
+                copied
+                or "copy_submitted" not in sample
+                or (
+                    sample.get("copy_ms") is None
+                    and sample.get("copy_overlap_ms") is None
+                )
+            ),
+            "GPU copy timing without an independent submission",
+        )
+        gpu["independent_copy_submissions"] += int(copied)
         for key, values in intervals.items():
             value = sample.get(key)
             if value is not None:
@@ -1359,6 +1376,15 @@ def summarize_gpu(gpu):
                 "Invalid GPU duration",
             )
             times.append(duration)
+        shared = sample.get("copy_overlap_ms")
+        if shared:
+            transfer = sample.get("copy_ms")
+            require(
+                transfer is not None
+                and duration is not None
+                and shared <= min(transfer, duration) + 1e-9,
+                "Invalid same-frame GPU copy overlap",
+            )
     times.sort()
     gpu["intervals"] = {
         key: {

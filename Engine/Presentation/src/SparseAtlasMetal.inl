@@ -133,7 +133,10 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
   if (!staging || !ready || !batch || !texture)
     return false;
   atlas.Write(staging.contents, 256, 256);
-  if (!atlas.live.empty() && lastSparseRead_)
+  const bool wait = !atlas.live.empty() && lastSparseRead_;
+  const bool pendingRead =
+      gpuTimingEnabled_ && wait && [sparseRead_ signaledValue] < lastSparseRead_;
+  if (wait)
     [batch encodeWaitForEvent:sparseRead_ value:lastSparseRead_];
   const auto w = atlas.pages.width, h = atlas.pages.height;
   if (std::ranges::any_of(atlas.patches, [](const auto &patch) { return !patch.release.Full(); })) {
@@ -189,8 +192,12 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
   SignalAuxiliary(batch, ready);
   if (gpuTimingEnabled_ && copyQueue_) {
     auto &copies = copyTimes_[frame_];
-    if (copies.count < copies.buffers.size())
+    if (copies.count < copies.buffers.size()) {
       copies.buffers[copies.count] = batch;
+      copies.waits[copies.count] = pendingRead;
+      if (pendingRead)
+        copies.reader = inflight_[lastSubmittedSlot_];
+    }
     ++copies.count;
   }
   lastCopy_ = batch;

@@ -1633,6 +1633,9 @@ private:
     const auto compute = computeTimed_[slot] ? read(computeReadback_.Get(), slot, computeFrequency_,
                                                     computeQueue_.Get())
                                              : Interval{};
+    const auto copy = copyTimed_[slot]
+                          ? read(copyReadback_.Get(), slot, copyFrequency_, copyQueue_.Get())
+                          : Interval{};
     auto &timing = diagnostics_.gpuTiming;
     if (timingSequences_[slot] > timing.completedSubmission) {
       detail::PublishGpuTiming(timing, timing.source, timingSequences_[slot], graphics.ms);
@@ -1646,12 +1649,13 @@ private:
                                  : read(gpuReadback_.Get(), frames_ + slot, timestampFrequency_))
                 .ms;
       if (timing.copySubmitted) {
-        timing.copyMilliseconds = read(copyReadback_.Get(), slot, copyFrequency_).ms;
+        timing.copyMilliseconds = copy.ms;
         timing.copyOverlapMilliseconds = 0.0;
       }
     }
     timing.computeOverlap =
         computeWindow_.Observe(graphics.start, graphics.ms, compute.start, compute.ms);
+    timing.copyOverlap = copyWindow_.Observe(graphics.start, graphics.ms, copy.start, copy.ms);
     timingSequences_[slot] = 0;
   }
   struct TextureHeap {
@@ -2692,6 +2696,7 @@ private:
   ComPtr<ID3D12QueryHeap> computeQueries_;
   ComPtr<ID3D12Resource> computeReadback_;
   detail::ComputeWindow computeWindow_;
+  detail::CopyWindow copyWindow_;
   ComPtr<ID3D12Fence> copyFence_;
   UINT64 copyValue_{};
   bool copying_{};

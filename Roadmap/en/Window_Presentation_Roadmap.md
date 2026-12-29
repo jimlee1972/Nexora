@@ -1,6 +1,6 @@
 # Nexora Window and Native Presentation Roadmap
 
-Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports different counter widths on the graphics and compute families. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
+Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports mixed widths and independent wrap tracking for graphics/compute and graphics/copy. Rolling copy coverage retains gaps and trims measured Metal dependencies. Tests cover wrap, late completion and clock discontinuity. Native execution remains pending.
 
 Opt-in [sparse Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases) support filtered multi-region updates on D3D12, Vulkan and Metal. The pixel fixtures cover queued reads, reuse, growth, independent Copy accounting and dense fallback. Vulkan checks BC block and partial edge constraints before selecting a queue. The planner tests cover a smaller initial allocation and tile reuse after an expansion refusal. Only static checks have run. Native acceptance is pending.
 

@@ -1347,14 +1347,25 @@ The percentage is the intersection divided by compute coverage. Either missing
 lane leaves the window unavailable. This measures queue intervals, which may
 include other waits. Native overlap, fallback, resize and readback checks remain pending.
 
-Copy timing
-uses the copy queue frequency on supported DX12 devices. Vulkan uses the transfer
+The separate `copyOverlap` window covers the latest 32 comparable completed
+graphics and independent transfer intervals. Its percentage divides intersection
+time by total transfer coverage. Both windows use a union per lane. Gaps
+between command buffers stay empty. The windows can include earlier graphics
+work during a later frame's upload or deformation.
+
+Same-frame copy timing uses the copy queue frequency on supported DX12 devices. Vulkan uses the transfer
 family timestamp width. Graphics resets alternating copy pairs for the next fenced
 slot use, so its first use has no copy measurement. Both paths order graphics after
 the copy fence or semaphore. Metal combines up to 64 completed copy command buffers
 per frame and intersects their GPU intervals with the graphics buffer. Incomplete
 sets and unavailable counters return null. Command-buffer overlap includes
-possible GPU waits.
+possible GPU waits. In the rolling windows Metal keeps only the graphics suffix
+after measured shared-event dependencies. For updates awaiting a prior sparse
+reader it also trims the transfer to start after that buffer's GPU completion.
+An unavailable dependency removes the dependent interval from comparison.
+Vulkan tracks counter wrap separately for graphics/compute and graphics/copy.
+With an independent transfer queue, copy profiling also works without GPU
+skinning. Native counter accuracy and concurrency traces remain unverified.
 
 These extend rebuild-required C++ descriptors/diagnostics; the stable C/Gameplay ABI and module
 relationships are unchanged. Linux virtual-display/query failure/lifetime tests provide cloud evidence;

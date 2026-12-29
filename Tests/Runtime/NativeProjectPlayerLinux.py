@@ -251,12 +251,15 @@ def inspect_player(player, package, environment, game=False):
         and len(gpu["gpu_memory_history"]) <= 60
         and gpu["mesh_selected_vertices"] <= gpu["mesh_input_vertices"]
         and "geometry_residency" in gpu and "sprite_cache" in gpu
-        and "mesh_heap" in gpu and "compute_overlap" in gpu
+        and "mesh_heap" in gpu and "compute_overlap" in gpu and "copy_overlap" in gpu
         and gpu["texture_heap"]["native_bytes"] <= gpu["resource_bytes"]
         and gpu["sparse_atlas"]["enabled"] is True
         and gpu["sparse_atlas"]["backing_bytes"] <= gpu["resource_bytes"]
         and gpu["sparse_atlas"]["source_minus_backing_bytes"] >= 0
         and gpu["independent_compute_submissions"] == sum(s["compute_submitted"] for s in gpu["samples"])
+        and gpu["independent_copy_submissions"] == sum(s["copy_submitted"] for s in gpu["samples"])
+        and gpu["sparse_atlas"]["graphics_queue_bytes"] + gpu["sparse_atlas"]["copy_queue_bytes"]
+        == gpu["sparse_atlas"]["uploaded_bytes"]
         and all(s["compute_submitted"] or s["compute_ms"] is None for s in gpu["samples"])
         and all(gpu["intervals"][key]["samples"] == sum(s[key] is not None for s in gpu["samples"])
                 for key in ("copy_ms", "copy_overlap_ms", "skin_ms", "compute_ms"))

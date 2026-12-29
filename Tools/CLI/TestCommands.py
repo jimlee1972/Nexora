@@ -261,6 +261,57 @@ class Commands(unittest.TestCase):
             with self.assertRaises(ValueError):
                 summarize(dict(gpu, sparse_atlas=atlas | invalid))
 
+    def test_independent_copy_intervals(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        samples = [
+            {"submission": 1, "milliseconds": 4},
+            {
+                "submission": 2,
+                "milliseconds": 2,
+                "copy_submitted": True,
+                "copy_ms": 2,
+                "copy_overlap_ms": 0,
+            },
+            {
+                "submission": 3,
+                "milliseconds": 3,
+                "copy_submitted": True,
+                "copy_ms": None,
+                "copy_overlap_ms": 0,
+            },
+        ]
+        window = {
+            "graphics_samples": 2,
+            "copy_samples": 1,
+            "graphics_ms": 6,
+            "copy_ms": 2,
+            "overlap_ms": 1.5,
+            "concurrent_copy_percent": 75,
+        }
+        gpu = {"samples": samples, "last_submission": 3, "copy_overlap": window}
+        summarize(gpu)
+        self.assertEqual(gpu["independent_copy_submissions"], 2)
+        self.assertEqual(gpu["intervals"]["copy_ms"]["mean_ms"], 2)
+        self.assertEqual(gpu["intervals"]["copy_overlap_ms"]["mean_ms"], 0)
+        self.assertEqual(gpu["copy_overlap"]["concurrent_copy_percent"], 75)
+        for invalid in (
+            {"overlap_ms": 3},
+            {"concurrent_copy_percent": 0},
+            {"copy_samples": 31},
+            {"copy_ms": 0},
+            {"graphics_ms": float("inf")},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, copy_overlap=window | invalid))
+        for invalid in (
+            {"copy_submitted": 1},
+            {"copy_submitted": False},
+            {"copy_overlap_ms": 3},
+            {"copy_ms": None, "copy_overlap_ms": 1},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, samples=[samples[1] | invalid]))
+
     def test_independent_compute_intervals(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         samples = [

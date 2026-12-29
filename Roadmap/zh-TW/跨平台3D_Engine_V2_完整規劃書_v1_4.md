@@ -7864,6 +7864,7 @@ VRS Tier2 後續加入有界不可變 Rate Image、Snapshot／Reset／Generation
 > D3D12、Metal、Vulkan 已實作可選用的 Graphics／Compute 獨立排程、緩衝區 Copy、
 > 有容量上限的配置重用，以及不同暫存影像依使用區間共用 Heap 位置。
 > 稀疏貼圖可透過獨立複製佇列批次更新。Vulkan 支援獨立稀疏綁定佇列族，逐區檢查傳輸粒度。
+> Player 會分開量測跨幀複製與繪圖佇列的重疊時間及同幀傳輸重疊時間。
 > Vulkan 可跨 Queue Family 並行共享緩衝區。共用裝置時鐘可支援不同位寬的時間戳，
 > 回繞次數不明時清除重疊統計。僅完成靜態檢查，原生正確性、
 > 實機重疊與效能仍待驗收。詳見

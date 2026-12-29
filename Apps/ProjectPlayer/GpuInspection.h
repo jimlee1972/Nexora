@@ -238,6 +238,16 @@ public:
     } else {
       out << "null";
     }
+    out << R"(,"copy_overlap":)";
+    if (const auto &window = drained.copyOverlap) {
+      out << std::setprecision(17) << R"({"graphics_samples":)" << window->graphicsSamples
+          << R"(,"copy_samples":)" << window->copySamples << R"(,"graphics_ms":)"
+          << window->graphicsMilliseconds << R"(,"copy_ms":)" << window->copyMilliseconds
+          << R"(,"overlap_ms":)" << window->overlapMilliseconds << R"(,"concurrent_copy_percent":)"
+          << window->concurrentCopyPercent << '}';
+    } else {
+      out << "null";
+    }
     out << R"(,"budget_bytes":)" << m.budgetBytes << R"(,"reserved_bytes":)" << m.reservedBytes
         << R"(,"peak_bytes":)" << m.peakBytes << R"(,"over_budget_bytes":)" << m.overBudgetBytes
         << R"(,"resource_bytes":)" << m.resourceBytes << R"(,"swapchain_bytes":)"

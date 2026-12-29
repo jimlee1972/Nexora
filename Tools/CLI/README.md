@@ -753,6 +753,17 @@ The calculation excludes the graphics
 wait for its own skin batch. Other waits may remain in the intervals, so this
 metric cannot establish shader occupancy.
 
+`gpu.copy_overlap` uses a separate rolling window with the same size and
+clock requirements. `graphics_samples`, `copy_samples`, `graphics_ms`,
+`copy_ms` and `overlap_ms` describe the two unions and their intersection.
+`concurrent_copy_percent` divides this intersection by transfer time and
+multiplies by 100. For example, a 2 ms upload overlapping 1.5 ms of an
+earlier frame reports 75% even with a same-frame `copy_overlap_ms` of zero.
+Metal excludes known dependency waits from the rolling comparison. A null
+window means comparable coverage is unavailable. Older reports can omit it.
+`gpu.independent_copy_submissions` counts observed frame samples marked
+`copy_submitted`. Several transfers may share one frame or command buffer.
+
 `gpu.mesh_heap.pages` describes the retained mesh allocator on budgeted Player
 surfaces. For each page, fragmented bytes equal free bytes minus its largest
 continuous gap. Totals sum per-page fragmentation and report the largest single

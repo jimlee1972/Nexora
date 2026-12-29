@@ -1,6 +1,8 @@
 #pragma once
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/RHI/GpuTiming.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace Nexora::Presentation::detail {
@@ -9,29 +11,100 @@ using nexora::rhi::detail::TimestampMilliseconds;
 // Feed every completed slot, even if another slot has already published a newer frame.
 // Each lane must supply absolute starts on the same native clock. Never infer an
 // interval from a CPU submit time or from an inline dispatch on the graphics queue.
-class ComputeWindow final {
+template <class Summary> class SurfaceQueueWindow final {
   nexora::rhi::detail::QueueWindow window_;
   nexora::rhi::QueueOverlap total_;
 
 public:
-  [[nodiscard]] std::optional<SurfaceComputeOverlap>
-  Observe(std::optional<double> graphicsStart, std::optional<double> graphicsMs,
-          std::optional<double> computeStart, std::optional<double> computeMs) noexcept {
+  [[nodiscard]] std::optional<Summary> Observe(std::optional<double> graphicsStart,
+                                               std::optional<double> graphicsMs,
+                                               std::optional<double> auxStart,
+                                               std::optional<double> auxMs) noexcept {
     if (graphicsStart && graphicsMs) {
       const auto end = *graphicsStart + *graphicsMs;
-      // Graphics consumes this frame's skin output. Never count the wait for
+      // Graphics consumes this frame's auxiliary output. Never count the wait for
       // that dependency, even when timestamps include it or clocks drift.
-      if (computeStart && computeMs)
-        *graphicsStart = std::max(*graphicsStart, *computeStart + *computeMs);
+      if (auxStart && auxMs)
+        *graphicsStart = std::max(*graphicsStart, *auxStart + *auxMs);
       window_.Add(total_, false, *graphicsStart, end);
     }
-    if (computeStart && computeMs)
-      window_.Add(total_, true, *computeStart, *computeStart + *computeMs);
+    if (auxStart && auxMs)
+      window_.Add(total_, true, *auxStart, *auxStart + *auxMs);
     if (!total_.concurrent_compute_percent)
       return {};
-    return SurfaceComputeOverlap{total_.graphics_samples, total_.compute_samples,
-                                 total_.graphics_ms,      total_.compute_ms,
-                                 total_.overlap_ms,       *total_.concurrent_compute_percent};
+    return Summary{total_.graphics_samples, total_.compute_samples,
+                   total_.graphics_ms,      total_.compute_ms,
+                   total_.overlap_ms,       *total_.concurrent_compute_percent};
+  }
+};
+using ComputeWindow = SurfaceQueueWindow<SurfaceComputeOverlap>;
+using CopyWindow = SurfaceQueueWindow<SurfaceCopyOverlap>;
+
+// Metal can place a shared-event wait inside a command buffer. Include only
+// the suffix after the last measured dependency in either rolling window.
+inline void AfterGpuWait(std::optional<double> &start, std::optional<double> &ms,
+                         std::optional<double> ready) noexcept {
+  if (!start || !ms || !ready || !std::isfinite(*ready)) {
+    start.reset();
+    ms.reset();
+    return;
+  }
+  const auto end = *start + *ms;
+  *start = (std::max)(*start, *ready);
+  *ms = (std::max)(0.0, end - *start);
+}
+// Retain gaps between separate transfers. Summing the envelope would turn
+// time between uploads into GPU activity. Units are milliseconds throughout.
+class CopyBatchTiming final {
+public:
+  static constexpr std::size_t Limit = 64;
+  struct Metrics {
+    double total{}, sameFrame{}, last{};
+  };
+
+private:
+  struct Interval {
+    double start{}, end{};
+    bool waits{};
+  };
+  std::array<Interval, Limit> samples_{};
+  std::size_t count_{};
+
+public:
+  bool Add(double start, double end, bool waits) noexcept {
+    if (count_ == Limit || !std::isfinite(start) || !std::isfinite(end) || start <= 0 ||
+        end < start)
+      return false;
+    samples_[count_++] = {start, end, waits};
+    return true;
+  }
+  Metrics Resolve(CopyWindow &window, std::optional<double> graphicsStart,
+                  std::optional<double> graphicsMs, std::optional<double> previousRead) noexcept {
+    std::sort(samples_.begin(), samples_.begin() + count_,
+              [](auto a, auto b) { return a.start < b.start; });
+    Metrics result;
+    for (std::size_t i = 0; i < count_; ++i) {
+      const auto &sample = samples_[i];
+      const auto first = (std::max)(sample.start, result.last);
+      if (sample.end > first) {
+        result.total += sample.end - first;
+        if (graphicsStart && graphicsMs)
+          result.sameFrame += (std::max)(0.0, (std::min)(sample.end, *graphicsStart + *graphicsMs) -
+                                                  (std::max)(first, *graphicsStart));
+      }
+      result.last = (std::max)(result.last, sample.end);
+      // A sparse batch can itself wait for the previous frame's last read.
+      // Its gross duration remains available for the same-frame counters.
+      if (sample.waits && !previousRead)
+        continue;
+      const auto afterWait = sample.waits ? (std::max)(sample.start, *previousRead) : sample.start;
+      if (sample.end > afterWait)
+        (void)window.Observe({}, {}, afterWait, sample.end - afterWait);
+    }
+    // Endpoint subtraction at a long device uptime can round up by an ulp.
+    if (graphicsMs)
+      result.sameFrame = (std::min)({result.sameFrame, result.total, *graphicsMs});
+    return result;
   }
 };
 using nexora::rhi::detail::CalibratedStart;
