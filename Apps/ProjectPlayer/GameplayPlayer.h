@@ -169,14 +169,15 @@ struct PlayerGameplay final {
     self.rejected = true;
     return true;
   }
-  runtime::GameplayModuleHost::StateProbe Probe(runtime::GameplayModuleHost &module) {
+  runtime::GameplayModuleHost::StateProbe Probe(runtime::GameplayModuleHost &module,
+                                                std::vector<std::byte> *output = nullptr) {
     struct Reset {
       PlayerGameplay &owner;
       ~Reset() { owner.probing = false; }
     } reset{*this};
     probing = true;
     rejected = false;
-    auto result = module.ProbeState();
+    auto result = module.CaptureCheckpoint(output);
     return rejected ? runtime::GameplayModuleHost::StateProbe{} : result;
   }
 

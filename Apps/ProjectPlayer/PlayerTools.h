@@ -160,6 +160,8 @@ class PlayerTools {
   }
 
 public:
+  Id LastRequest() const { return lastRequest_; }
+  void RestoreRequest(Id request) { lastRequest_ = request; }
   void SaveBindings(std::ostream &out) const {
     out << ' ' << lastRequest_ << ' ' << nextSource_ << ' ' << sources_.size();
     for (auto [source, asset] : sources_)

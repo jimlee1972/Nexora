@@ -415,8 +415,41 @@ Restoring live voices requires audio output and matching WAVE bytes. The
 launcher discards the candidate if either is unavailable. Older checkpoints
 without voice data still load. Output buffers, consumed-frame counters, GPU
 resources, presentation counters and external module state stay local to the
-process. Fixed packages and multi-scene sessions cannot save or restore
-checkpoints.
+process. For fixed packages, multi-scene games and native modules use the
+separate session format below.
+
+### Direct session restore
+
+Pass `--session-file /private/run.nxsession` with the Player configuration before
+`session` or `mcp`. Only use a trusted, private directory outside project or
+client-writable paths. The V3 module receives opaque saved bytes. A checksum
+detects accidental corruption but cannot authenticate an untrusted file.
+Use `--write` to save. A fixed package example follows.
+
+```jsonl
+{"name":"player_start","arguments":{"backend":"vulkan"}}
+{"name":"player_step","arguments":{"frames":30}}
+{"name":"player_session_save","arguments":{"sessionRevision":"0"}}
+{"name":"player_stop"}
+{"name":"player_session_inspect"}
+{"name":"player_start","arguments":{"backend":"vulkan","sessionRevision":"123"}}
+```
+
+Replace `123` with the inspected revision. Inspect returns metadata only. Use
+that revision for replacement or preview with `dryRun`. The launcher verifies
+Player, package, module, backend, script, font and media identity. A fresh
+paused process starts the module once, imports World records and mappings,
+loads module state, reapplies up to 128 setup calls and restores simulation
+progress. It does not execute earlier ticks. An incompatible setup, including
+a reference to an entity that has since been unloaded, aborts restoration.
+
+The 20 MiB envelope includes up to 8 MiB of World and module data before hex
+encoding, with a 1 MiB V3 migration limit and 2 MiB of simulation data.
+Modules must support state migration after startup, serialize stable identifiers
+and keep callbacks free of external side effects. Hot-reloaded module generations,
+2D Sprite sessions, unloading scenes and game sessions with separate native
+audio, physics or character bindings cannot be captured. External services,
+cached native pointers and device resources are outside this format.
 
 ### Replaying fixed steps
 

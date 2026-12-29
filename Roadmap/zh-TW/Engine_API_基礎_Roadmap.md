@@ -33,7 +33,10 @@ D3D12、Vulkan 與 Metal 的原生呈現畫面，並查詢 GPU 計時、預算�
 降低細節或裝置不支援時改用 CPU。
 [模擬進度存檔](../../Tools/CLI/README.md#saving-simulation-progress) 可在版本相符且未載入原生遊戲模組的 CLI 建置中，
 還原暫停時的 tick、姿勢、運動狀態、動畫、輸入及 UI 點擊次數。WAVE 資料相符且可用音訊輸出時，
-也能從音樂及音效的播放位置繼續。[固定步進重播](../../Tools/CLI/README.md#replaying-fixed-steps)
+也能從音樂及音效的播放位置繼續。[工作階段直接還原](../../Tools/CLI/README.md#direct-session-restore)
+支援可信任的 V3 模組遷移資料、多個 3D 場景、實體對照與排隊中的場景請求。
+Sprite 及額外原生綁定尚未涵蓋，原生驗收待辦。
+[固定步進重播](../../Tools/CLI/README.md#replaying-fixed-steps)
 支援多場景套件及可信任、執行結果可重現的模組。重播會再次執行回呼並核對所有 World 場景紀錄與控制器進度。
 支援狀態遷移的 V3 模組也會提供有大小上限的狀態資料供計算指紋，主機可強制要求核對。
 `player_replay_verify` 可直接比對暫停中的工作階段。新版錄製會在每次步進指令完成後核對狀態，

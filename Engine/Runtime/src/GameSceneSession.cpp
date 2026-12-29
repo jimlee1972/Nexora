@@ -2,9 +2,12 @@
 #include "Nexora/Core/Diagnostics.h"
 #include "ReplayFingerprint.h"
 #include <algorithm>
+#include <iomanip>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <type_traits>
+#include <unordered_set>
 
 namespace nexora::runtime {
 namespace {
@@ -19,6 +22,150 @@ GameSceneSession::GameSceneSession(game::GameWorld &world,
         "Game scene sessions require a Play World and an owning verified catalog.");
 }
 GameSceneSession::~GameSceneSession() { Stop(); }
+bool GameSceneSession::SaveCheckpoint(std::ostream &out, const World &world,
+                                      const GameSceneSession *s) {
+  if (world.Kind() != WorldKind::Play || world.scenes_.size() > kMaximumGameScenes ||
+      (s && (!s->Owner() || s->processing_ || s->stopped_ || &s->game_->InternalWorld() != &world)))
+    return false;
+  out << "NXW1 " << (s != nullptr) << ' ' << world.next_id_ << ' ' << world.scenes_.size();
+  for (const auto &scene : world.scenes_) {
+    const auto data = world.SaveScene(scene.id, 8u << 20);
+    if (!data)
+      return false;
+    out << ' ' << scene.id << ' ' << unsigned(scene.state) << ' ' << data->size() << ' ' << *data;
+    if (!out || out.tellp() > (8u << 20))
+      return false;
+  }
+  if (!s)
+    return bool(out);
+  out << ' ' << s->primary_ << ' ' << s->next_request_ << ' ' << std::quoted(s->error_.data());
+  for (auto *entry : {&s->status_, &s->completed_})
+    out << ' ' << entry->request << ' ' << entry->state << ' ' << entry->scene << ' '
+        << entry->result;
+  if (s->pending_) {
+    const auto &p = *s->pending_;
+    out << ' ' << p.asset.high << ' ' << p.asset.low << ' ' << p.unload << ' ' << unsigned(p.mode)
+        << ' ' << p.persistent;
+  }
+  out << ' ' << s->instances_.size();
+  for (const auto &instance : s->instances_) {
+    out << ' ' << instance.scene << ' ' << instance.asset.high << ' ' << instance.asset.low << ' '
+        << instance.entities.size();
+    std::vector<std::pair<Id, Id>> sorted(instance.entities.begin(), instance.entities.end());
+    std::ranges::sort(sorted);
+    for (auto [id, live] : sorted)
+      out << ' ' << id << ' ' << live;
+  }
+  return bool(out) && out.tellp() <= (8u << 20);
+}
+
+bool GameSceneSession::RestoreCheckpoint(std::istream &in, World &world, GameSceneSession *s) {
+  if (world.Kind() != WorldKind::Play ||
+      (s && (!s->Owner() || s->processing_ || s->stopped_ || &s->game_->InternalWorld() != &world)))
+    return false;
+  std::string magic;
+  bool game{};
+  Id next{};
+  std::size_t count{};
+  if (!(in >> magic >> game >> next >> count) || magic != "NXW1" || game != (s != nullptr) ||
+      !next || !count || count > kMaximumGameScenes)
+    return false;
+  World staged(WorldKind::Play);
+  std::unordered_set<Id> ids;
+  std::size_t total{};
+  for (std::size_t n = 0; n < count; ++n) {
+    Id id{};
+    unsigned state{};
+    std::size_t size{};
+    if (!(in >> id >> state >> size) || !id || id >= next || state > unsigned(SceneState::Active) ||
+        !ids.insert(id).second || size > (8u << 20) || in.get() != ' ')
+      return false;
+    std::string data(size, ' ');
+    World parsed(WorldKind::Play);
+    parsed.next_id_ = id;
+    if (!in.read(data.data(), size) || !parsed.LoadSceneSnapshot(data))
+      return false;
+    auto &scene = parsed.scenes_.front();
+    scene.state = SceneState(state);
+    total += scene.entities.size();
+    if (total > kCookedSceneMaximumEntities)
+      return false;
+    for (const auto &e : scene.entities)
+      if (e.id >= next || !ids.insert(e.id).second)
+        return false;
+    staged.scenes_.push_back(std::move(scene));
+  }
+  staged.next_id_ = next;
+  if (s) {
+    GameSceneSession candidate(*s->game_, s->project_);
+    std::string error;
+    if (!(in >> candidate.primary_ >> candidate.next_request_ >> std::quoted(error)) ||
+        !candidate.next_request_ || error.size() >= candidate.error_.size())
+      return false;
+    if (!error.empty() && !foundation::IsValidUtf8(error))
+      return false;
+    std::copy(error.begin(), error.end(), candidate.error_.begin());
+    for (auto *entry : {&candidate.status_, &candidate.completed_})
+      if (!(in >> entry->request >> entry->state >> entry->scene >> entry->result) ||
+          entry->state > kFailed || entry->request >= candidate.next_request_)
+        return false;
+    if (candidate.status_.request != candidate.next_request_ - 1 ||
+        candidate.completed_.state == kQueued)
+      return false;
+    if (candidate.status_.state == kQueued) {
+      Request p{};
+      unsigned mode{};
+      p.id = candidate.status_.request;
+      if (!(in >> p.asset.high >> p.asset.low >> p.unload >> mode >> p.persistent) || mode > 1 ||
+          (p.unload ? !staged.FindScene(p.unload) || p.unload == candidate.primary_
+                    : !s->project_->ResolveScene(p.asset)))
+        return false;
+      p.mode = GameSceneLoadMode(mode);
+      candidate.pending_ = p;
+    }
+    if (!(in >> count) || !count || count > staged.scenes_.size())
+      return false;
+    std::unordered_set<Id> mapped;
+    for (std::size_t n = 0; n < count; ++n) {
+      GameSceneInstance instance{};
+      std::size_t size{};
+      if (!(in >> instance.scene >> instance.asset.high >> instance.asset.low >> size) ||
+          !mapped.insert(instance.scene).second)
+        return false;
+      instance.source = s->project_->ResolveScene(instance.asset);
+      const auto *scene = staged.FindScene(instance.scene);
+      if (!scene || !instance.source)
+        return false;
+      const auto *authored = instance.source->WorldView().FindScene(instance.source->SceneId());
+      if (!authored || size != authored->entities.size())
+        return false;
+      std::unordered_set<Id> live, original;
+      for (auto &e : scene->entities)
+        live.insert(e.id);
+      for (auto &e : authored->entities)
+        original.insert(e.id);
+      for (std::size_t i = 0; i < size; ++i) {
+        Id from{}, to{};
+        if (!(in >> from >> to) || !original.erase(from) || !live.erase(to))
+          return false;
+        instance.entities.emplace(from, to);
+      }
+      candidate.instances_.push_back(std::move(instance));
+    }
+    if (!mapped.contains(candidate.primary_) || !candidate.Camera(staged, candidate.primary_))
+      return false;
+    s->primary_ = candidate.primary_;
+    s->next_request_ = candidate.next_request_;
+    s->pending_ = candidate.pending_;
+    s->status_ = candidate.status_;
+    s->completed_ = candidate.completed_;
+    s->error_ = candidate.error_;
+    s->instances_.swap(candidate.instances_);
+  }
+  world = std::move(staged);
+  return true;
+}
+
 bool GameSceneSession::Owner() const noexcept { return owner_ == std::this_thread::get_id(); }
 std::optional<std::uint64_t> GameSceneSession::TransitionFingerprint() const {
   if (!Owner() || processing_ || stopped_)

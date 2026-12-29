@@ -64,13 +64,47 @@ class PlayerControl {
     pending_.push_back(event);
     return true;
   }
+  bool prepared_{};
+  bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
+                      runtime::GameSceneSession *session, const std::vector<std::byte> &bytes) {
+    if (prepared_ || tick_ || running_ || gameplay.get_twod || !pending_.empty())
+      return false;
+    std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
+    std::size_t size{};
+    runtime::Id scene{}, request{};
+    if (!(in >> scene >> gameplay.updates >> gameplay.fixed_updates >> request >> size) ||
+        scene != gameplay.scene || size > module.kMaximumStateBytes ||
+        bool(size) != module.IsLoaded() || in.get() != ' ')
+      return false;
+    std::vector<std::byte> state(size);
+    if (size && !in.read(reinterpret_cast<char *>(state.data()), size))
+      return false;
+    auto &world = gameplay.world.InternalWorld();
+    if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) || !End(in) ||
+        (!session && !world.FindScene(scene)))
+      return false;
+    if (size) {
+      gameplay.probing = true;
+      gameplay.rejected = false;
+      const auto restored = module.RestoreCheckpoint(state);
+      gameplay.probing = false;
+      if (!restored || gameplay.rejected)
+        return false;
+    }
+    tools.RestoreRequest(request);
+    prepared_ = true;
+    return true;
+  }
+
   void Checkpoint(PlayerGameplay &gameplay, bool probe = false,
                   runtime::GameSceneSession *session = nullptr,
                   runtime::GameplayModuleHost *module = nullptr, bool trace = false) {
     using Status = runtime::GameplayModuleHost::StateProbe::Status;
     runtime::GameplayModuleHost::StateProbe captured{};
+    const bool full = module && !probe;
+    std::vector<std::byte> native;
     if (module) {
-      captured = gameplay.Probe(*module);
+      captured = gameplay.Probe(*module, full ? &native : nullptr);
       if (captured.status == Status::Failed) {
         std::cout << R"({"ok":false,"code":"module_capture_failed"})" << std::endl;
         return;
@@ -104,7 +138,21 @@ class PlayerControl {
       return true;
     };
     bool valid = true;
-    if (session) {
+    std::ostringstream header;
+    if (full) {
+      const auto stats = session ? session->Stats() : runtime::GameSceneStats{};
+      if (captured.status == Status::Unsupported || gameplay.get_twod || module->Generation() > 1 ||
+          stats.audio_bindings || stats.physics_bindings || stats.character_bindings) {
+        std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
+        return;
+      }
+      header << gameplay.scene << ' ' << gameplay.updates << ' ' << gameplay.fixed_updates << ' '
+             << tools.LastRequest() << ' ' << native.size() << ' ';
+      if (!native.empty())
+        header.write(reinterpret_cast<const char *>(native.data()), native.size());
+      valid = runtime::GameSceneSession::SaveCheckpoint(header, world, session);
+      out << " 0";
+    } else if (session) {
       auto view = session->View();
       out << ' ' << view.primary << ' ' << view.camera << ' ' << view.instances.size();
       for (auto &instance : view.instances) {
@@ -115,7 +163,7 @@ class PlayerControl {
         }
       }
     }
-    if (module) {
+    if (!full && module) {
       // Include module-created scenes outside the package catalog as well.
       out << ' ' << gameplay.scene << ' ' << world.SceneRecords().size();
       for (const auto &scene : world.SceneRecords())
@@ -123,7 +171,7 @@ class PlayerControl {
           valid = false;
           break;
         }
-    } else if (!session)
+    } else if (!full && !session)
       valid = append(world.FindScene(gameplay.scene));
     if (!valid) {
       std::cout << R"({"ok":false,"code":"limit"})" << std::endl;
@@ -180,23 +228,32 @@ class PlayerControl {
       std::cout << R"({"ok":false,"code":"limit"})" << std::endl;
       return;
     }
-    std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"state":")" << state << "\"}\n"
-              << std::flush;
+    std::cout << R"({"ok":true,"tick":)" << tick_ << R"(,"state":")" << state << '"';
+    if (full) {
+      constexpr char hex[] = "0123456789abcdef";
+      std::cout << R"(,"world":")";
+      for (unsigned char c : header.view())
+        std::cout << hex[c >> 4] << hex[c & 15];
+      std::cout << '"';
+    }
+    std::cout << "}" << std::endl;
   }
   // Only invoked on a fresh, paused process. A rejected candidate must exit.
-  bool Restore(PlayerGameplay &gameplay, std::span<const std::byte> bytes) {
+  bool Restore(PlayerGameplay &gameplay, std::span<const std::byte> bytes,
+               runtime::GameSceneSession *session = nullptr) {
     if (bytes.empty() || bytes.size() > (2u << 20) || tick_ || !pending_.empty())
       return false;
     auto &world = gameplay.world.InternalWorld();
     auto scene = world.FindScene(gameplay.scene);
     std::istringstream in(std::string(reinterpret_cast<const char *>(bytes.data()), bytes.size()));
     std::size_t count{};
-    if (!scene || !(in >> tick_ >> count) || tick_ > (1ULL << 53) ||
-        scene->entities.size() != count)
+    if (!(in >> tick_ >> count) || tick_ > (1ULL << 53) ||
+        (prepared_ ? count != 0 : !scene || scene->entities.size() != count))
       return false;
     std::vector<runtime::TransformWrite> writes;
     writes.reserve(count);
-    for (auto &entity : scene->entities) {
+    for (std::size_t index = 0; index < count; ++index) {
+      const auto &entity = scene->entities[index];
       runtime::Id id{};
       runtime::Transform pose;
       if (!(in >> id) || entity.id != id || !control::ReadPose(in, pose))
@@ -222,6 +279,12 @@ class PlayerControl {
       return true;
     std::vector<runtime::StaticRenderItem> items(tools.staticItems.begin(),
                                                  tools.staticItems.end());
+    if (session) {
+      auto live = runtime::CaptureGameSceneRenderItems(session->View());
+      if (!live)
+        return false;
+      items = std::move(*live);
+    }
     return tools.simulation.Deform(items, world);
   }
   void Reply(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module, Surface &surface,
@@ -308,6 +371,23 @@ public:
           control::End(input)) {
         Checkpoint(gameplay, true, session, op == "progress" ? nullptr : &module,
                    op == "progress_v3");
+        continue;
+      }
+      if (op == "session_save" && !running_ && End(input)) {
+        Checkpoint(gameplay, false, session, &module);
+        continue;
+      }
+      if (op == "session_prepare" || op == "session_restore") {
+        std::vector<std::byte> bytes;
+        if (!control::PlayerTools::Payload(input, bytes) || !End(input) || running_ ||
+            !(op == "session_prepare" ? PrepareSession(gameplay, module, session, bytes)
+                                      : prepared_ && Restore(gameplay, bytes, session))) {
+          std::cout << R"({"ok":false,"code":"invalid_checkpoint"})" << std::endl;
+          return false;
+        }
+        if (op == "session_restore")
+          prepared_ = false;
+        Reply(gameplay, module, surface, budget);
         continue;
       }
       if (op == "checkpoint" || op == "restore") {

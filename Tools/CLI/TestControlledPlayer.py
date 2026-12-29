@@ -44,6 +44,8 @@ class ControlledPlayer(unittest.TestCase):
                 "--write",
                 *(
                     [
+                        "--session-file",
+                        str(Path(root.name) / "game.nxsession"),
                         "--game-package",
                         str(game),
                         "--replay-file",
@@ -483,6 +485,9 @@ class ControlledPlayer(unittest.TestCase):
                 self.assertEqual(
                     call("player_scenes")["instances"], loaded["instances"]
                 )
+                direct = call("player_session_save", sessionRevision="0")
+                self.assertNotIn("world", direct)
+                call("player_session_save", sessionRevision="0", error="conflict")
                 before = call("player_profile", baseline="set")["gpu"]["allocations"]
                 call("player_scene_unload", id=scene_id)
                 queued = call("player_replay_verify", replayRevision=token)
@@ -503,6 +508,15 @@ class ControlledPlayer(unittest.TestCase):
                     before["bytes"] + change["new_bytes"] - change["released_bytes"],
                 )
         replaced = call("player_replay_save", replayRevision=token)
+        call("player_stop")
+        session_revision = call("player_session_inspect")["sessionRevision"]
+        self.assertEqual(session_revision, direct["sessionRevision"])
+        call("player_start", backend="vulkan", sessionRevision="1", error="conflict")
+        restored = call(
+            "player_start", backend="vulkan", sessionRevision=session_revision
+        )
+        self.assertEqual((restored["tick"], restored["pendingInputs"]), (1, 1))
+        self.assertEqual(len(call("player_scenes")["instances"]), 2)
         call("player_stop")
         saved_path = Path(root.name) / "game.nxreplay"
         payload = json.loads(saved_path.read_text())

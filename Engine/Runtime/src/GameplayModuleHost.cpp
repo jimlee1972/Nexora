@@ -379,6 +379,29 @@ GameplayModuleHost::CaptureLocked(std::vector<std::byte> &saved_state) {
 }
 
 GameplayModuleHost::StateProbe GameplayModuleHost::ProbeState() {
+  return CaptureCheckpoint(nullptr);
+}
+
+bool GameplayModuleHost::RestoreCheckpoint(const std::vector<std::byte> &state) {
+  std::scoped_lock lock(mutex_);
+  if (!loaded_ || strict_transaction_ || state.empty() || state.size() > kMaximumStateBytes ||
+      !(module_.capabilities & NEXORA_GAMEPLAY_CAPABILITY_STATE_MIGRATION) || !module_.load_state)
+    return false;
+  QuiesceLocked();
+  struct Reopen {
+    GameplayModuleHost &host;
+    ~Reopen() { host.OpenWorkLocked(); }
+  } reopen{*this};
+  return InvokeGameplay("Gameplay.load_state", [&] {
+           return module_.load_state(module_.module_state, state.data(),
+                                     static_cast<std::uint32_t>(state.size()));
+         }) == NEXORA_GAMEPLAY_OK;
+}
+
+GameplayModuleHost::StateProbe
+GameplayModuleHost::CaptureCheckpoint(std::vector<std::byte> *output) {
+  if (output)
+    output->clear();
   std::scoped_lock lock(mutex_);
   using Status = StateProbe::Status;
   if (!loaded_)
@@ -398,11 +421,14 @@ GameplayModuleHost::StateProbe GameplayModuleHost::ProbeState() {
     std::vector<std::byte> state;
     if (CaptureLocked(state) != ReloadFailure::None)
       return {};
-    // A change detector, not a trust decision. Never expose or deserialize these bytes.
+    // Replay uses only the fingerprint. Persistence is a separate trusted host operation.
     std::uint64_t fingerprint = 14695981039346656037ULL;
     for (auto byte : state)
       fingerprint = (fingerprint ^ std::to_integer<unsigned char>(byte)) * 1099511628211ULL;
-    return {Status::Captured, fingerprint, static_cast<std::uint32_t>(state.size())};
+    const auto size = static_cast<std::uint32_t>(state.size());
+    if (output)
+      *output = std::move(state);
+    return {Status::Captured, fingerprint, size};
   } catch (...) {
     return {};
   }

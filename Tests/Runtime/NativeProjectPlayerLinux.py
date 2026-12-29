@@ -61,6 +61,7 @@ def inspect_module_replay(args, package, environment, root):
     command = [
         sys.executable, "-I", str(client), "--write", "--player", args.player,
         "--package", str(package), "--gameplay-module", args.gameplay_fixture,
+        "--session-file", str(root / "module.nxsession"),
         "--replay-file", str(root / "module.nxreplay"), "--require-module-state", "session",
     ]
 
@@ -80,6 +81,17 @@ def inspect_module_replay(args, package, environment, root):
                     ("player_step", {"frames": 3}),
                     ("player_replay_save", {"replayRevision": "0"}),
                     ("player_stop", {}))
+    direct = session(("player_start", {"backend": "vulkan"}),
+                     ("player_step", {"frames": 3}),
+                     ("player_session_save", {"sessionRevision": "0"}),
+                     ("player_stop", {}))
+    token = direct[2]["sessionRevision"]
+    resumed = session(("player_session_inspect", {}),
+                      ("player_start", {"backend": "vulkan", "sessionRevision": token}),
+                      ("player_step", {"frames": 1}), ("player_stop", {}), ("player_logs", {}))
+    require(resumed[0]["sessionRevision"] == token and resumed[1]["tick"] == 3
+            and resumed[2]["tick"] == 4 and "updates=4 fixed=4" in resumed[4]["stderr"],
+            "direct module checkpoint did not resume saved counters")
     revision = {"replayRevision": saved[2]["replayRevision"]}
     require(saved[2]["moduleCoverage"] == "captured", "missing V3 coverage")
     # Restore through read-only MCP. Verification is available without allowing saves.

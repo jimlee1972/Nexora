@@ -4,6 +4,7 @@
 #include "nexora/gameplay_scene.h"
 #include <array>
 #include <functional>
+#include <iosfwd>
 #include <thread>
 
 namespace nexora::runtime {
@@ -47,6 +48,9 @@ public:
   ~GameSceneSession();
   GameSceneSession(const GameSceneSession &) = delete;
   GameSceneSession &operator=(const GameSceneSession &) = delete;
+  // Serialized by the owner at a paused frame boundary. A null session denotes a static project.
+  static bool SaveCheckpoint(std::ostream &, const World &, const GameSceneSession *);
+  static bool RestoreCheckpoint(std::istream &, World &, GameSceneSession *);
   [[nodiscard]] bool Owner() const noexcept;
   GameSceneError RequestLoad(AssetUuid, GameSceneLoadMode, bool persistent, std::uint64_t &request);
   GameSceneError RequestUnload(Id, std::uint64_t &request);

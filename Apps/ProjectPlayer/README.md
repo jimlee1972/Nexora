@@ -52,6 +52,13 @@ a gameplay module. The Player restores the saved tick, scene poses, inputs,
 UI counters, physics, animation and music/SFX voice cursors before returning control. Only the
 host opens save files. A rejected restore discards the candidate process.
 
+[Direct session restore](../../Tools/CLI/README.md#direct-session-restore)
+uses a separate trusted launcher file. The owner thread stages World scenes,
+stable IDs, entity mappings, the active primary and queued transition before
+restoring controller state. The module work gate closes during state transfer.
+A failed candidate exits. This path requires a V3 module that accepts loading
+after startup when a module is present. See the CLI contract for exclusions.
+
 With an explicit [replay file](../../Tools/CLI/README.md#replaying-fixed-steps)
 the host can restart game packages and trusted modules from fixed steps.
 The private paused `progress_v3` command fingerprints all World scene records,

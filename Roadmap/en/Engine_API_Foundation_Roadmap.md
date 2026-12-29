@@ -46,6 +46,9 @@ available. Reduced detail and unsupported configurations use the CPU.
 restore a paused tick, poses, motion, animation, input and UI counters on a matching
 CLI build without a native gameplay module. Music and SFX voice cursors resume
 with matching WAVE data and available audio output.
+[Direct session restore](../../Tools/CLI/README.md#direct-session-restore) adds trusted
+V3 migration bytes, multiple 3D scenes, entity mappings and queued requests.
+Native acceptance is pending. Sprite and external binding state remain excluded.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
 multi-scene packages and trusted deterministic modules. It runs callbacks
 again and checks all World scene records and controller progress. V3 modules

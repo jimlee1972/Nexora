@@ -114,6 +114,9 @@ public:
   // Serialized like reload. Call without holding any work lease for this generation.
   // save_state must be repeatable, with no externally visible effects.
   [[nodiscard]] StateProbe ProbeState();
+  // Trusted host persistence only. Discard the fresh paused process on load failure.
+  [[nodiscard]] StateProbe CaptureCheckpoint(std::vector<std::byte> *output);
+  [[nodiscard]] bool RestoreCheckpoint(const std::vector<std::byte> &state);
 
   struct ReloadStats final {
     std::uint64_t successful_reloads{};

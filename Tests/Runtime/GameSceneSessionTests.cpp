@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <new>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 
@@ -107,6 +108,24 @@ void Core() {
           "request replacement");
   const auto queued = session.TransitionFingerprint();
   Require(queued && queued != idle, "queued replacement missed by replay");
+  {
+    std::stringstream saved;
+    game::GameWorld resumed(runtime::WorldKind::Play);
+    runtime::GameSceneSession restored(resumed, project);
+    Require(runtime::GameSceneSession::SaveCheckpoint(saved, game.InternalWorld(), &session) &&
+                runtime::GameSceneSession::RestoreCheckpoint(saved, resumed.InternalWorld(),
+                                                             &restored) &&
+                restored.TransitionFingerprint() == queued &&
+                resumed.InternalWorld().IdWatermark() == game.InternalWorld().IdWatermark() &&
+                resumed.InternalWorld().FindEntity(keeper) &&
+                restored.View().camera == session.View().camera,
+            "queued multi-scene checkpoint did not round trip");
+    std::istringstream truncated(saved.str().substr(0, saved.str().size() / 2));
+    Require(!runtime::GameSceneSession::RestoreCheckpoint(truncated, resumed.InternalWorld(),
+                                                          &restored) &&
+                restored.TransitionFingerprint() == queued && restored.Process(),
+            "checkpoint failure mutated pending state");
+  }
   std::thread probe([&] { Require(!session.TransitionFingerprint(), "foreign replay probe"); });
   probe.join();
   NexoraSceneTransitionV1 status{};

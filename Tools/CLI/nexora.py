@@ -774,6 +774,14 @@ CONTROL = {
         "Save bounded fixed-step commands to the launcher's replay file. Use replayRevision 0 for creation.",
         obj({"replayRevision": TOKEN}, dryRun=DRY),
     ),
+    "player_session_save": (
+        "Save paused World, scene transitions, simulation and trusted V3 module state to --session-file.",
+        obj({"sessionRevision": TOKEN}, dryRun=DRY),
+    ),
+    "player_session_inspect": (
+        "Inspect the host-selected session revision and tick without exposing state bytes.",
+        obj({}),
+    ),
     "player_checkpoint_save": (
         "Save a paused CLI build at its current tick. Use checkpointRevision 0 to create or inspect before replacing.",
         obj({"checkpointRevision": TOKEN}, dryRun=DRY),
@@ -783,13 +791,14 @@ CONTROL = {
         obj({"presetRevision": TOKEN}, dryRun=DRY),
     ),
     "player_start": (
-        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Choose either a one-based replayStep or an exact recorded replayTick to stop early.",
+        "Start a paused native Player. For CLI builds supply project, scene and optionally presetRevision for setup or checkpointRevision to resume progress. Omit these for a fixed package. Use sessionRevision with --session-file for direct resume. Use replayRevision with --replay-file to repeat fixed steps, including trusted module callbacks. Choose either a one-based replayStep or an exact recorded replayTick to stop early.",
         obj(
             {},
             **SCENE,
             backend=BACKENDS,
             presetRevision=ID,
             checkpointRevision=ID,
+            sessionRevision=ID,
             replayRevision=ID,
             replayStep=REPLAY_STEP,
             replayTick=REPLAY_TICK,
@@ -1341,11 +1350,14 @@ def divergence(saved, live, index=None):
 class ReplayFile:
     """A trusted launcher selects one file. Commands can only name a revision."""
 
+    suffix = ".nxreplay"
+    limit = REPLAY_BYTES
+
     def __init__(self, path):
         self.path = Path(path).absolute()
         require(
-            self.path.suffix == ".nxreplay" and self.path.parent.is_dir(),
-            "Expected an existing parent and .nxreplay filename",
+            self.path.suffix == self.suffix and self.path.parent.is_dir(),
+            f"Expected an existing parent and {self.suffix} filename",
         )
 
     def read(self):
@@ -1364,8 +1376,11 @@ class ReplayFile:
         )
         with self.path.open("rb") as f:
             require(os.path.samestat(info, os.fstat(f.fileno())), "Replay file changed")
-            raw = f.read(REPLAY_BYTES + 1)
-        require(0 < len(raw) <= REPLAY_BYTES, "Invalid replay length")
+            raw = f.read(self.limit + 1)
+        require(0 < len(raw) <= self.limit, "Invalid saved file length")
+        return replay_revision(raw), self.decode(raw)
+
+    def decode(self, raw):
         data = parse(raw.decode("ascii"))
         require(
             isinstance(data, dict)
@@ -1429,7 +1444,7 @@ class ReplayFile:
             type(data["tick"]) is int and data["tick"] == tick <= REPLAY_TICKS,
             "Invalid replay duration",
         )
-        return replay_revision(raw), data
+        return data
 
     def publish(self, expected, data, preview):
         raw = encode(data).encode("ascii")
@@ -1445,23 +1460,36 @@ class ReplayFile:
                 "tick": data["tick"],
             },
         }
+        return self.commit(expected, raw, result, preview)
+
+    def commit(self, expected, raw, result, preview):
         if preview:
             return (
                 result
                 if self.read()[0] == expected
-                else failure("conflict", "Replay changed")
+                else failure("conflict", "Saved file changed")
             )
-        lock = self.path.with_suffix(".nxreplay.lock")
+        lock = self.path.with_suffix(self.suffix + ".lock")
         try:
             owner = lock.open("xb")
         except FileExistsError:
-            return failure("conflict", "Replay writer busy")
+            return failure("conflict", "Saved file writer busy")
         try:
             if self.read()[0] != expected:
-                return failure("conflict", "Replay changed")
+                return failure("conflict", "Saved file changed")
             with tempfile.TemporaryDirectory(dir=self.path.parent) as directory:
                 stage = Path(directory) / "next"
-                with stage.open("xb") as out:
+                with os.fdopen(
+                    os.open(
+                        stage,
+                        os.O_WRONLY
+                        | os.O_CREAT
+                        | os.O_EXCL
+                        | getattr(os, "O_BINARY", 0),
+                        0o600,
+                    ),
+                    "wb",
+                ) as out:
                     out.write(raw)
                     out.flush()
                     os.fsync(out.fileno())
@@ -1470,6 +1498,76 @@ class ReplayFile:
         finally:
             owner.close()
             lock.unlink()
+
+
+class SessionFile(ReplayFile):
+    """Only trusted launcher-owned files may contain native load_state input."""
+
+    suffix = ".nxsession"
+    limit = 20 << 20
+
+    def decode(self, raw):
+        data = parse(raw.decode("ascii"))
+        require(
+            isinstance(data, dict)
+            and data.pop("checksum", None)
+            == hashlib.sha256(encode(data).encode("ascii")).hexdigest(),
+            "Damaged session file",
+        )
+        require(
+            set(data)
+            == {"format", "launch", "world", "state", "tick", "steps", "media"}
+            and data["format"] == "NexoraSession1",
+            "Invalid session",
+        )
+        world = data["world"]
+        require(
+            isinstance(world, str)
+            and 0 < len(world) <= 16 << 20
+            and len(world) % 2 == 0
+            and re.fullmatch("[0-9a-f]+", world),
+            "Invalid world",
+        )
+        require(
+            isinstance(data["steps"], list) and len(data["steps"]) <= 128,
+            "Invalid session setup",
+        )
+        require(
+            isinstance(data["media"], list)
+            and len(data["media"]) == len(data["steps"]),
+            "Invalid media bindings",
+        )
+        for step in data["steps"]:
+            require(
+                isinstance(step, dict)
+                and set(step) == {"name", "arguments"}
+                and isinstance(step["name"], str)
+                and step["name"] in PRESET_TOOLS,
+                "Invalid session tool",
+            )
+            validate(step["arguments"], TOOLS[step["name"]][1])
+        require(
+            type(data["tick"]) is int
+            and 0 <= data["tick"] <= 2**53
+            and isinstance(data["state"], str)
+            and len(data["state"]) <= 2 << 20
+            and data["state"].startswith(str(data["tick"]) + " 0 ")
+            and re.fullmatch(r"[0-9eE+ .-]+", data["state"]),
+            "Invalid session state",
+        )
+        return data
+
+    def publish(self, expected, data, preview):
+        checksum = hashlib.sha256(encode(data).encode("ascii")).hexdigest()
+        raw = encode(dict(data, checksum=checksum)).encode("ascii")
+        if len(raw) > self.limit:
+            return failure("limit", "Session exceeds 20 MiB")
+        self.decode(raw)
+        result = {
+            "ok": True,
+            "result": {"sessionRevision": replay_revision(raw), "tick": data["tick"]},
+        }
+        return self.commit(expected, raw, result, preview)
 
 
 class ControlledPlayer:
@@ -1985,11 +2083,46 @@ class ControlledPlayer:
         if self.process and self.process.poll() is not None:
             self.finish()
         try:
+            if name.startswith("player_session_") or "sessionRevision" in args:
+                if not self.config.session:
+                    return failure("unsupported", "Supply --session-file at launch")
+                if name == "player_session_inspect":
+                    try:
+                        revision, data = self.config.session.read()
+                    except (OSError, ValueError, RecursionError, OverflowError):
+                        return failure(
+                            "invalid_checkpoint", "Cannot inspect session file"
+                        )
+                    return {
+                        "ok": True,
+                        "result": {
+                            "sessionRevision": revision,
+                            "exists": bool(data),
+                            "tick": data["tick"] if data else None,
+                        },
+                    }
             if name == "player_start":
                 if self.process:
                     return failure("conflict", "Stop the current Player first")
                 self.timeline = None
                 replay = None
+                saved = None
+                if "sessionRevision" in args:
+                    if any(
+                        k in args
+                        for k in (
+                            "replayRevision",
+                            "checkpointRevision",
+                            "presetRevision",
+                        )
+                    ):
+                        return failure("invalid_argument", "Select one saved revision")
+                    try:
+                        revision, saved = self.config.session.read()
+                    except (OSError, ValueError, RecursionError, OverflowError):
+                        return failure("invalid_checkpoint", "Cannot load session file")
+                    if not saved or revision != args["sessionRevision"]:
+                        return failure("conflict", "Session changed")
                 if (
                     "replayStep" in args or "replayTick" in args
                 ) and "replayRevision" not in args:
@@ -2093,9 +2226,10 @@ class ControlledPlayer:
                 self.script_revision = "0"
                 self.setup = []
                 self.setup_bytes = 0
+                self.session_media = []
                 self.replay_package = package
                 self.replay_backend = args.get("backend", "automatic")
-                if self.config.replay and not recipe:
+                if self.config.replay and not recipe and not saved:
                     self.timeline = []
                     self.timeline_format = (
                         replay["format"] if replay else "NexoraReplay3"
@@ -2138,6 +2272,49 @@ class ControlledPlayer:
                             "conflict",
                             "Launch or movement script changed during startup",
                         )
+                if self.config.session and reply["ok"]:
+                    self.session_identity = self.replay_identity()
+                    if saved:
+                        if saved["launch"] != self.session_identity:
+                            self.finish()
+                            return failure(
+                                "conflict",
+                                "Session requires matching Player, package, script, backend, module and font",
+                            )
+                        header = saved["world"]
+                        reply = self.exchange(
+                            f"session_prepare {len(header) // 2}\n" + header
+                        )
+                        if reply["ok"]:
+                            for step, digest in zip(saved["steps"], saved["media"]):
+                                applied = self.call(
+                                    commands, step["name"], step["arguments"]
+                                )
+                                if (
+                                    not applied["ok"]
+                                    or self.setup is None
+                                    or not self.session_media
+                                    or self.session_media[-1] != digest
+                                ):
+                                    self.finish()
+                                    return failure(
+                                        "invalid_checkpoint",
+                                        "Session setup or media changed",
+                                    )
+                            state = saved["state"]
+                            reply = self.exchange(
+                                f"session_restore {len(state)}\n"
+                                + state.encode("ascii").hex()
+                            )
+                            if (
+                                not reply["ok"]
+                                or reply["result"]["tick"] != saved["tick"]
+                            ):
+                                self.finish()
+                                return failure(
+                                    "invalid_checkpoint", "Session restore rejected"
+                                )
+                            reply["result"]["sessionRevision"] = args["sessionRevision"]
                 if replay and reply["ok"]:
                     for step in replay["steps"]:
                         applied = self.call(commands, step["name"], step["arguments"])
@@ -2238,6 +2415,27 @@ class ControlledPlayer:
                         "player_failed", "Player drain failed. Inspect player_errors."
                     )
                 return {"ok": True, "result": {"stopped": True}}
+            if name == "player_session_save":
+                if self.setup is None:
+                    return failure("limit", "Session setup exceeded capacity")
+                if self.replay_identity() != self.session_identity:
+                    return failure("conflict", "Session launch inputs changed")
+                captured = self.exchange("session_save")
+                if not captured["ok"]:
+                    return captured
+                data = dict(
+                    captured["result"],
+                    format="NexoraSession1",
+                    launch=self.session_identity,
+                    steps=self.setup,
+                    media=self.session_media,
+                )
+                try:
+                    return self.config.session.publish(
+                        args["sessionRevision"], data, args.get("dryRun", False)
+                    )
+                except (OSError, ValueError, RecursionError, OverflowError):
+                    return failure("invalid_checkpoint", "Cannot publish session file")
             if name in ("player_preset_save", "player_checkpoint_save"):
                 return self.save_preset(commands, args)
             if name in TOOLS:
@@ -2274,7 +2472,7 @@ class ControlledPlayer:
                     if texture:
                         parts.extend([data["width"], data["height"]])
                     blob = data["hex"]
-                    if self.timeline is not None:
+                    if self.timeline is not None or self.config.session:
                         self.media_digest = hashlib.sha256(
                             encode(
                                 [data.get("width"), data.get("height"), blob]
@@ -2292,7 +2490,7 @@ class ControlledPlayer:
                 reply = self.exchange(line)
                 if (
                     reply["ok"]
-                    and self.project
+                    and (self.project or self.config.session)
                     and name in PRESET_TOOLS
                     and self.setup is not None
                 ):
@@ -2304,6 +2502,11 @@ class ControlledPlayer:
                         self.setup = None
                     else:
                         self.setup.append(parse(step))
+                        self.session_media.append(
+                            self.media_digest
+                            if self.config.session and name in REPLAY_MEDIA
+                            else None
+                        )
                         self.setup_bytes += len(step)
                 return reply
             if name == "gameplay_reload":
@@ -2366,9 +2569,11 @@ class Player:
         font=None,
         replay=None,
         require_module_state=False,
+        session_file=None,
     ):
         self.require_module_state = require_module_state
         self.replay = ReplayFile(replay) if replay else None
+        self.session = SessionFile(session_file) if session_file else None
         self.font = None
         if font:
             path = Path(font).resolve(strict=True)
@@ -2585,6 +2790,7 @@ class Commands:
             if name in CONTROL and (
                 not self.control
                 or (name in REPLAY_COMMANDS and not self.player.replay)
+                or (name.startswith("player_session_") and not self.player.session)
                 or (name == "ui_label" and not self.player.font)
                 or (
                     name in ("player_preset_save", "player_checkpoint_save")
@@ -2891,6 +3097,11 @@ def main():
         help="Trusted scalable Unicode font for controlled Player labels",
     )
     parser.add_argument(
+        "--session-file",
+        type=Path,
+        help="Trusted private .nxsession file. Only load files from this host. Native modules deserialize saved bytes.",
+    )
+    parser.add_argument(
         "--replay-file",
         type=Path,
         help="Trusted .nxreplay path. Restoring repeats fixed steps and module callbacks.",
@@ -2932,6 +3143,7 @@ def main():
                 or options.reload_module
                 or options.font
                 or options.replay_file
+                or options.session_file
             ),
             "Package, font or gameplay options require --player",
         )
@@ -2945,6 +3157,7 @@ def main():
                 options.font,
                 options.replay_file,
                 options.require_module_state,
+                options.session_file,
             )
             if options.player
             else None
