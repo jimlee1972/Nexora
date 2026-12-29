@@ -57,6 +57,8 @@ public:
   [[nodiscard]] SurfaceStatus BeginFrame();
   // Direct Player draws only. Complete the acquired image and retry with the same input batch.
   [[nodiscard]] SurfaceStatus RestartBudgetFrame();
+  // Retire immutable world textures after presentation and before the next acquire.
+  [[nodiscard]] SurfaceStatus RestartBudgetFrame(std::span<const std::uint64_t> retire);
   [[nodiscard]] SurfaceStatus CompositeRgba8(std::span<const std::byte> pixels, std::uint32_t width,
                                              std::uint32_t height);
   [[nodiscard]] SurfaceStatus RenderUi(const UiDrawData &draw_data);

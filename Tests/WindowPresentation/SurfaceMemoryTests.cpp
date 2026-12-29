@@ -130,6 +130,15 @@ void Retry() {
   Require(budget.Record(surface, [](bool) { return SurfaceStatus::BudgetExceeded; }) ==
           SurfaceStatus::BudgetExceeded);
   Require(surface.retries == 2);
+  attempts = 0;
+  Require(budget.Record(
+              surface,
+              [&](bool) {
+                ++attempts;
+                return SurfaceStatus::BudgetExceeded;
+              },
+              [] { return SurfaceStatus::DeviceLost; }) == SurfaceStatus::DeviceLost);
+  Require(attempts == 1 && surface.retries == 2);
   for (bool local : {false, true}) {
     nexora::player::PlayerGpuBudget policy;
     Nexora::Presentation::SurfaceMemoryUsage usage{};
@@ -151,6 +160,8 @@ void Retry() {
     Require(policy.Record(surface, [](bool) { return SurfaceStatus::Ready; }) ==
             SurfaceStatus::Ready);
     Require(!policy.Observe(usage));
+    ++usage.refusals;
+    Require(policy.Observe(usage));
   }
 }
 } // namespace

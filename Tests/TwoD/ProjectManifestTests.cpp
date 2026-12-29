@@ -63,6 +63,34 @@ void Streaming() {
   Check(cache.SetReduced(false, [](const auto &ids) { return ids.size() == 1 && ids[0] == 7; }) &&
             cache.Prepare(visible, 64, 64).bytes == 64,
         "full-resolution reload");
+  using Nexora::Presentation::SurfaceStatus;
+  struct Surface {
+    SurfaceStatus result{SurfaceStatus::DeviceLost};
+    std::vector<std::uint64_t> retired;
+    SurfaceStatus RestartBudgetFrame(std::span<const std::uint64_t> ids) {
+      retired.assign(ids.begin(), ids.end());
+      return result;
+    }
+  } surface;
+  cache.Recorded(cache.Prepare(std::array{a}, 64, 128));
+  plan = cache.Prepare(visible, 64, 128);
+  std::uint64_t evictions{};
+  Check(cache.Restart(surface, plan, visible, 64, 128, evictions) == SurfaceStatus::DeviceLost &&
+            cache.ResidentBytes() == 4 && !cache.Reduced() && plan.bytes == 64 && !evictions,
+        "failed restart committed an Atlas transition");
+  surface.result = SurfaceStatus::Ready;
+  Check(cache.Restart(surface, plan, visible, 64, 128, evictions) == SurfaceStatus::Ready &&
+            surface.retired == std::vector<std::uint64_t>{1, 7} && evictions == 1 &&
+            cache.Reduced() && cache.ResidentBytes() == 0 && plan.ready && plan.bytes == 16 &&
+            plan.uploads.front().pixels[3] == std::byte{64},
+        "retry retained partial uploads or reused full mip");
+  cache.Recorded(plan);
+  cache.Recorded(cache.Prepare(std::array{b}, 64, 128));
+  plan = cache.Prepare(visible, 64, 128);
+  Check(cache.Restart(surface, plan, visible, 64, 128, evictions) == SurfaceStatus::Ready &&
+            surface.retired == std::vector<std::uint64_t>{2} && evictions == 2 &&
+            cache.ResidentBytes() == 16 && plan.ready && !plan.bytes,
+        "reduced retry evicted a visible generation");
 }
 void Run(const std::filesystem::path &root) {
   Streaming();

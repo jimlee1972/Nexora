@@ -21,7 +21,10 @@ If pressure persists, acquire can still suspend. Resizing or releasing cold asse
 make room. Device loss is terminal.
 
 For direct Player draws, `RestartBudgetFrame()` completes the current image and acquires
-again without pumping window events. The first image can show a partial draw or a clear.
+again without pumping window events. The overload taking Sprite texture IDs releases
+those immutable textures between presentation and reacquisition. Only pass IDs owned by
+the caller. Release may drain GPU work. Treat failure as terminal for this packet because
+release can succeed before reacquisition fails. The first image can show a partial draw or a clear.
 Only replay a complete draw packet with valid borrowed data. Never replay simulation or
 publication side effects. Offscreen work requiring an explicit composite must finish it
 before presentation.
@@ -35,7 +38,8 @@ Fixed reserves and swapchain images appear separately in usage.
 For manual native acceptance on a desktop with a display, the Actions build with native
 backends can run `NexoraGpuMemorySoak 3600` (duration in seconds, 1 through 86400).
 This opt-in target repeatedly opens and closes a second surface, uploads and releases
-textures on both, forces refusal under 12 MiB caps and checks frame restart and balances.
+textures on both and forces a 16 MiB Atlas refusal under 12 MiB caps. It retries with
+the same ID at 4 MiB through the Player streaming policy and checks reservation balances.
 It is outside default CTest. Vulkan swapchain tests separately inject device loss during
 acquire. Real driver loss and long native runs remain pending.
 

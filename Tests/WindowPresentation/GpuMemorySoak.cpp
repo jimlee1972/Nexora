@@ -1,4 +1,5 @@
 // Opt-in native acceptance. Requires a desktop and a visible GPU.
+#include "../../Apps/TwoDPlayer/TextureStreaming.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include <charconv>
 #include <chrono>
@@ -42,13 +43,19 @@ void Run(unsigned seconds) {
         const std::array uploads{
             UiTextureUpload{frame + 1, side, side, side * 4,
                             std::span<const std::byte>(pixels).first(side * side * 4), true, true}};
+        nexora::player::TextureStreaming cache;
+        auto plan = cache.Prepare(uploads, pixels.size(), pixels.size());
         UiDrawData data{};
-        data.textureUploads = uploads;
+        data.textureUploads = plan.uploads;
         const auto result = surface->DrawSprites(data);
         if (pressure) {
           Require(result == SurfaceStatus::BudgetExceeded, "oversized upload was not refused");
-          Ready(surface->RestartBudgetFrame());
-          Ready(surface->DrawSprites({}));
+          std::uint64_t evictions{};
+          Ready(cache.Restart(*surface, plan, uploads, pixels.size(), pixels.size(), evictions));
+          Require(plan.ready && plan.bytes == (4ULL << 20) && plan.uploads.size() == 1,
+                  "retry failed to reduce the Atlas");
+          data.textureUploads = plan.uploads;
+          Ready(surface->DrawSprites(data));
           ++recoveries;
         } else
           Ready(result);

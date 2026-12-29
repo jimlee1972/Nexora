@@ -7,11 +7,17 @@ draw completes the current image and retries the same packet once. The retry and
 119 successful packets use the basic Sprite pass without optional linear lighting and
 bloom. At 90% of either local or adapter allowance the same cooldown starts.
 Recovery requires both to return to 75% or below. With project Atlas streaming enabled,
-the next between-frame transition releases cached generations before changing resolution.
+a refused draw switches to the lower mip during the retry itself. The Player retires
+old generations and all IDs in the failed upload plan between images, since a prefix
+may already be resident. It replans from the same extracted pixels without replaying
+gameplay. If already reduced, it retains visible residents and drops cold entries.
+Only the accepted plan contributes recorded upload bytes and visibility. Eviction counts
+exclude failed uploads whose native ownership is unknown.
 Tightly packed even RGBA8 pages from 4 to 4096 pixels per axis use one lower mip
 (nearest or alpha-weighted). The reduced cache target halves while protecting visible
 pages. Recently reused pages get priority over cold pages for 30 planning ticks.
-Full detail reloads from the original pixels. Upload warmup still hides partial generations. A second refusal is reported as a
+Full detail reloads from the original pixels. Upload warmup still hides partial generations.
+A second refusal is reported as a
 draw error. The report includes adapter budget and reservations plus surface recovery
 passes and bytes. Native pressure and visual recovery acceptance are pending.
 

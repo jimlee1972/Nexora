@@ -1251,32 +1251,42 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         if (project && project->uploadBytes)
           streamPlan =
               streaming.Prepare(extracted->Uploads(), project->uploadBytes, project->cacheBytes);
-        const auto drawStatus = gpuBudget.Record(*surface.surface, [&](bool reduced) {
-          if (!streamPlan.ready) {
-            // Keep the overlay interactive while native copy commands fill the immutable cache.
-            // Do not expose partially uploaded masks, animation frames or lighting passes.
-            Nexora::Presentation::UiDrawData warmup{};
-            warmup.textureUploads = streamPlan.uploads;
-            visible = 0;
-            return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
-          } else if (streaming.Reduced()) {
-            return surface.surface->DrawSprites({extracted->vertices,
-                                                 std::as_bytes(std::span(extracted->indices)),
-                                                 extracted->batches, streamPlan.uploads, true},
-                                                overlay.DrawData(), true, background);
-          } else if (effectsState->enabled && !reduced) {
-            const auto lighting = twod::PrepareLighting(*effectsState, camera, uint32_t(viewport.x),
-                                                        uint32_t(viewport.y));
-            Check(bool(lighting), "frozen lighting preparation");
-            return extracted->DrawLinear(*surface.surface, lighting->uniforms, overlay.DrawData(),
-                                         {uint32_t(viewport.x), uint32_t(viewport.y),
-                                          uint32_t(viewport.width), uint32_t(viewport.height)},
-                                         background, lighting->edges, effectsState->revision);
-          } else {
-            return extracted->Draw(*surface.surface, overlay.DrawData(), background);
-          }
-        });
+        const auto drawStatus = gpuBudget.Record(
+            *surface.surface,
+            [&](bool reduced) {
+              if (!streamPlan.ready) {
+                // Keep the overlay interactive while native copy commands fill the immutable cache.
+                // Do not expose partially uploaded masks, animation frames or lighting passes.
+                Nexora::Presentation::UiDrawData warmup{};
+                warmup.textureUploads = streamPlan.uploads;
+                return surface.surface->DrawSprites(warmup, overlay.DrawData(), false, background);
+              } else if (streaming.Reduced()) {
+                return surface.surface->DrawSprites({extracted->vertices,
+                                                     std::as_bytes(std::span(extracted->indices)),
+                                                     extracted->batches, streamPlan.uploads, true},
+                                                    overlay.DrawData(), true, background);
+              } else if (effectsState->enabled && !reduced) {
+                const auto lighting = twod::PrepareLighting(
+                    *effectsState, camera, uint32_t(viewport.x), uint32_t(viewport.y));
+                Check(bool(lighting), "frozen lighting preparation");
+                return extracted->DrawLinear(*surface.surface, lighting->uniforms,
+                                             overlay.DrawData(),
+                                             {uint32_t(viewport.x), uint32_t(viewport.y),
+                                              uint32_t(viewport.width), uint32_t(viewport.height)},
+                                             background, lighting->edges, effectsState->revision);
+              } else {
+                return extracted->Draw(*surface.surface, overlay.DrawData(), background);
+              }
+            },
+            [&] {
+              if (!project || !project->uploadBytes)
+                return surface.surface->RestartBudgetFrame();
+              return streaming.Restart(*surface.surface, streamPlan, extracted->Uploads(),
+                                       project->uploadBytes, project->cacheBytes, atlasEvictions);
+            });
         Check(drawStatus == Nexora::Presentation::SurfaceStatus::Ready, "native Sprite draw");
+        if (!streamPlan.ready)
+          visible = 0;
         const auto beforePresent = std::chrono::steady_clock::now();
         auto presented = Nexora::Presentation::SurfaceStatus::Ready;
         if (captureTick && !captured && simulationTick == captureTick) {

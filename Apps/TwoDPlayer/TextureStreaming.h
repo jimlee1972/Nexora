@@ -161,6 +161,34 @@ public:
     }
     return plan;
   }
+  // A refused draw can have installed any prefix of the immutable uploads.
+  // End the image and retire those IDs before reusing them at a different size.
+  template <class Surface>
+  Nexora::Presentation::SurfaceStatus
+  Restart(Surface &surface, Plan &plan, std::span<const Upload> visible, std::uint64_t uploadLimit,
+          std::uint64_t cacheLimit, std::uint64_t &evictions) {
+    using Nexora::Presentation::SurfaceStatus;
+    std::set<std::uint64_t> pinned;
+    if (reduced_)
+      for (const auto &item : visible)
+        pinned.insert(item.textureId);
+    std::vector<std::uint64_t> ids;
+    for (const auto &[id, entry] : resident)
+      if (!pinned.contains(id))
+        ids.push_back(id);
+    const auto known = ids.size();
+    // Prepare only schedules unique, nonresident IDs.
+    for (const auto &item : plan.uploads)
+      ids.push_back(item.textureId);
+    const auto status = surface.RestartBudgetFrame(ids);
+    if (status != SurfaceStatus::Ready)
+      return status; // Terminal for this Player session, including failed reacquisition.
+    Forget(ids);
+    evictions += known;
+    reduced_ = true;
+    plan = Prepare(visible, uploadLimit, cacheLimit);
+    return SurfaceStatus::Ready;
+  }
   void Recorded(const Plan &plan) {
     for (const auto &item : plan.uploads) {
       if (resident.emplace(item.textureId, Entry{item.pixels.size(), clock}).second)

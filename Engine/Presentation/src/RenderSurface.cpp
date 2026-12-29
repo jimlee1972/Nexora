@@ -92,10 +92,16 @@ SurfaceStatus RenderSurface::BeginFrame() {
   return state_->surface->Acquire();
 }
 
-SurfaceStatus RenderSurface::RestartBudgetFrame() {
+SurfaceStatus RenderSurface::RestartBudgetFrame() { return RestartBudgetFrame({}); }
+SurfaceStatus RenderSurface::RestartBudgetFrame(std::span<const std::uint64_t> retire) {
   const auto status = EndFrame();
   if (status != SurfaceStatus::Ready)
     return status;
+  if (!retire.empty()) {
+    const auto released = ReleaseSpriteTextures(retire);
+    if (released != SurfaceStatus::Ready)
+      return released;
+  }
   return state_->surface->Acquire();
 }
 
