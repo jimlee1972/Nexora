@@ -153,6 +153,11 @@ int RunTests() {
   rhi::PipelineDescriptor pipeline_descriptor{dxil.layout_hash, 0x1234,
                                               rhi::TextureFormat::Rgba8Unorm, "Triangle"};
   const auto cache_key = renderer::MakePipelineCacheKey(pipeline_descriptor, 7);
+  auto filtered = pipeline_descriptor;
+  filtered.sample_mips = true;
+  Require(renderer::MakePipelineCacheKey(filtered, 7) != cache_key &&
+              rhi::SampledTrianglePipelineLayout().layout_hash != dxil.layout_hash,
+          "filtered texture pipeline aliases the baseline");
   Require(cache_key.layout_hash == dxil.layout_hash && cache_key.shader_hash == 0x1234 &&
               cache_key.shader_generation == 7,
           "pipeline-state cache key omitted shader generation");

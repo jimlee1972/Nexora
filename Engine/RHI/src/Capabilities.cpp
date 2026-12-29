@@ -187,6 +187,10 @@ GraphicsRequirements EffectivePipelineRequirements(const PipelineDescriptor &des
 }
 void RequirePipelineCapabilities(const GraphicsDeviceCapabilities &capabilities,
                                  const PipelineDescriptor &descriptor) {
+  if (descriptor.sample_mips && (descriptor.type != PipelineType::Graphics ||
+                                 descriptor.graphics_shader != GraphicsShaderVariant::Triangle ||
+                                 descriptor.topology != PrimitiveTopology::TriangleList))
+    throw std::invalid_argument("mip sampling requires the triangle graphics pipeline");
   const auto requirements = EffectivePipelineRequirements(descriptor);
   RequireGraphicsCapabilities(capabilities, requirements);
   if (requirements.minimum_dxil_shader_model >= FeatureVersion{6, 10} &&

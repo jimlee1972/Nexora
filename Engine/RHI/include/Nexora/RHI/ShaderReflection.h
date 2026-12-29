@@ -59,10 +59,11 @@ ComputeLayoutHash(std::span<const ShaderBinding> bindings);
 [[nodiscard]] NEXORA_RHI_API bool IsCanonicalLayout(const PipelineLayoutMetadata &left,
                                                     const PipelineLayoutMetadata &right) noexcept;
 [[nodiscard]] NEXORA_RHI_API PipelineLayoutMetadata TrianglePipelineLayout();
-[[nodiscard]] NEXORA_RHI_API bool IsArtifactCompatible(
-    const ShaderModuleArtifact &artifact, Backend backend,
-    std::uint64_t expected_layout_hash) noexcept;
-[[nodiscard]] NEXORA_RHI_API bool ValidateShaderResourceBindings(
-    std::span<const ShaderResourceBindingMetadata> resources,
-    const ShaderDeviceCapabilities &capabilities, std::string &error);
+[[nodiscard]] NEXORA_RHI_API PipelineLayoutMetadata SampledTrianglePipelineLayout();
+[[nodiscard]] NEXORA_RHI_API bool IsArtifactCompatible(const ShaderModuleArtifact &artifact,
+                                                       Backend backend,
+                                                       std::uint64_t expected_layout_hash) noexcept;
+[[nodiscard]] NEXORA_RHI_API bool
+ValidateShaderResourceBindings(std::span<const ShaderResourceBindingMetadata> resources,
+                               const ShaderDeviceCapabilities &capabilities, std::string &error);
 } // namespace nexora::rhi

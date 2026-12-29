@@ -21,6 +21,7 @@ struct PipelineCacheKey final {
   rhi::ShadingRate shading_rate{};
   rhi::ComputeShaderVariant compute_shader{};
   bool allow_preview_shader_models{};
+  bool sample_mips{};
   friend bool operator==(const PipelineCacheKey &, const PipelineCacheKey &) = default;
 };
 [[nodiscard]] NEXORA_RENDERER_API PipelineCacheKey MakePipelineCacheKey(

@@ -1621,12 +1621,14 @@ BGRA8 staging swaps red and blue during the copy. Native readback returns storag
 `WriteTextureRgba16Float` accepts tightly packed four-channel binary16 rows. Resource plans
 retain raw data or BC1/BC3 blocks. Block sources expand on the CPU into RGBA8 before staging.
 The synchronous writes wait for idle and account for staging under managed budgets.
-`BeginColorUpload` creates a fresh shader texture on the owner thread. It returns zero when
-the device already has a transfer. The input can expire on return. Poll the nonzero ticket
+`BeginColorUpload` and `BeginSampledUpload` share eight pending slots on the owner thread.
+Each transfer retains its own native staging resources, budget lease and completion marker.
+A full device returns zero. The input can expire on return. Poll each nonzero ticket in any order
 with `PollColorUpload` on the same device until a valid handle is returned. Stale tickets
 are rejected. Drain the ticket even when demand changes, or destroy the device.
 Native submissions use the graphics queue without a CPU idle or completion wait on the
-normal path. A pending transfer retains its staging charge and blocks new compaction.
+normal path. Work can overlap across frames. Native queue ordering still applies.
+Compaction skips pending uploads and can continue moving other resources.
 Validation checks payload shape and format and publishes on first poll. The owned submission tests inject a loss
 and compare restored buffer bytes and native texture rows. Real driver removal and
 sustained pressure still require native acceptance.
@@ -1649,7 +1651,33 @@ dimension with a floor of one. Keep its range and call `Stream(range, level)` be
 The first request starts the smallest level and may return an invalid handle. Subsequent
 requests pin the nearest ready coarser level during promotion and on budget refusal.
 Levels are separately evictable single-level textures. The caller selects LOD explicitly.
-Block decoding is synchronous and GPU storage is uncompressed.
+This explicit LOD path expands blocks on the CPU.
+
+### Hardware-filtered textures
+
+Use `ResidencyPlan::Filtered{descriptor, encoding, levels}` as one asset. Supply all levels
+from base through 1x1. Call `Prefetch(index)` until it returns true before acquiring the handle
+with `Texture(index)`. The whole mip chain shares a single residency and eviction lifetime.
+The CPU recipe survives device replacement. For direct ownership use `BeginSampledUpload`
+with tightly packed spans and retire the published handle after its last submission.
+
+Use ShaderRead with RGBA8 destinations for BC1 RGBA or BC3 UNORM blocks. Each level
+has ceil(width/4) by ceil(height/4) blocks of 8 or 16 bytes, including the 1x1 tail.
+Raw chains accept RGBA8, BGRA8 or RGBA16F destinations. Maximum base extent is 16384
+per dimension subject to device limits. `SupportsSampled` checks encoding support.
+Vulkan enables BC only when available. Metal checks BC support at runtime. D3D12
+requires block-aligned compressed base dimensions. Direct submissions reject unsupported
+inputs. The residency recipe expands unsupported BC chains to RGBA8 and keeps hardware
+filtering. Each native chain uses dedicated storage charged to the managed budget.
+
+For the built-in triangle pipeline use `SampledTrianglePipelineLayout()`, set
+`PipelineDescriptor::sample_mips`, bind the pipeline inside rendering, then call
+`BindTexture(0, handle)` before drawing. Rebind after every pipeline change. This path
+uses a repeat sampler, implicit UV derivatives, linear texel filtering and linear mip
+interpolation. Sampled chains are immutable. Render targets, aliasing, transitions and
+direct readback require ordinary textures. See [shader artifacts](../../Shaders/README.md).
+The owned submission tests cover saturation, reverse polling and minified BC1/BC3
+sampling. Shader compilation and native acceptance remain pending.
 
 Call `Buffer(index)` or `Texture(index)` before recording. Fetch handles again each batch.
 Call `Seal(lastSubmission)` after submitting every list in the batch. Use zero only if

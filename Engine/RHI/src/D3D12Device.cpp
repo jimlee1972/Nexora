@@ -286,12 +286,16 @@ ComPtr<ID3DBlob> CompileShader(const char *source, const char *entry, const char
   return bytecode;
 }
 
-ComPtr<ID3DBlob> LoadShaderArtifact(const char *environment_name, ShaderStage stage) {
+ComPtr<ID3DBlob> LoadShaderArtifact(const char *environment_name, ShaderStage stage,
+                                    bool mip = false) {
   const auto *path = std::getenv(environment_name);
   if (!path || *path == '\0')
     return {};
   ComPtr<ID3DBlob> bytecode;
-  Check(D3DReadFileToBlob(std::filesystem::path(path).c_str(), &bytecode), "D3DReadFileToBlob");
+  auto file = std::filesystem::path(path);
+  if (mip)
+    file.replace_filename("MipSample.dxil");
+  Check(D3DReadFileToBlob(file.c_str(), &bytecode), "D3DReadFileToBlob");
   if (!bytecode || bytecode->GetBufferSize() < 4 ||
       std::memcmp(bytecode->GetBufferPointer(), "DXBC", 4) != 0)
     throw std::runtime_error(std::string("DXIL artifact is not a valid DXBC container: ") + path);
@@ -321,6 +325,9 @@ VertexOutput vsMain(uint id : SV_VertexID) {
   output.color = colors[id];
   return output;
 }
+Texture2D<float4> mipImage:register(t1);
+SamplerState mipSampler:register(s0);
+float4 mipMain(VertexOutput input):SV_Target {return mipImage.Sample(mipSampler,input.color.xy);}
 float4 psMain(VertexOutput input) : SV_Target {
   return float4(input.color, 1.0);
 }
@@ -338,6 +345,8 @@ public:
   void CopyBuffer(BufferHandle, std::uint64_t, BufferHandle, std::uint64_t, std::uint64_t) override;
   void BeginRendering(const RenderingInfo &info) override;
   void BindPipeline(PipelineHandle pipeline) override;
+  void BindTexture(std::uint32_t, TextureHandle) override;
+  bool needs_mips_{}, bound_mips_{};
   void BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) override;
 #if NEXORA_D3D12_VRS_IMAGE
   void BindShadingRateImage(ShadingRateImageHandle image) override;
@@ -853,6 +862,53 @@ public:
                                   TextureHandle owner) override {
     return AllocateTexture(descriptor, true, owner);
   }
+  bool SupportsSampled(TextureEncoding) const override { return true; }
+  TextureHandle CreateSampled(const SampledUpload &chain) override {
+    const auto &d = chain.descriptor;
+    const bool bc = chain.encoding != TextureEncoding::Raw;
+    if (bc && (d.width % 4 || d.height % 4))
+      throw std::invalid_argument("BC base extent must align to blocks");
+    D3D12_RESOURCE_DESC desc{};
+    desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+    desc.Width = d.width;
+    desc.Height = d.height;
+    desc.DepthOrArraySize = 1;
+    desc.MipLevels = static_cast<UINT16>(chain.count);
+    desc.SampleDesc.Count = 1;
+    desc.Format = bc ? (chain.encoding == TextureEncoding::BC1 ? DXGI_FORMAT_BC1_UNORM
+                                                               : DXGI_FORMAT_BC3_UNORM)
+                     : ToFormat(d.format);
+    D3D12_HEAP_PROPERTIES heap{};
+    heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+    heap.CreationNodeMask = heap.VisibleNodeMask = 1;
+    TextureRecord rec;
+    rec.descriptor = d;
+    rec.logical_state = d.initial_state;
+    auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
+    if (info.SizeInBytes == UINT64_MAX)
+      throw std::invalid_argument("unsupported sampled allocation");
+    rec.sample_charge = pages_.Charge(info.SizeInBytes);
+    Check(device_->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                                           ToState(d.initial_state), nullptr,
+                                           IID_PPV_ARGS(&rec.resource)),
+          "create sampled texture");
+    D3D12_DESCRIPTOR_HEAP_DESC views{};
+    views.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+    views.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+    views.NumDescriptors = 1;
+    Check(device_->CreateDescriptorHeap(&views, IID_PPV_ARGS(&rec.srv)), "sampled descriptor");
+    device_->CreateShaderResourceView(rec.resource.Get(), nullptr,
+                                      rec.srv->GetCPUDescriptorHandleForHeapStart());
+    std::lock_guard lock{mutex_};
+    auto h = texture_pool_.Create();
+    try {
+      textures_.emplace(Key(h), std::move(rec));
+    } catch (...) {
+      (void)texture_pool_.Destroy(h);
+      throw;
+    }
+    return h;
+  }
   TextureHandle AllocateTexture(const TextureDescriptor &descriptor, bool placed,
                                 TextureHandle owner) {
     if (placed && !detail::HeapCompatible(descriptor, descriptor))
@@ -994,21 +1050,22 @@ public:
     ComPtr<ID3D12CommandAllocator> allocator;
     ComPtr<ID3D12GraphicsCommandList> list;
     std::uint64_t value{};
-  } inflight_;
+  };
+  std::array<ColorTransfer, MaxUploads> transfers_{};
   bool ColorReady() override {
     std::lock_guard lock{mutex_};
     const auto done = fence_->GetCompletedValue();
     if (done == UINT64_MAX)
       throw DeviceLostError("texture upload device removed");
-    if (done < inflight_.value)
+    if (done < transfers_[upload_slot_].value)
       return false;
-    inflight_ = {};
-    upload_record_ = nullptr;
+    transfers_[upload_slot_] = {};
+    upload_records_[upload_slot_] = nullptr;
     return true;
   }
   void SubmitColor(TextureHandle texture, std::span<const std::byte> pixels, std::uint32_t pitch,
-                   bool hdr) override {
-    TransferTexture(texture, {}, pixels, pitch, hdr, true);
+                   bool hdr, const SampledUpload *chain) override {
+    TransferTexture(texture, {}, pixels, pitch, hdr, true, chain);
   }
   void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> pixels,
                                std::uint32_t pitch) override {
@@ -1018,7 +1075,7 @@ public:
   }
   void TransferTexture(TextureHandle texture, std::span<std::byte> data,
                        std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr = false,
-                       bool deferred = false);
+                       bool deferred = false, const SampledUpload *chain = nullptr);
 
   void DestroyTexture(TextureHandle texture) override {
     std::lock_guard lock{mutex_};
@@ -1026,15 +1083,17 @@ public:
             "destroying invalid D3D12 texture");
     auto &record = textures_.at(Key(texture));
     CheckAccess(&record);
-    if (record.slice || record.heap || capabilities_.gpu_memory_reuse_enabled || join_queue_)
+    if (record.srv || record.slice || record.heap || capabilities_.gpu_memory_reuse_enabled ||
+        join_queue_)
       RequireRetired(record.last_use);
-    if (!record.slice && capabilities_.gpu_memory_reuse_enabled && !record.heap) {
+    if (!record.srv && !record.slice && capabilities_.gpu_memory_reuse_enabled && !record.heap) {
       const auto desc = record.resource->GetDesc();
       const auto info = device_->GetResourceAllocationInfo(0, 1, &desc);
       retired_.PutTexture(record.resource, record.descriptor, record.logical_state,
                           info.SizeInBytes, diagnostics_);
     }
-    free_rtv_slots_.push_back(record.rtv_slot);
+    if (!record.srv)
+      free_rtv_slots_.push_back(record.rtv_slot);
     textures_.erase(Key(texture));
     Require(texture_pool_.Destroy(texture), "destroying stale D3D12 texture");
   }
@@ -1272,6 +1331,13 @@ public:
     if (descriptor.layout_hash == 0 || descriptor.shader_hash == 0)
       throw std::invalid_argument("pipeline hashes must be non-zero");
     const bool patch = descriptor.topology == PrimitiveTopology::PatchList;
+    auto selected_pixel = pixel_shader_;
+    if (descriptor.sample_mips) {
+      selected_pixel =
+          LoadShaderArtifact("NEXORA_SLANG_DXIL_FRAGMENT_PATH", ShaderStage::Fragment, true);
+      if (!selected_pixel)
+        selected_pixel = CompileShader(kTriangleShader, "mipMain", "ps_5_0");
+    }
     ComPtr<ID3DBlob> selected_vertex = vertex_shader_;
     ComPtr<ID3DBlob> selected_compute = compute_shader_;
     ComPtr<ID3DBlob> control, evaluation, mesh;
@@ -1330,8 +1396,8 @@ public:
           {static_cast<const std::byte *>(mesh->GetBufferPointer()), mesh->GetBufferSize()},
           ShaderStage::Mesh, {6, 5});
       // Native mesh PSOs require DXIL for every attached stage; FXC fallback is insufficient.
-      (void)RequireDxilArtifact({static_cast<const std::byte *>(pixel_shader_->GetBufferPointer()),
-                                 pixel_shader_->GetBufferSize()},
+      (void)RequireDxilArtifact({static_cast<const std::byte *>(selected_pixel->GetBufferPointer()),
+                                 selected_pixel->GetBufferSize()},
                                 ShaderStage::Fragment, {6, 0});
     }
     if (patch) {
@@ -1373,7 +1439,7 @@ public:
         admit_modern_artifact(control.Get(), ShaderStage::TessellationControl);
         admit_modern_artifact(evaluation.Get(), ShaderStage::TessellationEvaluation);
       }
-      admit_modern_artifact(pixel_shader_.Get(), ShaderStage::Fragment,
+      admit_modern_artifact(selected_pixel.Get(), ShaderStage::Fragment,
                             using_fxc_graphics_shaders_);
     }
     const auto minimum_model = descriptor.graphics_requirements.minimum_dxil_shader_model;
@@ -1396,7 +1462,7 @@ public:
           check(control.Get(), ShaderStage::TessellationControl);
           check(evaluation.Get(), ShaderStage::TessellationEvaluation);
         }
-        check(pixel_shader_.Get(), ShaderStage::Fragment);
+        check(selected_pixel.Get(), ShaderStage::Fragment);
       }
     }
     PipelineRecord record;
@@ -1404,6 +1470,7 @@ public:
     record.type = descriptor.type;
     record.format = descriptor.color_format;
     record.topology = descriptor.topology;
+    record.sample_mips = descriptor.sample_mips;
     record.graphics_shader = descriptor.graphics_shader;
     record.shading_rate = descriptor.shading_rate;
     record.compute_shader = descriptor.compute_shader;
@@ -1428,7 +1495,7 @@ public:
       Check(detail::CreateMeshPipeline(
                 *mesh_device_.Get(), root_signature_.Get(),
                 {mesh->GetBufferPointer(), mesh->GetBufferSize()},
-                {pixel_shader_->GetBufferPointer(), pixel_shader_->GetBufferSize()},
+                {selected_pixel->GetBufferPointer(), selected_pixel->GetBufferSize()},
                 ToFormat(descriptor.color_format), record.pipeline.GetAddressOf()),
             "CreatePipelineState(mesh)");
       std::lock_guard lock{mutex_};
@@ -1452,7 +1519,7 @@ public:
       pipeline_description.HS = {control->GetBufferPointer(), control->GetBufferSize()};
       pipeline_description.DS = {evaluation->GetBufferPointer(), evaluation->GetBufferSize()};
     }
-    pipeline_description.PS = {pixel_shader_->GetBufferPointer(), pixel_shader_->GetBufferSize()};
+    pipeline_description.PS = {selected_pixel->GetBufferPointer(), selected_pixel->GetBufferSize()};
     pipeline_description.BlendState.RenderTarget[0].RenderTargetWriteMask =
         D3D12_COLOR_WRITE_ENABLE_ALL;
     pipeline_description.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
@@ -2108,6 +2175,8 @@ public:
 
 private:
   struct TextureRecord final {
+    detail::GpuPages::Lease sample_charge;
+    ComPtr<ID3D12DescriptorHeap> srv;
     detail::GpuPages::Lease slice;
     TextureDescriptor descriptor;
     ComPtr<ID3D12Heap> heap;
@@ -2120,6 +2189,7 @@ private:
     std::uint64_t last_use{};
   };
   struct PipelineRecord final {
+    bool sample_mips{};
     detail::GpuPages::Lease reserve;
     ComPtr<ID3D12PipelineState> pipeline;
     PipelineType type{PipelineType::Graphics};
@@ -2170,7 +2240,7 @@ private:
   }
 
   void CreateRootSignature() {
-    std::array<D3D12_ROOT_PARAMETER, 5> parameters{};
+    std::array<D3D12_ROOT_PARAMETER, 6> parameters{};
     parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
     parameters[0].Descriptor.ShaderRegister = 0;
     parameters[0].Descriptor.RegisterSpace = 0;
@@ -2186,7 +2256,20 @@ private:
     parameters[4].Descriptor.RegisterSpace = 0;
     // The same frame constant is used by baseline VS and the optional built-in MS.
     parameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    D3D12_DESCRIPTOR_RANGE range{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, 0, 0};
+    parameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    parameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    parameters[5].DescriptorTable = {1, &range};
+    D3D12_STATIC_SAMPLER_DESC sampler{};
+    sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+    sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+    sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+    sampler.MaxAnisotropy = 1;
+    sampler.MaxLOD = D3D12_FLOAT32_MAX;
     D3D12_ROOT_SIGNATURE_DESC description{};
+    description.NumStaticSamplers = 1;
+    description.pStaticSamplers = &sampler;
     description.NumParameters = static_cast<UINT>(parameters.size());
     description.pParameters = parameters.data();
     description.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
@@ -2555,6 +2638,11 @@ D3D12CommandList::TextureSnapshot &D3D12CommandList::SnapshotTexture(TextureHand
 }
 
 void D3D12CommandList::Transition(const Barrier &barrier) {
+  {
+    std::lock_guard lock{device_.mutex_};
+    if (device_.ValidateTextureLocked(barrier.texture).srv)
+      throw std::logic_error("immutable sampled texture");
+  }
   if (native_compute_ || queue_type_ == QueueType::Copy)
     throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
@@ -2672,6 +2760,20 @@ void D3D12CommandList::BeginRendering(const RenderingInfo &info) {
   pipeline_bound_ = false;
 }
 
+void D3D12CommandList::BindTexture(std::uint32_t binding, TextureHandle handle) {
+  if (binding || !rendering_ || !pipeline_bound_ || !needs_mips_ || submitted_ || closed_)
+    throw std::logic_error("expected mip texture at fragment slot zero");
+  if (SnapshotTexture(handle).state != ResourceState::ShaderRead)
+    throw std::logic_error("invalid sampled state");
+  std::lock_guard lock{device_.mutex_};
+  const auto &record = device_.ValidateTextureLocked(handle);
+  if (!record.srv)
+    throw std::invalid_argument("expected a sampled mip chain");
+  ID3D12DescriptorHeap *heap = record.srv.Get();
+  list_->SetDescriptorHeaps(1, &heap);
+  list_->SetGraphicsRootDescriptorTable(5, heap->GetGPUDescriptorHandleForHeapStart());
+  bound_mips_ = true;
+}
 void D3D12CommandList::BindPipeline(PipelineHandle pipeline) {
   if (queue_type_ == QueueType::Copy)
     throw std::logic_error("operation unavailable on Copy");
@@ -2684,6 +2786,8 @@ void D3D12CommandList::BindPipeline(PipelineHandle pipeline) {
   pipeline_type_ = record.type;
   compute_shader_ = record.compute_shader;
   topology_ = record.topology;
+  needs_mips_ = record.sample_mips;
+  bound_mips_ = false;
   graphics_shader_ = record.graphics_shader;
   if ((pipeline_type_ == PipelineType::Graphics) != rendering_)
     throw std::logic_error("D3D12 pipeline type does not match command-list rendering state");
@@ -2809,6 +2913,8 @@ void D3D12CommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t off
 }
 
 void D3D12CommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_count) {
+  if (needs_mips_ && !bound_mips_)
+    throw std::logic_error("missing mip texture");
   if (submitted_ || closed_ || !rendering_ || !pipeline_bound_ ||
       !IsBuiltinGeometryDrawValid(topology_, graphics_shader_, vertex_count) || instance_count == 0)
     throw std::logic_error("invalid D3D12 draw");
@@ -2884,6 +2990,8 @@ void D3D12CommandList::Dispatch(std::uint32_t group_count_x, std::uint32_t group
 }
 
 void D3D12CommandList::DrawIndirect(std::uint32_t draw_count) {
+  if (needs_mips_ && !bound_mips_)
+    throw std::logic_error("missing mip texture");
   if (!SupportsBuiltinIndirectDraw(topology_, graphics_shader_) || submitted_ || closed_ ||
       !rendering_ || !pipeline_bound_ || pipeline_type_ != PipelineType::Graphics ||
       !indirect_buffer_ || indirect_stride_ != GPUDrivenIndirectCommandStride || draw_count == 0)
@@ -3107,7 +3215,7 @@ void D3D12CommandList::Close() {
 }
 void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> data,
                                   std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
-                                  bool deferred) {
+                                  bool deferred, const SampledUpload *chain) {
   const bool upload = !pixels.empty();
   if (!deferred)
     WaitIdle();
@@ -3115,7 +3223,9 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
   ComPtr<ID3D12Resource> readback;
   ComPtr<ID3D12CommandAllocator> allocator;
   ComPtr<ID3D12GraphicsCommandList> list;
-  D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
+  std::array<D3D12_PLACED_SUBRESOURCE_FOOTPRINT, 32> footprints{};
+  auto &footprint = footprints[0];
+  const auto count = chain ? chain->count : 1;
   std::uint64_t fence_value{};
   std::uint64_t total{};
   std::uint32_t height{};
@@ -3125,6 +3235,7 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
     {
       std::lock_guard lock{mutex_};
       auto &record = ValidateTextureLocked(texture);
+      Require(bool(record.srv) == bool(chain), "immutable sampled texture");
       Require(((!upload || hdr) && record.descriptor.format == TextureFormat::Rgba16Float) ||
                   (!hdr && (record.descriptor.format == TextureFormat::Rgba8Unorm ||
                             record.descriptor.format == TextureFormat::Bgra8Unorm)),
@@ -3133,16 +3244,18 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
                   (record.descriptor.format == TextureFormat::Rgba16Float ? 8 : 4);
       height = record.descriptor.height;
       if (upload) {
-        Require(!record.heap && !record.last_use &&
-                    record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
-                    pixels.size() == row_bytes * height,
-                "expected tightly packed color for a fresh shader-read texture");
+        if (!chain)
+          Require(!record.heap && !record.last_use &&
+                      record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
+                      pixels.size() == row_bytes * height,
+                  "expected tightly packed color for a fresh shader-read texture");
       } else
         Require(data.size() == row_bytes * height, "invalid texture readback size");
       Require(record.logical_state != ResourceState::Undefined,
               "reading a D3D12 texture with undefined contents");
       const auto description = record.resource->GetDesc();
-      device_->GetCopyableFootprints(&description, 0, 1, 0, &footprint, nullptr, nullptr, &total);
+      device_->GetCopyableFootprints(&description, 0, count, 0, footprints.data(), nullptr, nullptr,
+                                     &total);
       D3D12_HEAP_PROPERTIES heap{};
       heap.Type = upload ? D3D12_HEAP_TYPE_UPLOAD : D3D12_HEAP_TYPE_READBACK;
       heap.CreationNodeMask = heap.VisibleNodeMask = 1;
@@ -3163,8 +3276,16 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         void *mapped{};
         const D3D12_RANGE empty{};
         Check(readback->Map(0, &empty, &mapped), "Map(texture upload)");
-        detail::StageColor(static_cast<std::byte *>(mapped) + footprint.Offset,
-                           footprint.Footprint.RowPitch, pixels, pitch, record.descriptor.format);
+        if (chain) {
+          for (UINT i = 0; i < count; ++i) {
+            const auto &level = chain->levels[i];
+            detail::StageColor(static_cast<std::byte *>(mapped) + footprints[i].Offset,
+                               footprints[i].Footprint.RowPitch, level.bytes, level.pitch,
+                               record.descriptor.format);
+          }
+        } else
+          detail::StageColor(static_cast<std::byte *>(mapped) + footprint.Offset,
+                             footprint.Footprint.RowPitch, pixels, pitch, record.descriptor.format);
         readback->Unmap(0, nullptr);
       }
       Check(
@@ -3194,7 +3315,7 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
         barrier.Transition.StateBefore = ToState(before);
         barrier.Transition.StateAfter = ToState(after);
 #if defined(__ID3D12GraphicsCommandList7_INTERFACE_DEFINED__)
-        if (enhanced && !record.slice)
+        if (enhanced && !record.slice && !chain)
           detail::EmitEnhancedTextureBarrier(*enhanced.Get(), record.resource.Get(), before, after);
         else
 #endif
@@ -3209,9 +3330,13 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       D3D12_TEXTURE_COPY_LOCATION source{};
       source.pResource = record.resource.Get();
       source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-      if (upload)
-        list->CopyTextureRegion(&source, 0, 0, 0, &destination, nullptr);
-      else
+      if (upload) {
+        for (UINT i = 0; i < count; ++i) {
+          destination.PlacedFootprint = footprints[i];
+          source.SubresourceIndex = i;
+          list->CopyTextureRegion(&source, 0, 0, 0, &destination, nullptr);
+        }
+      } else
         list->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
       transition(transfer, original);
       Require(next_fence_ < UINT64_MAX - 1, "texture transfer fence exhausted");
@@ -3223,9 +3348,9 @@ void D3D12Device::TransferTexture(TextureHandle texture, std::span<std::byte> da
       ++record.revision;
       fence_value = ++next_fence_;
       if (deferred) {
-        inflight_ = {std::move(readback_charge), std::move(readback), std::move(allocator),
-                     std::move(list), fence_value};
-        upload_record_ = &record;
+        transfers_[upload_slot_] = {std::move(readback_charge), std::move(readback),
+                                    std::move(allocator), std::move(list), fence_value};
+        upload_records_[upload_slot_] = &record;
         try {
           SignalNativeLocked(QueueType::Graphics, fence_value);
         } catch (...) {

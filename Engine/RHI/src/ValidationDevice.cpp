@@ -53,6 +53,7 @@ private:
     ResourceState state;
     std::uint32_t width;
     std::uint32_t height;
+    bool sampled;
   };
   TextureSnapshot &SnapshotTexture(TextureHandle texture);
   std::unordered_map<std::uint64_t, TextureSnapshot> texture_snapshots_;
@@ -63,7 +64,7 @@ private:
   GraphicsShaderVariant graphics_shader_{GraphicsShaderVariant::Triangle};
   bool vertex_buffer_bound_{false};
   bool index_buffer_bound_{false};
-  bool texture_bound_{false};
+  bool texture_bound_{false}, needs_mips_{};
   bool compute_pipeline_bound_{false};
   bool storage_buffer_bound_{false};
   bool scissor_set_{false};
@@ -117,16 +118,25 @@ public:
                          std::uint32_t row_pitch) override {
     SubmitColor(texture, data, row_pitch, false);
   }
+  bool SupportsSampled(TextureEncoding) const override { return true; }
+  TextureHandle CreateSampled(const SampledUpload &chain) override {
+    return CreateTexture(chain.descriptor);
+  }
   void SubmitColor(TextureHandle texture, std::span<const std::byte> data, std::uint32_t pitch,
-                   bool hdr) override {
+                   bool hdr, const SampledUpload *chain = nullptr) override {
     std::lock_guard lock{mutex_};
     Require(textures_.Contains(texture), "writing invalid texture");
     const auto key = Key(texture);
     const auto format = texture_formats_.at(key);
-    Require((hdr ? format == TextureFormat::Rgba16Float
-                 : format == TextureFormat::Rgba8Unorm || format == TextureFormat::Bgra8Unorm) &&
-                pitch == texture_row_pitches_.at(key) && data.size() == texture_sizes_.at(key),
-            "invalid texture payload");
+    Require(texture_row_pitches_.at(key) != 0, "immutable sampled texture");
+    if (chain)
+      texture_row_pitches_.at(key) = 0;
+    Require(
+        chain ||
+            ((hdr ? format == TextureFormat::Rgba16Float
+                  : format == TextureFormat::Rgba8Unorm || format == TextureFormat::Bgra8Unorm) &&
+             pitch == texture_row_pitches_.at(key) && data.size() == texture_sizes_.at(key)),
+        "invalid texture payload");
     ++texture_revisions_.at(key);
   }
   void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> data,
@@ -187,8 +197,9 @@ public:
     }
     std::lock_guard lock{mutex_};
     const auto handle = pipelines_.Create();
-    pipeline_types_.emplace(Key(handle), PipelineShape{descriptor.type, descriptor.topology,
-                                                       descriptor.graphics_shader});
+    pipeline_types_.emplace(Key(handle),
+                            PipelineShape{descriptor.type, descriptor.topology,
+                                          descriptor.graphics_shader, descriptor.sample_mips});
     return handle;
   }
   void DestroyPipeline(PipelineHandle pipeline) override {
@@ -250,6 +261,7 @@ public:
     PipelineType type;
     PrimitiveTopology topology;
     GraphicsShaderVariant graphics_shader;
+    bool sample_mips;
   };
   PipelineShape ValidatePipeline(PipelineHandle pipeline) {
     std::lock_guard lock{mutex_};
@@ -305,7 +317,8 @@ ValidationCommandList::SnapshotTexture(TextureHandle handle) {
   auto &snapshot = texture_snapshots_
                        .try_emplace(key, TextureSnapshot{handle, device_.texture_revisions_.at(key),
                                                          device_.texture_states_.at(key),
-                                                         dimensions[0], dimensions[1]})
+                                                         dimensions[0], dimensions[1],
+                                                         device_.texture_row_pitches_.at(key) == 0})
                        .first->second;
   device_.Require(snapshot.revision == device_.texture_revisions_.at(key),
                   "texture changed during command recording");
@@ -320,6 +333,8 @@ void ValidationCommandList::Transition(const Barrier &barrier) {
   if (!IsValidTextureBarrier(barrier))
     throw std::invalid_argument("invalid texture barrier");
   auto &texture = SnapshotTexture(barrier.texture);
+  if (texture.sampled)
+    throw std::logic_error("immutable sampled texture");
   if (texture.state != barrier.before)
     throw std::logic_error("barrier before-state mismatch");
   texture.state = barrier.after;
@@ -346,6 +361,7 @@ void ValidationCommandList::BeginRendering(const RenderingInfo &info) {
   vertex_buffer_bound_ = false;
   index_buffer_bound_ = false;
   texture_bound_ = false;
+  needs_mips_ = false;
   scissor_set_ = false;
 }
 void ValidationCommandList::BindVertexBuffer(BufferHandle buffer, std::uint64_t offset) {
@@ -361,7 +377,9 @@ void ValidationCommandList::BindIndexBuffer(BufferHandle buffer, IndexFormat,
   device_.ValidateBuffer(buffer, offset);
   index_buffer_bound_ = true;
 }
-void ValidationCommandList::BindTexture(std::uint32_t, TextureHandle texture) {
+void ValidationCommandList::BindTexture(std::uint32_t binding, TextureHandle texture) {
+  if (needs_mips_ && (binding || !SnapshotTexture(texture).sampled))
+    throw std::logic_error("invalid mip binding");
   if (submitted_ || !rendering_)
     throw std::logic_error("texture binding requires rendering");
   if (SnapshotTexture(texture).state != ResourceState::ShaderRead)
@@ -404,6 +422,9 @@ void ValidationCommandList::BindPipeline(PipelineHandle pipeline) {
   const auto type = shape.type;
   topology_ = shape.topology;
   graphics_shader_ = shape.graphics_shader;
+  needs_mips_ = shape.sample_mips;
+  if (needs_mips_)
+    texture_bound_ = false;
   if (type == PipelineType::Graphics && !rendering_)
     throw std::logic_error("graphics pipeline binding requires rendering");
   if (type == PipelineType::Compute && rendering_)
@@ -412,6 +433,8 @@ void ValidationCommandList::BindPipeline(PipelineHandle pipeline) {
   compute_pipeline_bound_ = type == PipelineType::Compute;
 }
 void ValidationCommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_count) {
+  if (needs_mips_ && !texture_bound_)
+    throw std::logic_error("missing mip texture");
   if (submitted_ || !rendering_ || !pipeline_bound_ ||
       !IsBuiltinGeometryDrawValid(topology_, graphics_shader_, vertex_count) ||
       instance_count == 0) {
@@ -434,6 +457,8 @@ void ValidationCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t group
   ++dispatches_;
 }
 void ValidationCommandList::DrawIndirect(std::uint32_t command_count) {
+  if (needs_mips_ && !texture_bound_)
+    throw std::logic_error("missing mip texture");
   if (!SupportsBuiltinIndirectDraw(topology_, graphics_shader_) || submitted_ || !rendering_ ||
       !pipeline_bound_ || command_count == 0)
     throw std::logic_error("invalid indirect draw");

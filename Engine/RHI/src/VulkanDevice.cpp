@@ -21,6 +21,7 @@
 #include <array>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <mutex>
@@ -230,6 +231,8 @@ struct VulkanFunctions final {
   PFN_vkUnmapMemory UnmapMemory{};
   PFN_vkCreateShaderModule CreateShaderModule{};
   PFN_vkDestroyShaderModule DestroyShaderModule{};
+  PFN_vkCreateSampler CreateSampler{};
+  PFN_vkDestroySampler DestroySampler{};
   PFN_vkCreateDescriptorSetLayout CreateDescriptorSetLayout{};
   PFN_vkDestroyDescriptorSetLayout DestroyDescriptorSetLayout{};
   PFN_vkCreateDescriptorPool CreateDescriptorPool{};
@@ -284,6 +287,8 @@ public:
   void TransitionBuffer(const BufferBarrier &barrier) override;
   void BeginRendering(const RenderingInfo &info) override;
   void BindPipeline(PipelineHandle pipeline) override;
+  void BindTexture(std::uint32_t, TextureHandle) override;
+  bool needs_mips_{}, bound_mips_{};
   void BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) override;
   void BindIndirectBuffer(BufferHandle buffer, std::uint64_t offset, std::uint32_t stride) override;
   void Draw(std::uint32_t vertex_count, std::uint32_t instance_count) override;
@@ -394,10 +399,19 @@ public:
                                   TextureHandle owner) override {
     return AllocateTexture(descriptor, true, owner);
   }
-  TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle);
+  bool SupportsSampled(TextureEncoding e) const override {
+    return e == TextureEncoding::Raw || bc_;
+  }
+  TextureHandle CreateSampled(const SampledUpload &chain) override {
+    auto d = chain.descriptor;
+    d.initial_state = ResourceState::Undefined;
+    return AllocateTexture(d, false, {}, &chain);
+  }
+  TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle,
+                                const SampledUpload * = nullptr);
   void DestroyTexture(TextureHandle texture) override;
   VkBuffer NewBuffer(VkDeviceSize bytes);
-  VkImageView NewView(VkImage image, VkFormat format);
+  VkImageView NewView(VkImage image, VkFormat format, unsigned count = 1);
   struct Relocation {
     VkCommandBuffer commands{};
     VkFence fence{};
@@ -429,30 +443,32 @@ public:
     VkDeviceMemory memory{};
     VkCommandBuffer commands{};
     VkFence fence{};
-  } inflight_;
+  };
+  std::array<ColorTransfer, MaxUploads> transfers_{};
   void FreeUpload() noexcept {
-    if (!inflight_.fence)
+    if (!transfers_[upload_slot_].fence)
       return;
-    functions_.DestroyFence(device_, inflight_.fence, nullptr);
-    functions_.FreeCommandBuffers(device_, immediate_command_pool_, 1, &inflight_.commands);
-    functions_.DestroyBuffer(device_, inflight_.staging, nullptr);
-    functions_.FreeMemory(device_, inflight_.memory, nullptr);
-    inflight_ = {};
+    functions_.DestroyFence(device_, transfers_[upload_slot_].fence, nullptr);
+    functions_.FreeCommandBuffers(device_, immediate_command_pool_, 1,
+                                  &transfers_[upload_slot_].commands);
+    functions_.DestroyBuffer(device_, transfers_[upload_slot_].staging, nullptr);
+    functions_.FreeMemory(device_, transfers_[upload_slot_].memory, nullptr);
+    transfers_[upload_slot_] = {};
   }
   bool ColorReady() override {
     std::lock_guard lock{mutex_};
-    const auto status = functions_.GetFenceStatus(device_, inflight_.fence);
+    const auto status = functions_.GetFenceStatus(device_, transfers_[upload_slot_].fence);
     if (status == VK_NOT_READY)
       return false;
     Check(status, "vkGetFenceStatus(upload)");
     FreeUpload();
-    inflight_ = {};
-    upload_record_ = nullptr;
+    transfers_[upload_slot_] = {};
+    upload_records_[upload_slot_] = nullptr;
     return true;
   }
   void SubmitColor(TextureHandle texture, std::span<const std::byte> pixels, std::uint32_t pitch,
-                   bool hdr) override {
-    TransferTexture(texture, {}, pixels, pitch, hdr, true);
+                   bool hdr, const SampledUpload *chain) override {
+    TransferTexture(texture, {}, pixels, pitch, hdr, true, chain);
   }
   void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> pixels,
                                std::uint32_t pitch) override {
@@ -462,7 +478,7 @@ public:
   }
   void TransferTexture(TextureHandle texture, std::span<std::byte> data,
                        std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr = false,
-                       bool deferred = false);
+                       bool deferred = false, const SampledUpload *chain = nullptr);
   void DestroyBuffer(BufferHandle buffer) override;
   PipelineHandle CreatePipeline(const PipelineDescriptor &descriptor) override;
   void DestroyPipeline(PipelineHandle pipeline) override;
@@ -566,6 +582,9 @@ private:
   std::array<std::uint32_t, 3> families_{}, indices_{}, unique_families_{};
   std::uint32_t family_count_{};
   VkCommandPool immediate_command_pool_{VK_NULL_HANDLE};
+  bool bc_{};
+  VkSampler trilinear_{};
+  VkDescriptorSetLayout sampled_layout_{};
   VkDescriptorSetLayout descriptor_set_layout_{VK_NULL_HANDLE};
   VkDescriptorPool descriptor_pool_{VK_NULL_HANDLE};
   VkDescriptorSet descriptor_set_{VK_NULL_HANDLE};
@@ -629,6 +648,9 @@ struct VulkanDevice::BufferRecord final {
 };
 
 struct VulkanDevice::TextureRecord final {
+  detail::GpuPages::Lease sampled_charge;
+  VkDescriptorPool sampled_pool{};
+  VkDescriptorSet sampled_set{};
   struct Heap {
     VulkanDevice *owner{};
     VkDeviceMemory allocation{};
@@ -728,6 +750,8 @@ void VulkanDevice::LoadDeviceFunctions() {
   LOAD_DEVICE(UnmapMemory, "vkUnmapMemory");
   LOAD_DEVICE(CreateShaderModule, "vkCreateShaderModule");
   LOAD_DEVICE(DestroyShaderModule, "vkDestroyShaderModule");
+  LOAD_DEVICE(CreateSampler, "vkCreateSampler");
+  LOAD_DEVICE(DestroySampler, "vkDestroySampler");
   LOAD_DEVICE(CreateDescriptorSetLayout, "vkCreateDescriptorSetLayout");
   LOAD_DEVICE(DestroyDescriptorSetLayout, "vkDestroyDescriptorSetLayout");
   LOAD_DEVICE(CreateDescriptorPool, "vkCreateDescriptorPool");
@@ -1023,6 +1047,7 @@ void VulkanDevice::SelectPhysicalDevice() {
                                                            : CapabilitySupport::Unsupported;
           if (queue_handoffs_requested_ && !queue_handoffs)
             continue;
+          bc_ = features.features.textureCompressionBC;
           physical_device_ = candidate;
           timeline_feature_enabled_ = timeline_available;
           timeline_extension_required_ = timeline_available && !core_timeline;
@@ -1111,6 +1136,7 @@ void VulkanDevice::CreateCoreObjects() {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES,
       timeline_feature_enabled_ ? &timeline : nullptr, VK_TRUE};
   VkPhysicalDeviceFeatures features{};
+  features.textureCompressionBC = bc_;
   features.multiDrawIndirect = VK_TRUE;
   features.tessellationShader =
       capabilities_.features[static_cast<std::size_t>(GraphicsFeature::Tessellation)].enabled;
@@ -1282,14 +1308,22 @@ void VulkanDevice::CreateUniformResources() {
       VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, descriptor_set_,    0,      0, 1,
       VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,      nullptr, &descriptor_buffer, nullptr};
   functions_.UpdateDescriptorSets(device_, 1, &write, 0, nullptr);
+  VkSamplerCreateInfo sampler{};
+  sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+  sampler.magFilter = sampler.minFilter = VK_FILTER_LINEAR;
+  sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+  sampler.maxLod = VK_LOD_CLAMP_NONE;
+  Check(functions_.CreateSampler(device_, &sampler, nullptr, &trilinear_), "create mip sampler");
+  const VkDescriptorSetLayoutBinding slots[] = {
+      {0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr},
+      {1, VK_DESCRIPTOR_TYPE_SAMPLER, 1, VK_SHADER_STAGE_FRAGMENT_BIT, &trilinear_}};
+  const VkDescriptorSetLayoutCreateInfo layout{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+                                               nullptr, 0, 2, slots};
+  Check(functions_.CreateDescriptorSetLayout(device_, &layout, nullptr, &sampled_layout_),
+        "sample layout");
+  const VkDescriptorSetLayout layouts[] = {descriptor_set_layout_, sampled_layout_};
   const VkPipelineLayoutCreateInfo pipeline_layout_info{
-      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-      nullptr,
-      0,
-      1,
-      &descriptor_set_layout_,
-      0,
-      nullptr};
+      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 2, layouts, 0, nullptr};
   Check(functions_.CreatePipelineLayout(device_, &pipeline_layout_info, nullptr, &pipeline_layout_),
         "vkCreatePipelineLayout");
 
@@ -1460,7 +1494,7 @@ VkImageCreateInfo ImageDescription(const TextureDescriptor &descriptor, bool pla
 
   return image_info;
 }
-VkImageView VulkanDevice::NewView(VkImage image, VkFormat format) {
+VkImageView VulkanDevice::NewView(VkImage image, VkFormat format, unsigned count) {
   VkImageView view{};
   const VkImageViewCreateInfo view_info{
       VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -1471,17 +1505,24 @@ VkImageView VulkanDevice::NewView(VkImage image, VkFormat format) {
       format,
       {VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
        VK_COMPONENT_SWIZZLE_IDENTITY},
-      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+      {VK_IMAGE_ASPECT_COLOR_BIT, 0, count, 0, 1}};
   Check(functions_.CreateImageView(device_, &view_info, nullptr, &view), "vkCreateImageView");
   return view;
 }
 TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor, bool placed,
-                                            TextureHandle owner) {
+                                            TextureHandle owner, const SampledUpload *chain) {
   if (placed && !detail::HeapCompatible(descriptor, descriptor))
     throw std::invalid_argument("invalid Vulkan heap image");
   if (descriptor.width == 0 || descriptor.height == 0)
     throw std::invalid_argument("invalid texture extent");
   auto image_info = ImageDescription(descriptor, placed);
+  if (chain) {
+    image_info.mipLevels = chain->count;
+    image_info.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    if (chain->encoding != TextureEncoding::Raw)
+      image_info.format = chain->encoding == TextureEncoding::BC1 ? VK_FORMAT_BC1_RGBA_UNORM_BLOCK
+                                                                  : VK_FORMAT_BC3_UNORM_BLOCK;
+  }
   TextureRecord record;
   record.descriptor = descriptor;
   try {
@@ -1493,7 +1534,12 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
         FindMemoryType(requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)};
     record.allocation_size = allocate_info.allocationSize;
     record.memory_type = allocate_info.memoryTypeIndex;
-    if (placed && (owner.IsValid() || !pages_.Enabled())) {
+    if (chain) {
+      record.sampled_charge =
+          pages_.Charge(requirements.size, allocation_heaps_[record.memory_type]);
+      Check(functions_.AllocateMemory(device_, &allocate_info, nullptr, &record.memory),
+            "sampled memory");
+    } else if (placed && (owner.IsValid() || !pages_.Enabled())) {
       if (owner.IsValid()) {
         std::lock_guard lock{mutex_};
         auto &root = ValidateTextureLocked(owner);
@@ -1532,7 +1578,31 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
     Check(functions_.BindImageMemory(device_, record.image, record.memory,
                                      record.slice ? record.slice->offset : 0),
           "vkBindImageMemory");
-    record.view = NewView(record.image, image_info.format);
+    record.view = NewView(record.image, image_info.format, image_info.mipLevels);
+    if (chain) {
+      const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1},
+                                            {VK_DESCRIPTOR_TYPE_SAMPLER, 1}};
+      const VkDescriptorPoolCreateInfo pool{
+          VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, nullptr, 0, 1, 2, sizes};
+      Check(functions_.CreateDescriptorPool(device_, &pool, nullptr, &record.sampled_pool),
+            "sample pool");
+      const VkDescriptorSetAllocateInfo set{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, nullptr,
+                                            record.sampled_pool, 1, &sampled_layout_};
+      Check(functions_.AllocateDescriptorSets(device_, &set, &record.sampled_set), "sample set");
+      const VkDescriptorImageInfo image{VK_NULL_HANDLE, record.view,
+                                        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+      const VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                                       nullptr,
+                                       record.sampled_set,
+                                       0,
+                                       0,
+                                       1,
+                                       VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+                                       &image,
+                                       nullptr,
+                                       nullptr};
+      functions_.UpdateDescriptorSets(device_, 1, &write, 0, nullptr);
+    }
     TransitionTextureImmediately(record, descriptor.initial_state);
   } catch (...) {
     DestroyTextureRecord(record);
@@ -1556,6 +1626,9 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
 }
 
 void VulkanDevice::DestroyTextureRecord(TextureRecord &texture) {
+  if (texture.sampled_pool)
+    functions_.DestroyDescriptorPool(device_, texture.sampled_pool, nullptr);
+  texture.sampled_pool = {};
   if (texture.view != VK_NULL_HANDLE)
     functions_.DestroyImageView(device_, texture.view, nullptr);
   if (texture.image != VK_NULL_HANDLE)
@@ -1578,11 +1651,11 @@ void VulkanDevice::DestroyTexture(TextureHandle texture) {
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Vulkan texture");
   auto &record = found->second;
-  if (record.slice || record.heap || capabilities_.gpu_memory_reuse_enabled ||
+  if (record.sampled_set || record.slice || record.heap || capabilities_.gpu_memory_reuse_enabled ||
       capabilities_.independent_queues_enabled)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Vulkan texture in flight");
-  if (!record.heap)
+  if (!record.sampled_set && !record.heap)
     RecycleLocked(record.memory, record.allocation_size, record.memory_type, true);
   DestroyTextureRecord(record);
   textures_.erase(found);
@@ -1967,7 +2040,7 @@ void VulkanDevice::ReadBufferForTesting(BufferHandle buffer, std::uint64_t offse
 
 void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> data,
                                    std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
-                                   bool deferred) {
+                                   bool deferred, const SampledUpload *chain) {
   const bool upload = !pixels.empty();
   if (!deferred)
     WaitIdle();
@@ -1982,7 +2055,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       CheckAccess(&found->second);
     Require(texture_pool_.Contains(texture) && found != textures_.end(),
             "reading invalid Vulkan texture");
-    if (upload)
+    Require(bool(found->second.sampled_set) == bool(chain), "immutable sampled texture");
+    if (upload && !chain)
       Require(!found->second.heap && !(found->second.slice && found->second.slice->alias) &&
                   !found->second.last_use &&
                   found->second.logical_state ==
@@ -2000,9 +2074,20 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                                        descriptor.format == TextureFormat::Bgra8Unorm),
           "expected color texture");
   Require(deferred || state != ResourceState::Undefined, "undefined color texture");
-  const auto byte_count =
+  auto byte_count =
       static_cast<VkDeviceSize>(descriptor.width) * descriptor.height * (half ? 8 : 4);
-  Require((upload ? pixels.size() : data.size()) == byte_count, "invalid texture transfer size");
+  std::array<VkBufferImageCopy, 32> regions{};
+  if (chain) {
+    byte_count = 0;
+    for (unsigned i = 0; i < chain->count; ++i) {
+      const auto &level = chain->levels[i];
+      regions[i] = {byte_count, 0,
+                    0,          {VK_IMAGE_ASPECT_COLOR_BIT, i, 0, 1},
+                    {0, 0, 0},  {level.width, level.height, 1}};
+      byte_count += level.bytes.size();
+    }
+  } else
+    Require((upload ? pixels.size() : data.size()) == byte_count, "invalid texture transfer size");
 
   VkBuffer staging{VK_NULL_HANDLE};
   detail::GpuPages::Lease readback_charge;
@@ -2057,7 +2142,15 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     if (upload) {
       void *mapped{};
       Check(functions_.MapMemory(device_, staging_memory, 0, byte_count, 0, &mapped), "map upload");
-      detail::StageColor(static_cast<std::byte *>(mapped), pitch, pixels, pitch, descriptor.format);
+      if (chain) {
+        for (unsigned i = 0; i < chain->count; ++i) {
+          const auto &level = chain->levels[i];
+          detail::StageColor(static_cast<std::byte *>(mapped) + regions[i].bufferOffset,
+                             level.pitch, level.bytes, level.pitch, descriptor.format);
+        }
+      } else
+        detail::StageColor(static_cast<std::byte *>(mapped), pitch, pixels, pitch,
+                           descriptor.format);
       functions_.UnmapMemory(device_, staging_memory);
     }
     const auto layout =
@@ -2069,7 +2162,7 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.image = image;
-    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, chain ? chain->count : 1, 0, 1};
     barrier.srcAccessMask = original.access;
     barrier.dstAccessMask = access;
     barrier.oldLayout = ToLayout(state);
@@ -2080,7 +2173,8 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
                                    0,         {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1},
                                    {0, 0, 0}, {descriptor.width, descriptor.height, 1}};
     if (upload)
-      functions_.CmdCopyBufferToImage(command_buffer, staging, image, layout, 1, &region);
+      functions_.CmdCopyBufferToImage(command_buffer, staging, image, layout,
+                                      chain ? chain->count : 1, chain ? regions.data() : &region);
     else
       functions_.CmdCopyImageToBuffer(command_buffer, image, layout, staging, 1, &region);
     // Restore the layout the render graph last recorded, so the readback leaves no trace.
@@ -2112,8 +2206,9 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
       if (deferred) {
         target->logical_state = final_state;
         target->descriptor.initial_state = final_state;
-        inflight_ = {std::move(readback_charge), staging, staging_memory, command_buffer, fence};
-        upload_record_ = target;
+        transfers_[upload_slot_] = {std::move(readback_charge), staging, staging_memory,
+                                    command_buffer, fence};
+        upload_records_[upload_slot_] = target;
         return;
       }
     }
@@ -2182,7 +2277,11 @@ std::vector<std::uint32_t> ReadGeometrySpirv(const char *environment, bool patch
   if (!path || !*path)
     throw std::runtime_error(std::string("required geometry SPIR-V artifact is unset: ") +
                              environment);
-  std::ifstream file(path, std::ios::binary | std::ios::ate);
+  auto file_path = std::filesystem::path(path);
+  const bool mip = std::string_view(environment) == "NEXORA_SLANG_SPIRV_PATH";
+  if (mip)
+    file_path.replace_filename("MipSample.spv");
+  std::ifstream file(file_path, std::ios::binary | std::ios::ate);
   const auto size = file ? file.tellg() : std::streampos{-1};
   if (size <= 0 || size > 16 * 1024 * 1024 || size % 4 != 0)
     throw std::runtime_error("geometry SPIR-V artifact is missing or has invalid size");
@@ -2193,7 +2292,8 @@ std::vector<std::uint32_t> ReadGeometrySpirv(const char *environment, bool patch
     throw std::runtime_error("geometry SPIR-V artifact read failed");
   const auto bytes = std::as_bytes(std::span{words});
   const bool valid =
-      compute ? HasSpirvEntryPoint(bytes, ShaderStage::Compute, "computeMain")
+      mip       ? HasSpirvEntryPoint(bytes, ShaderStage::Fragment, "mipMain")
+      : compute ? HasSpirvEntryPoint(bytes, ShaderStage::Compute, "computeMain")
       : patch
           ? HasSpirvEntryPoint(bytes, ShaderStage::TessellationControl, "tessControlMain") &&
                 HasSpirvEntryPoint(bytes, ShaderStage::TessellationEvaluation, "tessEvaluationMain")
@@ -2267,6 +2367,15 @@ PipelineHandle VulkanDevice::CreatePipeline(const PipelineDescriptor &descriptor
   stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
   stages[1].module = shader_module_;
   stages[1].pName = "fragmentMain";
+  ShaderModuleOwner sampled{device_, functions_.DestroyShaderModule};
+  if (descriptor.sample_mips) {
+    const auto words = ReadGeometrySpirv("NEXORA_SLANG_SPIRV_PATH", false);
+    const VkShaderModuleCreateInfo info{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, nullptr, 0,
+                                        words.size() * 4, words.data()};
+    Check(functions_.CreateShaderModule(device_, &info, nullptr, &sampled.module), "mip shader");
+    stages[1].module = sampled.module;
+    stages[1].pName = "mipMain";
+  }
   if (patch) {
     stages[2].sType = stages[3].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stages[2].stage = VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT;
@@ -2865,7 +2974,8 @@ VulkanDevice::~VulkanDevice() {
   ReleaseNativeObjects();
 }
 void VulkanDevice::ReleaseNativeObjects() noexcept {
-  FreeUpload();
+  for (upload_slot_ = 0; upload_slot_ < MaxUploads; ++upload_slot_)
+    FreeUpload();
   FreeRelocation();
   aliases_.clear();
   destination_.reset();
@@ -2907,6 +3017,10 @@ void VulkanDevice::ReleaseNativeObjects() noexcept {
     functions_.DestroyDescriptorPool(device_, descriptor_pool_, nullptr);
   if (descriptor_set_layout_ != VK_NULL_HANDLE)
     functions_.DestroyDescriptorSetLayout(device_, descriptor_set_layout_, nullptr);
+  if (sampled_layout_)
+    functions_.DestroyDescriptorSetLayout(device_, sampled_layout_, nullptr);
+  if (trilinear_)
+    functions_.DestroySampler(device_, trilinear_, nullptr);
   if (uniform_buffer_ != VK_NULL_HANDLE)
     functions_.DestroyBuffer(device_, uniform_buffer_, nullptr);
   if (uniform_memory_ != VK_NULL_HANDLE)
@@ -3084,6 +3198,11 @@ VulkanCommandList::TextureSnapshot &VulkanCommandList::SnapshotTexture(TextureHa
 }
 
 void VulkanCommandList::Transition(const Barrier &barrier) {
+  {
+    std::lock_guard lock{device_.mutex_};
+    if (device_.ValidateTextureLocked(barrier.texture).sampled_set)
+      throw std::logic_error("immutable sampled texture");
+  }
   if (device_.capabilities_.native_queue_handoffs_enabled && queue_type_ != QueueType::Graphics)
     throw std::logic_error("native compute lists admit buffer compute only");
   if (submitted_ || closed_)
@@ -3254,6 +3373,20 @@ void VulkanCommandList::BeginRendering(const RenderingInfo &info) {
   pipeline_bound_ = false;
 }
 
+void VulkanCommandList::BindTexture(std::uint32_t binding, TextureHandle handle) {
+  if (binding || !rendering_ || !pipeline_bound_ || !needs_mips_ || submitted_ || closed_)
+    throw std::logic_error("expected mip texture at fragment slot zero");
+  if (SnapshotTexture(handle).state != ResourceState::ShaderRead)
+    throw std::logic_error("invalid sampled state");
+  std::lock_guard lock{device_.mutex_};
+  const auto &record = device_.ValidateTextureLocked(handle);
+  if (!record.sampled_set)
+    throw std::invalid_argument("expected a sampled mip chain");
+  device_.functions_.CmdBindDescriptorSets(command_buffer_, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                           device_.pipeline_layout_, 1, 1, &record.sampled_set, 0,
+                                           nullptr);
+  bound_mips_ = true;
+}
 void VulkanCommandList::BindPipeline(PipelineHandle pipeline) {
   if (queue_type_ == QueueType::Copy)
     throw std::logic_error("pipelines forbidden on Copy");
@@ -3291,6 +3424,8 @@ void VulkanCommandList::BindPipeline(PipelineHandle pipeline) {
   pipeline_bound_ = true;
   pipeline_type_ = PipelineType::Graphics;
   topology_ = record.descriptor.topology;
+  needs_mips_ = record.descriptor.sample_mips;
+  bound_mips_ = false;
   graphics_shader_ = record.descriptor.graphics_shader;
 }
 
@@ -3376,6 +3511,8 @@ void VulkanCommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t of
 }
 
 void VulkanCommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_count) {
+  if (needs_mips_ && !bound_mips_)
+    throw std::logic_error("missing mip texture");
   if (submitted_ || closed_ || !rendering_ || !pipeline_bound_ ||
       !IsBuiltinGeometryDrawValid(topology_, graphics_shader_, vertex_count) || instance_count == 0)
     throw std::logic_error("invalid Vulkan draw");
@@ -3384,6 +3521,8 @@ void VulkanCommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_
 }
 
 void VulkanCommandList::DrawIndirect(std::uint32_t command_count) {
+  if (needs_mips_ && !bound_mips_)
+    throw std::logic_error("missing mip texture");
   if (!SupportsBuiltinIndirectDraw(topology_, graphics_shader_) || submitted_ || closed_ ||
       !rendering_ || !pipeline_bound_ || command_count == 0 ||
       (bound_indirect_buffer_ == VK_NULL_HANDLE && indirect_buffer_ != VK_NULL_HANDLE))

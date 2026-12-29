@@ -104,7 +104,7 @@ Passes must declare each texture exactly once: a texture cannot be both read and
 same pass. Unused transients are lifetime-elided and never allocated. Command lists are single-use;
 submission while a rendering scope is open, submission to another device, a second submission, or
 recording after submission is rejected. `MakePipelineCacheKey` makes shader generation explicit;
-pipeline identity is the complete layout/shader/generation/format/type key
+pipeline identity includes the layout, shader, generation, format, type and hardware mip sampling mode
 (debug labels are deliberately excluded), so hash collisions cannot alias cache entries.
 
 The executable test runs `Offscreen -> Main -> Present` through this contract and verifies pass,

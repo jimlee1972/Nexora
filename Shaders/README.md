@@ -241,3 +241,16 @@ SPIR-V/MSL/SM6.0 DXIL and explicit dependencies apply. [Native CPU/endpoint proo
 passed ✅ at `7a88a944` in [manual Cloud Action 47360616659](https://github.com/jimlee1972/Nexora/actions/runs/47360616659):four actual Vulkan/DX12 software
 execution and two actual offline Apple Metal compilation profiles. Full multiway/graph/history/
 rendering and physical/Metal-device/performance remain open.
+
+## Hardware mip sampling
+
+`MipSample.slang` is the optional triangle fragment stage for `sample_mips`.
+It uses the interpolated red and green components as UVs. The shader uses implicit
+derivatives with a trilinear repeat sampler. Vulkan binds a sampled image and an immutable
+sampler at set 1, bindings 0 and 1. D3D12 binds t1 and a static s0. Metal uses texture
+slot zero and a constexpr sampler in the native source.
+
+The Slang artifact target produces `MipSample.spv` next to `Triangle.spv` and, for
+DXIL targets, `MipSample.dxil` next to `Triangle.fragment.dxil`. Keep these siblings
+when packaging the filtered pipeline. The D3D12 fallback compiles its built-in pixel
+shader when no DXIL fragment path is set. Baseline triangle reflection stays unchanged.

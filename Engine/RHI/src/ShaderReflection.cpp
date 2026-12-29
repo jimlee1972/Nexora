@@ -33,6 +33,15 @@ PipelineLayoutMetadata TrianglePipelineLayout() {
   return {1, bindings, ComputeLayoutHash(bindings)};
 }
 
+PipelineLayoutMetadata SampledTrianglePipelineLayout() {
+  auto layout = TrianglePipelineLayout();
+  constexpr auto fragment = static_cast<std::uint8_t>(ShaderStage::Fragment);
+  layout.bindings.push_back({2, 0, BindingType::Texture, fragment, 0});
+  layout.bindings.push_back({3, 1, BindingType::Sampler, fragment, 0});
+  layout.layout_hash = ComputeLayoutHash(layout.bindings);
+  return layout;
+}
+
 bool IsArtifactCompatible(const ShaderModuleArtifact &artifact, Backend backend,
                           std::uint64_t expected_layout_hash) noexcept {
   const bool target_matches =

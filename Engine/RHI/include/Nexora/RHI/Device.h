@@ -4,6 +4,7 @@
 #include "Nexora/RHI/GpuTiming.h"
 #include "Nexora/RHI/IndirectCommand.h"
 #include "Nexora/RHI/RayTracing.h"
+#include "Nexora/RHI/SampledUpload.h"
 #include "Nexora/RHI/SamplerFeedback.h"
 #include "Nexora/RHI/ShadingRateImage.h"
 #include "Nexora/RHI/Types.h"
@@ -269,47 +270,79 @@ public:
     return d.width * stride;
   }
 
+  static constexpr std::size_t MaxUploads = 8;
+  virtual bool SupportsSampled(TextureEncoding) const { return false; }
+
+protected:
+  std::size_t upload_slot_{};
+  virtual TextureHandle CreateSampled(const SampledUpload &) {
+    throw std::logic_error("sampled textures unsupported");
+  }
+
 private:
-  TextureHandle uploading_{};
+  struct Ticket {
+    TextureHandle handle{};
+    std::uint64_t serial{};
+  };
+  std::array<Ticket, MaxUploads> uploads_{};
   std::uint64_t upload_serial_{};
-  virtual void SubmitColor(TextureHandle, std::span<const std::byte>, std::uint32_t, bool) {
+  virtual void SubmitColor(TextureHandle, std::span<const std::byte>, std::uint32_t, bool,
+                           const SampledUpload *) {
     throw std::logic_error("deferred uploads unsupported");
   }
   virtual bool ColorReady() { return true; }
-
-public:
-  // Owner thread only. One transfer per device. Zero indicates backpressure.
-  [[nodiscard]] std::uint64_t BeginColorUpload(TextureDescriptor d,
-                                               std::span<const std::byte> bytes) {
-    const auto pitch = ColorPitch(d, bytes.size());
-    if (uploading_.IsValid())
+  std::uint64_t Begin(TextureDescriptor d, std::span<const std::byte> bytes,
+                      const SampledUpload *chain) {
+    const auto pitch = chain ? chain->levels[0].pitch : ColorPitch(d, bytes.size());
+    for (upload_slot_ = 0; upload_slot_ < MaxUploads; ++upload_slot_)
+      if (!uploads_[upload_slot_].serial)
+        break;
+    if (upload_slot_ == MaxUploads)
       return 0;
     if (upload_serial_ == UINT64_MAX)
       throw std::overflow_error("upload serial exhausted");
     if (GetBackend() == Backend::Vulkan)
       d.initial_state = ResourceState::Undefined;
-    auto handle = CreateTexture(d);
+    auto handle = chain ? CreateSampled(*chain) : CreateTexture(d);
     if (!handle.IsValid())
       throw std::runtime_error("invalid upload texture");
     try {
-      SubmitColor(handle, bytes, pitch, d.format == TextureFormat::Rgba16Float);
+      SubmitColor(handle, bytes, pitch, d.format == TextureFormat::Rgba16Float, chain);
     } catch (const DeviceLostError &) {
       throw;
     } catch (...) {
       DestroyTexture(handle);
       throw;
     }
-    uploading_ = handle;
-    return ++upload_serial_;
+    uploads_[upload_slot_] = {handle, ++upload_serial_};
+    return upload_serial_;
+  }
+
+public:
+  // Owner thread. Zero means all transfer slots are busy.
+  [[nodiscard]] std::uint64_t BeginColorUpload(TextureDescriptor d,
+                                               std::span<const std::byte> bytes) {
+    return Begin(d, bytes, nullptr);
+  }
+  [[nodiscard]] std::uint64_t BeginSampledUpload(const TextureDescriptor &d, TextureEncoding e,
+                                                 std::span<const std::span<const std::byte>> data) {
+    SampledUpload chain(d, e, data);
+    if (!SupportsSampled(e))
+      throw std::invalid_argument("unsupported native texture encoding");
+    return Begin(d, chain.levels[0].bytes, &chain);
   }
   [[nodiscard]] TextureHandle PollColorUpload(std::uint64_t serial) {
-    if (!uploading_.IsValid() || serial != upload_serial_)
-      throw std::logic_error("stale color upload");
-    if (!ColorReady())
-      return {};
-    auto handle = uploading_;
-    uploading_ = {};
-    return handle;
+    for (upload_slot_ = 0; upload_slot_ < MaxUploads; ++upload_slot_) {
+      auto &ticket = uploads_[upload_slot_];
+      if (serial && ticket.serial == serial) {
+        if (!ColorReady())
+          return {};
+        auto result = ticket.handle;
+        ticket = {};
+        return result;
+      }
+    }
+    throw std::logic_error("stale color upload");
   }
   virtual void DestroyTexture(TextureHandle texture) = 0;
   [[nodiscard]] virtual BufferHandle CreateBuffer(const BufferDescriptor &) {

@@ -240,6 +240,7 @@ struct PipelineDescriptor final {
   ComputeShaderVariant compute_shader{ComputeShaderVariant::GPUDriven};
   // Explicit permission for experimental 6.10 programs; requires the isolated runtime too.
   bool allow_preview_shader_models{};
+  bool sample_mips{};
 };
 struct RenderingInfo final {
   TextureHandle color_target;

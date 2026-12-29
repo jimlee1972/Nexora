@@ -477,8 +477,8 @@ public:
   // Reserve only earlier holes. Neither side can be recycled until completion.
   template <class Records>
   auto Plan(Records &records, Size completed, Lease &target, bool &busy, Size &selected,
-            const std::span<const TextureHandle> *allowed = nullptr) ->
-      typename Records::mapped_type * {
+            const std::span<const TextureHandle> *allowed = nullptr,
+            std::span<const void *const> uploading = {}) -> typename Records::mapped_type * {
     using Record = typename Records::mapped_type;
     // Fully packed pages and trailing gaps cannot accept earlier records.
     struct Hole {
@@ -519,7 +519,8 @@ public:
       if (range.bytes > hole.largest || range.page->id < hole.page ||
           (range.page->id == hole.page && range.offset <= hole.offset))
         continue;
-      if (record.last_use > completed || range.submitted > completed) {
+      if (record.last_use > completed || range.submitted > completed ||
+          std::ranges::find(uploading, static_cast<const void *>(&record)) != uploading.end()) {
         busy = true;
         continue;
       }
@@ -633,7 +634,7 @@ protected:
   // Backend records live in node-based maps. Insertions preserve their addresses.
   // Every public access and erase checks the selected node under the device mutex.
   void *moving_{};
-  const void *upload_record_{};
+  std::array<const void *, MaxUploads> upload_records_{};
   bool moving_texture_{}, pool_move_{};
   // Only one relocation is submitted at a time. Keep its generation as well as its
   // index so a stale or unrelated handle never consumes a pending release.
@@ -649,7 +650,7 @@ protected:
   bool preserve_texture_{};
   GpuPages::Lease destination_;
   void CheckAccess(const void *record) const {
-    if (record == upload_record_)
+    if (std::find(upload_records_.begin(), upload_records_.end(), record) != upload_records_.end())
       throw std::logic_error("texture upload pending");
     if (record == moving_ || (moving_ && moving_texture_ &&
                               std::any_of(aliases_.begin(), aliases_.end(),
@@ -664,11 +665,12 @@ protected:
     if (!pages_.Enabled())
       throw std::logic_error("GPU compaction disabled");
     if (!moving_) {
-      if (upload_record_ || recording_pin_.use_count() != 1)
+      if (recording_pin_.use_count() != 1)
         return GpuMemoryStep::Busy;
       bool busy = false;
       std::uint64_t selected{};
-      auto *texture = pages_.Plan(textures, completed, destination_, busy, selected, allowed_idle_);
+      auto *texture = pages_.Plan(textures, completed, destination_, busy, selected, allowed_idle_,
+                                  upload_records_);
       auto *buffer = (texture || allowed_idle_)
                          ? nullptr
                          : pages_.Plan(buffers, completed, destination_, busy, selected);

@@ -3,7 +3,6 @@
 #include <array>
 
 namespace nexora::rhi {
-enum class TextureEncoding { Raw, BC1, BC3 };
 
 namespace detail {
 inline void CheckBlocks(const TextureDescriptor &d, TextureEncoding encoding, std::size_t bytes) {

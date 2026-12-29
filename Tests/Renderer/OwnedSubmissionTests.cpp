@@ -78,11 +78,45 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
     for (std::size_t i = 1; i < half.size(); i += 2)
       half[i] = std::byte{0x3c};
     stream.assets.push_back({ResourcePlan::Texture{hdr, half, {}}});
+    auto sampled = color;
+    sampled.width = sampled.height = 256;
+    for (auto encoding : {TextureEncoding::BC1, TextureEncoding::BC3}) {
+      std::vector<Bytes> levels;
+      const bool alphaBlock = encoding == TextureEncoding::BC3;
+      const auto blockSize = alphaBlock ? 16U : 8U;
+      for (auto side = sampled.width; side; side /= 2) {
+        const auto blocks = (side + 3) / 4;
+        auto &level = levels.emplace_back(blocks * blocks * blockSize);
+        for (std::size_t offset = 0; offset < level.size(); offset += blockSize) {
+          if (alphaBlock)
+            level[offset] = std::byte{255};
+          const auto base = offset + (alphaBlock ? 8 : 0);
+          // Red at level zero, green in every smaller mip.
+          level[base] = side == sampled.width ? std::byte{} : std::byte{0xe0};
+          level[base + 1] = side == sampled.width ? std::byte{0xf8} : std::byte{7};
+        }
+      }
+      stream.assets.push_back({ResidencyPlan::Filtered{sampled, encoding, std::move(levels)}});
+    }
     DeviceSession<GpuResidency> streaming(backend, options,
                                           GpuResidency::Builder(std::move(stream)));
     streaming.Execute([&](Device &device, GpuResidency &cache) {
       Require(!cache.Stream(mips, 0).IsValid() && !cache.Resident(1), "published pending mip");
-      Require(!device.BeginColorUpload(hdr, half), "overwrote pending transfer");
+      std::array<std::uint64_t, Device::MaxUploads - 1> tickets{};
+      for (auto &ticket : tickets) {
+        ticket = device.BeginColorUpload(hdr, half);
+        Require(ticket != 0, "premature backpressure");
+      }
+      Require(!device.BeginColorUpload(hdr, half), "overwrote a pending transfer");
+      device.WaitIdle();
+      for (auto it = tickets.rbegin(); it != tickets.rend(); ++it) {
+        auto ready = device.PollColorUpload(*it);
+        Require(ready.IsValid(), "out of order upload completion");
+        Reject([&] { (void)device.PollColorUpload(*it); });
+        device.DestroyTexture(ready);
+      }
+      std::array<std::span<const std::byte>, 1> incomplete{red};
+      Reject([&] { (void)device.BeginSampledUpload(color, TextureEncoding::BC1, incomplete); });
       device.WaitIdle();
       auto coarse = cache.Stream(mips, 0);
       Require(coarse.IsValid() && !cache.Resident(0), "missing fallback");
@@ -113,6 +147,42 @@ void Recovery(Backend backend, DeviceCreationOptions options) {
       check(cache.Texture(3), half);
       cache.Seal(0);
       Reject([&] { (void)device.PollColorUpload(1); });
+      Require(!cache.Prefetch(4) && !cache.Prefetch(5), "sample publication before poll");
+      device.WaitIdle();
+      Require(cache.Prefetch(4) && cache.Prefetch(5), "missing sampled chain");
+      auto target = device.CreateTexture(
+          {16, 16, TextureFormat::Rgba8Unorm, ResourceState::Undefined, "minification"});
+      PipelineDescriptor shader{1, 3, TextureFormat::Rgba8Unorm, "minification"};
+      shader.sample_mips = true;
+      auto pipeline = device.CreatePipeline(shader);
+      for (unsigned id : {4U, 5U}) {
+        auto image = cache.Texture(id);
+        auto list = device.CreateCommandList(QueueType::Graphics);
+        Reject([&] {
+          list->Transition({image, ResourceState::ShaderRead, ResourceState::RenderTarget});
+        });
+        if (id == 4)
+          list->Transition({target, ResourceState::Undefined, ResourceState::RenderTarget});
+        list->BeginRendering({target, 16, 16});
+        list->BindPipeline(pipeline);
+        Reject([&] { list->Draw(3); });
+        Reject([&] { list->BindTexture(1, image); });
+        list->BindTexture(0, image);
+        list->Draw(3);
+        list->EndRendering();
+        cache.Seal(device.Submit(*list));
+        list.reset();
+        if (backend != Backend::Null) {
+          Bytes raw(16 * 16 * 4);
+          device.ReadTextureForTesting(target, raw);
+          const auto center = (8 * 16 + 8) * 4;
+          Require(raw[center] == std::byte{} && raw[center + 1] == std::byte{255},
+                  "sampler ignored mip tail");
+        }
+      }
+      device.WaitIdle();
+      device.DestroyPipeline(pipeline);
+      device.DestroyTexture(target);
     });
     streaming.Rebuild();
     streaming.Execute([&](Device &device, GpuResidency &cache) {

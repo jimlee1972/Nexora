@@ -22,7 +22,8 @@ PipelineCacheKey MakePipelineCacheKey(const rhi::PipelineDescriptor &descriptor,
           descriptor.graphics_shader,
           descriptor.shading_rate,
           descriptor.compute_shader,
-          descriptor.allow_preview_shader_models};
+          descriptor.allow_preview_shader_models,
+          descriptor.sample_mips};
 }
 struct PipelineFuture::State final {
   std::atomic_bool ready{false};
@@ -66,7 +67,8 @@ struct PipelineCache::Implementation final {
                                static_cast<std::size_t>(key.graphics_shader),
                                static_cast<std::size_t>(key.shading_rate),
                                static_cast<std::size_t>(key.compute_shader),
-                               static_cast<std::size_t>(key.allow_preview_shader_models)})
+                               static_cast<std::size_t>(key.allow_preview_shader_models),
+                               static_cast<std::size_t>(key.sample_mips)})
         hash ^= value + 0x9e3779b9U + (hash << 6U) + (hash >> 2U);
       const auto mix_version = [&hash](rhi::FeatureVersion version) {
         const auto value = (static_cast<std::size_t>(version.major) << 16U) | version.minor;

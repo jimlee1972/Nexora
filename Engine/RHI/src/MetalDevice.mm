@@ -82,6 +82,10 @@ vertex VertexOutput vertexMain(uint id [[vertex_id]],
   output.color = colors[id];
   return output;
 }
+fragment float4 mipMain(VertexOutput input [[stage_in]], texture2d<float> image [[texture(0)]]) {
+  constexpr sampler trilinear(coord::normalized,address::repeat,filter::linear,mip_filter::linear);
+  return image.sample(trilinear,input.color.xy);
+}
 fragment float4 fragmentMain(VertexOutput input [[stage_in]]) {
   return float4(input.color, 1.0);
 }
@@ -100,6 +104,8 @@ public:
   void CopyBuffer(BufferHandle, std::uint64_t, BufferHandle, std::uint64_t, std::uint64_t) override;
   void BeginRendering(const RenderingInfo &info) override;
   void BindPipeline(PipelineHandle pipeline) override;
+  void BindTexture(std::uint32_t, TextureHandle) override;
+  bool needs_mips_{}, bound_mips_{};
   void BindStorageBuffer(std::uint32_t binding, BufferHandle buffer) override;
   void BindIndirectBuffer(BufferHandle buffer, std::uint64_t offset, std::uint32_t stride) override;
   void Draw(std::uint32_t vertex_count, std::uint32_t instance_count) override;
@@ -231,6 +237,14 @@ public:
                                   TextureHandle owner) override {
     return AllocateTexture(descriptor, true, owner);
   }
+  bool SupportsSampled(TextureEncoding e) const override {
+    if (e == TextureEncoding::Raw)
+      return true;
+    if (@available(macOS 11.0, iOS 16.4, tvOS 16.4, *))
+      return device_.supportsBCTextureCompression;
+    return false;
+  }
+  TextureHandle CreateSampled(const SampledUpload &chain) override;
   TextureHandle AllocateTexture(const TextureDescriptor &, bool, TextureHandle);
   void DestroyTexture(TextureHandle texture) override;
   void ReadTextureForTesting(TextureHandle texture, std::span<std::byte> data) override {
@@ -246,21 +260,22 @@ public:
     detail::GpuPages::Lease charge;
     id<MTLBuffer> staging = nil;
     id<MTLCommandBuffer> commands = nil;
-  } inflight_;
+  };
+  std::array<ColorTransfer, MaxUploads> transfers_{};
   bool ColorReady() override {
     std::lock_guard lock{mutex_};
-    const auto status = inflight_.commands.status;
+    const auto status = transfers_[upload_slot_].commands.status;
     if (status == MTLCommandBufferStatusError)
       throw DeviceLostError("texture upload failed");
     if (status != MTLCommandBufferStatusCompleted)
       return false;
-    inflight_ = {};
-    upload_record_ = nullptr;
+    transfers_[upload_slot_] = {};
+    upload_records_[upload_slot_] = nullptr;
     return true;
   }
   void SubmitColor(TextureHandle texture, std::span<const std::byte> pixels, std::uint32_t pitch,
-                   bool hdr) override {
-    TransferTexture(texture, {}, pixels, pitch, hdr, true);
+                   bool hdr, const SampledUpload *chain) override {
+    TransferTexture(texture, {}, pixels, pitch, hdr, true, chain);
   }
   void WriteTextureRgba16Float(TextureHandle texture, std::span<const std::byte> pixels,
                                std::uint32_t pitch) override {
@@ -270,7 +285,7 @@ public:
   }
   void TransferTexture(TextureHandle texture, std::span<std::byte> data,
                        std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr = false,
-                       bool deferred = false);
+                       bool deferred = false, const SampledUpload *chain = nullptr);
   BufferHandle CreateBuffer(const BufferDescriptor &descriptor) override;
   detail::BudgetSample SampleBudget() override;
   GpuMemoryStep Advance(bool wait) override;
@@ -379,6 +394,7 @@ struct MetalDevice::TextureRecord final {
   std::uint64_t revision{};
   id<MTLHeap> heap{};
   std::uint64_t last_use{}, pitch{};
+  bool sampled{};
 };
 
 struct MetalDevice::PipelineRecord final {
@@ -577,6 +593,45 @@ void MetalDevice::LoadShaderLibrary() {
   }
 }
 
+TextureHandle MetalDevice::CreateSampled(const SampledUpload &chain) {
+  @autoreleasepool {
+    const auto &d = chain.descriptor;
+    auto format = ToPixelFormat(d.format);
+    if (chain.encoding != TextureEncoding::Raw) {
+      if (@available(macOS 11.0, iOS 16.4, tvOS 16.4, *))
+        format = chain.encoding == TextureEncoding::BC1 ? MTLPixelFormatBC1_RGBA
+                                                        : MTLPixelFormatBC3_RGBA;
+      else
+        throw std::invalid_argument("unsupported Metal BC texture");
+    }
+    MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+                                                                                    width:d.width
+                                                                                   height:d.height
+                                                                                mipmapped:YES];
+    desc.usage = MTLTextureUsageShaderRead;
+    desc.storageMode = MTLStorageModePrivate;
+    TextureRecord rec;
+    rec.sampled = true;
+    rec.descriptor = d;
+    rec.logical_state = d.initial_state;
+    if (@available(macOS 10.13, iOS 10.0, *)) {
+      rec.slice = pages_.Charge([device_ heapTextureSizeAndAlignWithDescriptor:desc].size);
+    } else
+      throw std::runtime_error("Metal mip storage unavailable");
+    rec.texture = [device_ newTextureWithDescriptor:desc];
+    if (!rec.texture)
+      throw std::runtime_error("Metal mip allocation failed");
+    std::lock_guard lock{mutex_};
+    auto h = texture_pool_.Create();
+    try {
+      textures_.emplace(Key(h), std::move(rec));
+    } catch (...) {
+      (void)texture_pool_.Destroy(h);
+      throw;
+    }
+    return h;
+  }
+}
 TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, bool placed,
                                            TextureHandle owner) {
   @autoreleasepool {
@@ -694,7 +749,7 @@ TextureHandle MetalDevice::AllocateTexture(const TextureDescriptor &descriptor, 
 
 void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> data,
                                   std::span<const std::byte> pixels, std::uint32_t pitch, bool hdr,
-                                  bool deferred) {
+                                  bool deferred, const SampledUpload *chain) {
   const bool upload = !pixels.empty();
   @autoreleasepool {
     if (!deferred)
@@ -708,6 +763,7 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
     {
       std::lock_guard lock{mutex_};
       auto &record = ValidateTextureLocked(texture);
+      Require(record.sampled == bool(chain), "immutable sampled texture");
       Require(((!upload || hdr) && record.descriptor.format == TextureFormat::Rgba16Float) ||
                   (!hdr && (record.descriptor.format == TextureFormat::Rgba8Unorm ||
                             record.descriptor.format == TextureFormat::Bgra8Unorm)),
@@ -718,23 +774,48 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
                   (record.descriptor.format == TextureFormat::Rgba16Float ? 8 : 4);
       height = record.descriptor.height;
       if (upload) {
-        Require(!record.heap && !record.last_use &&
-                    record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
-                    pixels.size() == row_bytes * height,
-                "expected tightly packed color for a fresh shader-read texture");
+        if (!chain)
+          Require(!record.heap && !record.last_use &&
+                      record.logical_state == ResourceState::ShaderRead && pitch == row_bytes &&
+                      pixels.size() == row_bytes * height,
+                  "expected tightly packed color for a fresh shader-read texture");
       } else
         Require(data.size() == row_bytes * height, "invalid texture readback size");
       row_pitch = (row_bytes + 255) & ~std::size_t{255};
-      readback_charge = pages_.Auxiliary(row_pitch * height);
-      staging = [device_ newBufferWithLength:row_pitch * height
-                                     options:MTLResourceStorageModeShared];
+      const auto align = [](std::size_t pitch) { return (pitch + 255) & ~std::size_t{255}; };
+      auto total = row_pitch * height;
+      if (chain) {
+        total = 0;
+        for (unsigned i = 0; i < chain->count; ++i)
+          total += align(chain->levels[i].pitch) * chain->levels[i].rows;
+      }
+      readback_charge = pages_.Auxiliary(total);
+      staging = [device_ newBufferWithLength:total options:MTLResourceStorageModeShared];
       commands = [queue_ commandBuffer];
       if (!staging || !commands)
         throw std::runtime_error("Metal texture readback allocation failed");
       id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
       if (!blit)
         throw std::runtime_error("Metal texture readback encoder creation failed");
-      if (upload) {
+      if (chain) {
+        std::size_t offset{};
+        for (unsigned i = 0; i < chain->count; ++i) {
+          const auto &level = chain->levels[i];
+          const auto stride = align(level.pitch);
+          detail::StageColor(static_cast<std::byte *>(staging.contents) + offset, stride,
+                             level.bytes, level.pitch, record.descriptor.format);
+          [blit copyFromBuffer:staging
+                     sourceOffset:offset
+                sourceBytesPerRow:stride
+              sourceBytesPerImage:stride * level.rows
+                       sourceSize:MTLSizeMake(level.width, level.height, 1)
+                        toTexture:record.texture
+                 destinationSlice:0
+                 destinationLevel:i
+                destinationOrigin:MTLOriginMake(0, 0, 0)];
+          offset += stride * level.rows;
+        }
+      } else if (upload) {
         detail::StageColor(static_cast<std::byte *>(staging.contents), row_pitch, pixels, pitch,
                            record.descriptor.format);
         [blit copyFromBuffer:staging
@@ -760,8 +841,8 @@ void MetalDevice::TransferTexture(TextureHandle texture, std::span<std::byte> da
       [commands commit];
       ++record.revision;
       if (deferred) {
-        inflight_ = {std::move(readback_charge), staging, commands};
-        upload_record_ = &record;
+        transfers_[upload_slot_] = {std::move(readback_charge), staging, commands};
+        upload_records_[upload_slot_] = &record;
         return;
       }
     }
@@ -786,11 +867,11 @@ void MetalDevice::DestroyTexture(TextureHandle texture) {
   Require(texture_pool_.Contains(texture) && found != textures_.end(),
           "destroying invalid Metal texture");
   const auto &record = found->second;
-  if (record.slice || reuse_ || independent_ || record.heap)
+  if (record.sampled || record.slice || reuse_ || independent_ || record.heap)
     Require(record.last_use <= PollCompletedLocked() && !completion_failure_,
             "Metal texture in flight");
   if (@available(macOS 10.13, iOS 11.0, *))
-    if (reuse_ && !record.heap && !record.slice)
+    if (!record.sampled && reuse_ && !record.heap && !record.slice)
       retired_.PutTexture(record.texture, record.descriptor, record.logical_state,
                           record.texture.allocatedSize, diagnostics_);
   textures_.erase(found);
@@ -1025,6 +1106,16 @@ PipelineHandle MetalDevice::CreatePipeline(const PipelineDescriptor &descriptor)
       MTLRenderPipelineDescriptor *pipeline_descriptor = [MTLRenderPipelineDescriptor new];
       pipeline_descriptor.vertexFunction = vertex_function_;
       pipeline_descriptor.fragmentFunction = fragment_function_;
+      if (descriptor.sample_mips) {
+        auto lib =
+            [device_ newLibraryWithSource:[NSString stringWithUTF8String:kFallbackMetalShader]
+                                  options:nil
+                                    error:&error];
+        pipeline_descriptor.vertexFunction = [lib newFunctionWithName:@"vertexMain"];
+        pipeline_descriptor.fragmentFunction = [lib newFunctionWithName:@"mipMain"];
+        if (!pipeline_descriptor.vertexFunction || !pipeline_descriptor.fragmentFunction)
+          throw std::runtime_error("missing Metal mip functions");
+      }
       if (descriptor.graphics_shader == GraphicsShaderVariant::PreTessellatedPatch) {
         const auto *path = std::getenv("NEXORA_SLANG_PRETESSELLATED_METAL_PATH");
         if (!path || !*path)
@@ -1500,6 +1591,11 @@ MetalCommandList::TextureSnapshot &MetalCommandList::SnapshotTexture(TextureHand
 }
 
 void MetalCommandList::Transition(const Barrier &barrier) {
+  {
+    std::lock_guard lock{device_.mutex_};
+    if (device_.ValidateTextureLocked(barrier.texture).sampled)
+      throw std::logic_error("immutable sampled texture");
+  }
   if (device_.queue_handoffs_requested_ && queue_type_ != QueueType::Graphics)
     throw std::logic_error("native compute lists admit buffer compute only");
   @autoreleasepool {
@@ -1601,6 +1697,18 @@ void MetalCommandList::BeginRendering(const RenderingInfo &info) {
   }
 }
 
+void MetalCommandList::BindTexture(std::uint32_t binding, TextureHandle handle) {
+  if (binding || !rendering_ || !pipeline_bound_ || !needs_mips_ || submitted_ || closed_)
+    throw std::logic_error("expected mip texture at fragment slot zero");
+  if (SnapshotTexture(handle).state != ResourceState::ShaderRead)
+    throw std::logic_error("invalid sampled state");
+  std::lock_guard lock{device_.mutex_};
+  const auto &record = device_.ValidateTextureLocked(handle);
+  if (!record.sampled)
+    throw std::invalid_argument("expected a sampled mip chain");
+  [encoder_ setFragmentTexture:record.texture atIndex:0];
+  bound_mips_ = true;
+}
 void MetalCommandList::BindPipeline(PipelineHandle pipeline) {
   if (queue_type_ == QueueType::Copy)
     throw std::logic_error("operation unavailable on Copy");
@@ -1610,6 +1718,8 @@ void MetalCommandList::BindPipeline(PipelineHandle pipeline) {
     auto &record = device_.ValidatePipeline(pipeline);
     pipeline_type_ = record.descriptor.type;
     compute_shader_ = record.descriptor.compute_shader;
+    needs_mips_ = record.descriptor.sample_mips;
+    bound_mips_ = false;
     graphics_shader_ = record.descriptor.graphics_shader;
     if ((pipeline_type_ == PipelineType::Graphics) != rendering_)
       throw std::logic_error("Metal pipeline type does not match rendering state");
@@ -1674,6 +1784,8 @@ void MetalCommandList::BindIndirectBuffer(BufferHandle buffer, std::uint64_t off
 }
 
 void MetalCommandList::Draw(std::uint32_t vertex_count, std::uint32_t instance_count) {
+  if (needs_mips_ && !bound_mips_)
+    throw std::logic_error("missing mip texture");
   @autoreleasepool {
     if (submitted_ || closed_ || !rendering_ || !pipeline_bound_ ||
         !IsBuiltinGeometryDrawValid(PrimitiveTopology::TriangleList, graphics_shader_,
@@ -1771,6 +1883,8 @@ void MetalCommandList::Dispatch(std::uint32_t groups_x, std::uint32_t groups_y,
 }
 
 void MetalCommandList::DrawIndirect(std::uint32_t command_count) {
+  if (needs_mips_ && !bound_mips_)
+    throw std::logic_error("missing mip texture");
   @autoreleasepool {
     if (!SupportsBuiltinIndirectDraw(PrimitiveTopology::TriangleList, graphics_shader_) ||
         submitted_ || closed_ || !rendering_ || !pipeline_bound_ ||

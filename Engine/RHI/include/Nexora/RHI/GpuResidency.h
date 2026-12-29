@@ -8,8 +8,31 @@ namespace nexora::rhi {
 // One logical asset per index. The builder retains the sources across device replacement.
 struct ResidencyPlan {
   using Reload = std::function<TextureHandle(Device &)>;
+  struct Filtered {
+    TextureDescriptor descriptor;
+    TextureEncoding encoding{};
+    std::vector<std::vector<std::byte>> levels;
+    std::uint64_t Begin(Device &device) const {
+      std::vector<std::span<const std::byte>> spans(levels.begin(), levels.end());
+      const SampledUpload checked(descriptor, encoding, spans);
+      const bool aligned = !(descriptor.width % 4 || descriptor.height % 4);
+      if (encoding == TextureEncoding::Raw ||
+          (device.SupportsSampled(encoding) &&
+           (device.GetBackend() != Backend::Direct3D12 || aligned)))
+        return device.BeginSampledUpload(descriptor, encoding, spans);
+      std::vector<std::vector<std::byte>> decoded;
+      for (unsigned i = 0; i < checked.count; ++i) {
+        auto d = descriptor;
+        d.width = checked.levels[i].width;
+        d.height = checked.levels[i].height;
+        decoded.push_back(detail::ExpandBlocks(d, encoding, spans[i]));
+        spans[i] = decoded.back();
+      }
+      return device.BeginSampledUpload(descriptor, TextureEncoding::Raw, spans);
+    }
+  };
   struct Asset {
-    std::variant<ResourcePlan::Buffer, ResourcePlan::Texture, Reload> source;
+    std::variant<ResourcePlan::Buffer, ResourcePlan::Texture, Reload, Filtered> source;
     unsigned priority{};
     bool pinned{};
   };
@@ -50,6 +73,7 @@ class GpuResidency final {
   struct Slot {
     BufferHandle buffer{};
     TextureHandle texture{};
+    std::uint64_t ticket{};
     std::uint64_t fence{}, use{};
     unsigned priority{};
     bool pinned{}, recording{}, seen{};
@@ -60,23 +84,26 @@ class GpuResidency final {
   std::vector<Slot> slots_;
   std::uint64_t clock_{}, evictions_{}, reloads_{};
 
-  std::uint64_t ticket_{};
-  std::size_t pending_{};
+  // Slots are sized once at construction. Only scan active transfers during a poll.
+  std::array<Slot *, Device::MaxUploads> active_{};
   void Publish() {
-    if (!ticket_)
-      return;
     if (device_.RequiresRecreation())
       throw DeviceLostError("residency device lost");
-    auto handle = device_.PollColorUpload(ticket_);
-    if (!handle.IsValid())
-      return;
-    auto &slot = slots_[pending_];
-    slot.texture = handle;
-    slot.use = ++clock_;
-    if (slot.seen)
-      ++reloads_;
-    slot.seen = true;
-    ticket_ = 0;
+    for (auto &pending : active_) {
+      if (!pending)
+        continue;
+      auto &slot = *pending;
+      auto handle = device_.PollColorUpload(slot.ticket);
+      if (!handle.IsValid())
+        continue;
+      slot.texture = handle;
+      slot.use = ++clock_;
+      if (slot.seen)
+        ++reloads_;
+      slot.seen = true;
+      slot.ticket = 0;
+      pending = nullptr;
+    }
   }
   void Load(Slot &slot, const ResidencyPlan::Asset &asset) {
     if (auto *b = std::get_if<ResourcePlan::Buffer>(&asset.source)) {
@@ -128,12 +155,14 @@ class GpuResidency final {
     if (slot.Loaded() && ((buffer && slot.buffer == device_.GpuMemoryUsage().pending_buffer) ||
                           (!buffer && device_.IsTextureMoving(slot.texture))))
       throw std::logic_error("resource relocation still pending");
-    if (ticket_ && pending_ == id) {
+    if (slot.ticket) {
       Publish();
-      if (ticket_)
+      if (slot.ticket)
         throw std::logic_error("texture upload still pending");
     }
     if (!slot.Loaded()) {
+      if (std::holds_alternative<ResidencyPlan::Filtered>(asset.source))
+        throw std::logic_error("prefetch filtered texture before use");
       for (;;) {
         try {
           Load(slot, asset);
@@ -174,20 +203,26 @@ public:
     Publish();
     auto &slot = slots_.at(id);
     const auto *source = std::get_if<ResourcePlan::Texture>(&plan_->assets.at(id).source);
-    if (!source)
+    auto *chain = std::get_if<ResidencyPlan::Filtered>(&plan_->assets.at(id).source);
+    if (!source && !chain)
       throw std::invalid_argument("prefetch needs CPU texture data");
     if (device_.RequiresRecreation())
       throw DeviceLostError("residency device lost");
     if (slot.Loaded())
       return !device_.IsTextureMoving(slot.texture);
-    if (ticket_)
+    if (slot.ticket)
+      return false;
+    auto next = std::find(active_.begin(), active_.end(), nullptr);
+    if (next == active_.end())
       return false;
     std::vector<std::byte> scratch;
-    auto pixels = source->Pixels(scratch);
+    auto pixels = source ? source->Pixels(scratch) : std::span<const std::byte>{};
     for (;;) {
       try {
-        ticket_ = device_.BeginColorUpload(source->descriptor, pixels);
-        pending_ = id;
+        slot.ticket =
+            chain ? chain->Begin(device_) : device_.BeginColorUpload(source->descriptor, pixels);
+        if (slot.ticket)
+          *next = &slot;
         return false;
       } catch (const GpuBudgetExceeded &) {
         if (!EvictOne(slot.priority))

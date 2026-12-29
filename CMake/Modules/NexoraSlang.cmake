@@ -14,6 +14,7 @@ function(nexora_configure_slang)
 
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
 
+  set(mip_source "${PROJECT_SOURCE_DIR}/Shaders/MipSample.slang")
   set(shader_source "${PROJECT_SOURCE_DIR}/Shaders/Triangle.slang")
   set(compute_shader_source "${PROJECT_SOURCE_DIR}/Shaders/GPUDriven.slang")
   set(common_shader_source "${PROJECT_SOURCE_DIR}/Shaders/CommonSmoke.slang")
@@ -57,7 +58,7 @@ function(nexora_configure_slang)
   set(normalizer "${PROJECT_SOURCE_DIR}/Tools/Build/NormalizeShaderReflection.py")
 
   set(cross_compile_outputs
-    "${spirv_output}" "${compute_spirv_output}" "${compute_metal_output}" "${metal_output}" "${spirv_reflection}" "${metal_reflection}"
+    "${shader_output_dir}/MipSample.spv" "${spirv_output}" "${compute_spirv_output}" "${compute_metal_output}" "${metal_output}" "${spirv_reflection}" "${metal_reflection}"
     "${canonical_reflection}" "${common_spirv_output}" "${common_metal_output}"
     "${shader_library_spirv_output}" "${shader_library_metal_output}"
     "${pbr_spirv_output}" "${pbr_metal_output}"
@@ -82,12 +83,15 @@ function(nexora_configure_slang)
     set(pbr_dxil_output "${shader_output_dir}/PbrSmoke.dxil")
     set(ui_dxil_output "${shader_output_dir}/UiSmoke.dxil")
     set(dxil_reflection "${shader_output_dir}/Triangle.dxil.reflection.json")
-    list(APPEND cross_compile_outputs "${dxil_output}" "${dxil_vertex_output}"
+    list(APPEND cross_compile_outputs "${shader_output_dir}/MipSample.dxil" "${dxil_output}" "${dxil_vertex_output}"
          "${dxil_fragment_output}" "${compute_dxil_output}" "${dxil_reflection}"
          "${common_dxil_output}" "${shader_library_dxil_output}" "${pbr_dxil_output}"
          "${ui_dxil_output}")
     list(APPEND normalizer_args --dxil-reflection "${dxil_reflection}")
     list(APPEND commands
+      COMMAND "${NEXORA_SLANGC_EXECUTABLE}"
+              -target dxil -profile sm_6_6 -entry mipMain
+              -o "${shader_output_dir}/MipSample.dxil" "${mip_source}"
       COMMAND "${NEXORA_SLANGC_EXECUTABLE}"
               # Multiple entry points produce a DXIL library; SM 6.6 keeps DXC validation enabled.
               -target dxil
@@ -157,6 +161,9 @@ function(nexora_configure_slang)
             -reflection-json "${spirv_reflection}"
             -o "${spirv_output}"
             "${shader_source}"
+    COMMAND "${NEXORA_SLANGC_EXECUTABLE}"
+            -target spirv -profile glsl_450 -entry mipMain -fvk-use-entrypoint-name
+            -o "${shader_output_dir}/MipSample.spv" "${mip_source}"
     COMMAND "${NEXORA_SLANGC_EXECUTABLE}"
             -target spirv
             -profile glsl_450
@@ -233,7 +240,7 @@ function(nexora_configure_slang)
   add_custom_command(
     OUTPUT ${cross_compile_outputs}
     ${commands}
-    DEPENDS "${shader_source}" "${compute_shader_source}" "${common_shader_source}"
+    DEPENDS "${mip_source}" "${shader_source}" "${compute_shader_source}" "${common_shader_source}"
             "${shader_library_source}" "${pbr_shader_source}" "${ui_shader_source}"
             ${common_module_sources} "${normalizer}"
     COMMENT "Compiling canonical Slang shaders and shared shader library"
