@@ -17,6 +17,8 @@ class TextureStreaming final {
     unsigned hits{};
   };
   std::map<std::uint64_t, Entry> resident;
+  // A rejected scene candidate can leave an unknown prefix of native uploads.
+  std::set<std::uint64_t> unconfirmed;
   std::uint64_t clock{}, used{};
   bool reduced_{};
   using Candidate = std::tuple<unsigned, std::uint64_t, std::uint64_t>;
@@ -63,6 +65,25 @@ public:
     std::uint64_t bytes{};
     bool ready{true};
   };
+  void Rejected(const Plan &plan) {
+    for (const auto &item : plan.uploads)
+      unconfirmed.insert(item.textureId);
+  }
+  // A game packet must publish all visible Sprites together. Keep room for both
+  // a new candidate and a retained redraw (up to 64 Atlases each).
+  template <class Release> bool BeginGameFrame(bool reduced, Release release) {
+    std::vector<std::uint64_t> ids(unconfirmed.begin(), unconfirmed.end());
+    const std::size_t keep = reduced != reduced_ ? 0 : (reduced ? 64 : 128);
+    if (resident.size() > keep) {
+      auto cold = PressureBatch(resident.size() - keep);
+      ids.insert(ids.end(), cold.begin(), cold.end());
+    }
+    if (!ids.empty() && !release(ids))
+      return false;
+    Forget(ids);
+    reduced_ = reduced;
+    return true;
+  }
   bool Reduced() const { return reduced_; }
   template <class Release> bool SetReduced(bool enabled, Release release) {
     if (enabled == reduced_)
@@ -78,21 +99,22 @@ public:
   }
   std::uint64_t ResidentBytes() const { return used; }
   // Called between frames after a refused acquire. No draw packet is pinned.
-  std::vector<std::uint64_t> PressureBatch() const {
+  std::vector<std::uint64_t> PressureBatch(std::size_t limit = 8) const {
     std::vector<Candidate> order;
     for (const auto &[id, entry] : resident)
       order.push_back(Priority(id, entry));
     std::sort(order.begin(), order.end());
     std::vector<std::uint64_t> ids;
     for (const auto &item : order) {
-      ids.push_back(std::get<2>(item));
-      if (ids.size() == 8)
+      if (ids.size() == limit)
         break;
+      ids.push_back(std::get<2>(item));
     }
     return ids;
   }
   void Forget(std::span<const std::uint64_t> ids) {
     for (auto id : ids) {
+      unconfirmed.erase(id);
       auto it = resident.find(id);
       if (it != resident.end()) {
         used -= it->second.bytes;
@@ -180,6 +202,9 @@ public:
     // Prepare only schedules unique, nonresident IDs.
     for (const auto &item : plan.uploads)
       ids.push_back(item.textureId);
+    for (auto id : unconfirmed)
+      if (std::find(ids.begin(), ids.end(), id) == ids.end())
+        ids.push_back(id);
     const auto status = surface.RestartBudgetFrame(ids);
     if (status != SurfaceStatus::Ready)
       return status; // Terminal for this Player session, including failed reacquisition.
@@ -191,6 +216,7 @@ public:
   }
   void Recorded(const Plan &plan) {
     for (const auto &item : plan.uploads) {
+      unconfirmed.erase(item.textureId);
       if (resident.emplace(item.textureId, Entry{item.pixels.size(), clock}).second)
         used += item.pixels.size();
     }

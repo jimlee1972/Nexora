@@ -1,5 +1,6 @@
 #include "TwoDPlayer.h"
 #include "../Common/PlayerGpuBudget.h"
+#include "../Common/TextureStreaming.h"
 #include "FrameTrace.h"
 #include "GenerationHost.h"
 #include "Nexora/Core/Diagnostics.h"
@@ -21,7 +22,6 @@
 #include "Nexora/TwoD/SceneSession.h"
 #include "Project.h"
 #include "SaveLease.h"
-#include "TextureStreaming.h"
 #include "TwoDValidation.h"
 #include "UiInputGate.h"
 #include <algorithm>

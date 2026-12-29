@@ -16,9 +16,21 @@ skip retained mesh geometry. The same mode starts on a new local or shared refus
 90% of either surface or adapter budget and persists until both fall to 75% or less and the cooldown expires.
 Static batches with at least 128 vertices can use a cached, clustered mesh LOD.
 It preserves instance and material ranges and falls back on excessive triangle loss.
-Full detail uses the original CPU geometry. Inspect silhouettes and UV seams on hardware. Scene and Sprite data are recorded together. Input,
+Full detail uses the original CPU geometry. Inspect silhouettes and UV seams on hardware.
+StaticView uses scalar PBR materials. Texture reduction applies to packaged game Sprite
+Atlases. Scene and Sprite data are recorded together. Input,
 gameplay and scene publication run once. A second refusal follows the existing draw error
 path. Device loss never triggers a budget retry. Native pressure acceptance is pending.
+
+Packaged games with TwoD reuse the [standalone Atlas mip policy](../TwoDPlayer/README.md).
+A refused packet releases partial Atlas generations before retrying both passes. Between
+frames, the cache retains up to 128 generations at full detail or 64 under pressure.
+This leaves room for the candidate and retained scene packets, each with up to 64 Atlases.
+An acquisition refusal can shed another eight cold entries. Resolution changes retire
+old IDs before reloading from immutable package pixels. The native report includes
+`sprite_upload_bytes` for accepted uploads and `sprite_evictions` for retired cache IDs
+including cleanup of unconfirmed generations between frames. These are logical cache
+counters. Consult surface diagnostics for native reservation totals.
 
 ## Native packaged games
 

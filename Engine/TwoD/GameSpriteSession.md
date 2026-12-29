@@ -66,7 +66,12 @@ The default overlay camera remains centered with vertical size 20, independently
 Gameplay advances animation explicitly; the host adds no clock or automatic playback.
 
 The native host draws the existing 3D palette and one Sprite UI overlay. It borrows uploads only
-for that call; the surface owns copied fence resources and drains before catalog destruction.
+for that call. The surface owns copied fence resources and drains before catalog destruction.
+ProjectPlayer retains immutable Atlas IDs per surface. It plans one complete visible packet
+within the package payload bound and may rebuild the packet at a lower mip on budget refusal.
+A rejected Sprite draw leaves attempted uploads unconfirmed. A successful retained redraw
+can confirm shared IDs. Remaining unconfirmed IDs retire between images, including before a
+budget retry. Candidate publication never waits for a sequence of partial warmup frames.
 Missing/malformed metadata or failed CPU/native admission follows the existing scene rollback and
 native-device failure policy. This scene transaction does not roll back arbitrary gameplay callback
 side effects or recover a lost native device.

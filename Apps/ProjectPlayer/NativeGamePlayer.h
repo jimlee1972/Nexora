@@ -2,6 +2,7 @@
 #include "NativePlayer.h"
 #include "Nexora/Runtime/GameSceneSession.h"
 #if defined(NEXORA_PROJECT_PLAYER_2D)
+#include "../Common/TextureStreaming.h"
 #include "Nexora/TwoD/GameSpriteAssets.h"
 #include "Nexora/TwoD/GameSpriteSession.h"
 #endif
@@ -86,6 +87,16 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
   auto &surface = *created.surface;
   PlayerGpuBudget gpuBudget;
   PlayerMeshLod meshLod;
+  std::uint64_t sprite_evictions{}, sprite_upload_bytes{};
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+  TextureStreaming sprite_cache;
+  auto retire = [&](const auto &ids) {
+    if (surface.ReleaseSpriteTextures(ids) != SurfaceStatus::Ready)
+      return false;
+    sprite_evictions += ids.size();
+    return true;
+  };
+#endif
   std::shared_ptr<StaticView> published;
   bool started{}, failed{}, module_loaded{};
   std::uint64_t frames{}, transitions{}, rejected{};
@@ -100,6 +111,14 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       failed = true;
       break;
     }
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+    if (sprite_session &&
+        !sprite_cache.BeginGameFrame(gpuBudget.Observe(surface.Diagnostics().gpuMemory), retire)) {
+      std::cerr << "Game Sprite texture retirement failed\n";
+      failed = true;
+      break;
+    }
+#endif
     const auto acquired = surface.BeginFrame();
     if (surface.CloseRequested())
       break;
@@ -107,6 +126,17 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
       gameplay.CaptureNativeInput(surface);
     const auto action = RecoveryAction(acquired);
     if (action == SurfaceAction::Suspend || action == SurfaceAction::RecreateSurface) {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+      if (acquired == SurfaceStatus::BudgetExceeded) {
+        const auto cold = sprite_cache.PressureBatch();
+        if (!cold.empty() && !retire(cold)) {
+          std::cerr << "Game Sprite pressure eviction failed\n";
+          failed = true;
+          break;
+        }
+        sprite_cache.Forget(cold);
+      }
+#endif
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
       continue;
     }
@@ -171,7 +201,21 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     constexpr auto sprites = nullptr;
 #endif
     const auto record = [&](auto &data, bool hasScene, [[maybe_unused]] const auto &spritePacket) {
-      return gpuBudget.Record(surface, [&](bool reduced) {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+      const auto uploads =
+          spritePacket->vertices.empty() ? std::vector<UiTextureUpload>{} : spritePacket->Uploads();
+      // GameSpriteAssets bounds the package and extraction allows at most 64 IDs.
+      // Never publish a candidate with a partial warmup packet.
+      constexpr std::uint64_t packageBytes = 64ULL << 20;
+      // The generic reduced policy halves its cache target. The whole package
+      // still fits so a game scene never needs a separate eviction-only draw.
+      auto plan = sprite_cache.Prepare(uploads, packageBytes, 2 * packageBytes);
+#endif
+      const auto draw = [&](bool reduced) {
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+        if (!plan.ready)
+          return SurfaceStatus::InvalidDescriptor;
+#endif
         data.retainMeshGeometry = !reduced && surface.SupportsSceneGeometryResidency();
         if (hasScene) {
           const auto result = surface.DrawScene(meshLod.Select(data, reduced));
@@ -180,18 +224,29 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
         }
 #if defined(NEXORA_PROJECT_PLAYER_2D)
         if (!spritePacket->vertices.empty()) {
-          const auto uploads = spritePacket->Uploads();
           const auto result = surface.RenderUi({spritePacket->vertices,
                                                 std::as_bytes(std::span(spritePacket->indices)),
-                                                spritePacket->batches, uploads, true});
-          if (result != SurfaceStatus::Ready)
+                                                spritePacket->batches, plan.uploads, true});
+          if (result != SurfaceStatus::Ready) {
+            sprite_cache.Rejected(plan);
             return result;
+          }
+          sprite_cache.Recorded(plan);
+          sprite_upload_bytes += plan.bytes;
           ++sprite_draws;
         }
         sprite_visible = spritePacket->statistics.visible;
 #endif
         return SurfaceStatus::Ready;
+      };
+#if defined(NEXORA_PROJECT_PLAYER_2D)
+      return gpuBudget.Record(surface, draw, [&] {
+        return sprite_cache.Restart(surface, plan, uploads, packageBytes, 2 * packageBytes,
+                                    sprite_evictions);
       });
+#else
+      return gpuBudget.Record(surface, draw);
+#endif
     };
     bool drawn{};
     auto candidate_status = SurfaceStatus::Ready;
@@ -338,6 +393,8 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             << ",\"presented_frames\":" << observed.presentedFrames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
             << ",\"sprite_draw_calls\":" << sprite_draws
+            << ",\"sprite_upload_bytes\":" << sprite_upload_bytes
+            << ",\"sprite_evictions\":" << sprite_evictions
             << ",\"visible_sprites\":" << sprite_visible << ",\"geometry_residency_available\":"
             << (observed.sceneGeometryResidency.available ? "true" : "false")
             << ",\"geometry_uploads\":" << observed.sceneGeometryResidency.uploads

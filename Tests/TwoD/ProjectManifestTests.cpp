@@ -1,6 +1,6 @@
+#include "../../Apps/Common/TextureStreaming.h"
 #include "Project.h"
 #include "SaveLease.h"
-#include "TextureStreaming.h"
 #include <chrono>
 #include <iostream>
 
@@ -92,7 +92,48 @@ void Streaming() {
             cache.ResidentBytes() == 16 && plan.ready && !plan.bytes,
         "reduced retry evicted a visible generation");
 }
+void GameStreaming() {
+  using Upload = Nexora::Presentation::UiTextureUpload;
+  player::TextureStreaming cache;
+  std::array<std::byte, 64> pixels{};
+  auto packet = [&](unsigned start) {
+    std::array<Upload, 64> items{};
+    for (unsigned i = 0; i < items.size(); ++i)
+      items[i] = {start + i, 4, 4, 16, pixels, true, true};
+    return cache.Prepare(items, 4096, 65536);
+  };
+  for (unsigned first : {1, 65, 129}) {
+    auto plan = packet(first);
+    Check(plan.ready && plan.bytes == 4096, "partial game packet");
+    cache.Recorded(plan);
+  }
+  Check(!cache.BeginGameFrame(false, [](const auto &) { return false; }) &&
+            cache.ResidentBytes() == 192 * 64,
+        "failed game trim changed ownership");
+  Check(cache.BeginGameFrame(false,
+                             [](const auto &ids) { return ids.size() == 64 && ids.front() == 1; }),
+        "game packet headroom");
+  auto candidate = packet(193);
+  Check(candidate.ready && candidate.bytes == 4096, "candidate not admitted");
+  cache.Rejected(candidate);
+  auto retained = packet(129);
+  Check(retained.ready && retained.bytes == 0, "retained scene lost its textures");
+  cache.Recorded(retained);
+  Check(cache.BeginGameFrame(
+            false, [](const auto &ids) { return ids.size() == 64 && ids.front() == 193; }),
+        "rejected generation prefix survived");
+  Check(cache.BeginGameFrame(true, [](const auto &ids) { return ids.size() == 128; }),
+        "game mip switch");
+  auto reduced = packet(129);
+  Check(reduced.ready && reduced.bytes == 1024, "game mip not reduced");
+  cache.Recorded(reduced);
+  Check(packet(129).bytes == 0, "duplicate game mip upload");
+  Check(cache.BeginGameFrame(false, [](const auto &ids) { return ids.size() == 64; }) &&
+            packet(129).bytes == 4096,
+        "game mip not restored");
+}
 void Run(const std::filesystem::path &root) {
+  GameStreaming();
   Streaming();
   std::filesystem::create_directories(root);
   {

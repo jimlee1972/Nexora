@@ -1,5 +1,5 @@
 // Opt-in native acceptance. Requires a desktop and a visible GPU.
-#include "../../Apps/TwoDPlayer/TextureStreaming.h"
+#include "../../Apps/Common/TextureStreaming.h"
 #include "Nexora/Presentation/RenderSurface.h"
 #include <charconv>
 #include <chrono>
