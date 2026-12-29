@@ -6,6 +6,7 @@
 #include "Nexora/RHI/PoseSamplingABI.h"
 #include "Nexora/RHI/SkinningABI.h"
 #include "Nexora/RHI/SpirvArtifact.h"
+#include "Nexora/RHI/VulkanClock.h"
 #include "OwnedCommandQueue.h"
 #if !defined(NEXORA_ENABLE_NATIVE_BACKENDS)
 #error "VulkanDevice.cpp requires NEXORA_ENABLE_NATIVE_BACKENDS"
@@ -577,7 +578,8 @@ private:
   QueueType last_native_queue_{QueueType::Graphics};
   std::uint32_t instance_api_{VK_API_VERSION_1_1};
   mutable std::uint64_t timeline_queries_{};
-  unsigned timestamp_bits_{};
+  std::array<unsigned, 3> timestamp_bits_{};
+  bool calibrated_timestamps_{};
   double timestamp_period_ns_{};
   VkDevice device_{VK_NULL_HANDLE};
   VkQueue graphics_queue_{VK_NULL_HANDLE};
@@ -1115,17 +1117,22 @@ void VulkanDevice::SelectPhysicalDevice() {
           const bool compute = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
           capabilities_.independent_graphics_recording = true;
           capabilities_.shared_buffer_read_recording = true;
-          timestamp_bits_ = queues[index].timestampValidBits;
-          for (auto family : families_)
-            if (queues[family].timestampValidBits != timestamp_bits_)
-              timestamp_bits_ = 0;
+          for (std::size_t lane = 0; lane < families_.size(); ++lane) {
+            const auto &family = queues[families_[lane]];
+            // A transfer-only command buffer cannot reset its query pool.
+            timestamp_bits_[lane] =
+                (family.queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) &&
+                        family.timestampValidBits <= 64
+                    ? family.timestampValidBits
+                    : 0;
+          }
           timestamp_period_ns_ = properties.limits.timestampPeriod;
-          capabilities_.gpu_timing_support = timestamp_bits_ == 0 ? CapabilitySupport::Unsupported
-                                             : timestamp_bits_ <= 64 &&
-                                                     std::isfinite(timestamp_period_ns_) &&
-                                                     timestamp_period_ns_ > 0
-                                                 ? CapabilitySupport::Supported
-                                                 : CapabilitySupport::Unknown;
+          capabilities_.gpu_timing_support =
+              timestamp_bits_[0] == 0 ? CapabilitySupport::Unsupported
+              : timestamp_bits_[0] <= 64 && std::isfinite(timestamp_period_ns_) &&
+                      timestamp_period_ns_ > 0
+                  ? CapabilitySupport::Supported
+                  : CapabilitySupport::Unknown;
           capabilities_.gpu_timing_enabled =
               gpu_timing_requested_ &&
               capabilities_.gpu_timing_support == CapabilitySupport::Supported;
@@ -1194,7 +1201,7 @@ void VulkanDevice::CreateCoreObjects() {
   device_info.queueCreateInfoCount = family_count_;
   device_info.pQueueCreateInfos = infos.data();
   device_info.pEnabledFeatures = &features;
-  std::array<const char *, 3> extensions{};
+  std::array<const char *, 4> extensions{};
   if (timeline_feature_enabled_ && timeline_extension_required_)
     extensions[device_info.enabledExtensionCount++] = extension;
 #ifdef VK_EXT_pageable_device_local_memory
@@ -1210,9 +1217,27 @@ void VulkanDevice::CreateCoreObjects() {
     device_info.pNext = &pageable;
   }
 #endif
+  if (capabilities_.independent_queues_enabled && capabilities_.gpu_timing_enabled &&
+      timestamp_bits_[0] == 64 && timestamp_bits_[1] == 64) {
+    auto enumerate = functions_.EnumerateDeviceExtensionProperties;
+    std::uint32_t count{};
+    if (enumerate(physical_device_, nullptr, &count, nullptr) == VK_SUCCESS) {
+      std::vector<VkExtensionProperties> available(count);
+      if (enumerate(physical_device_, nullptr, &count, available.data()) == VK_SUCCESS)
+        if (const auto *clock = detail::VulkanClockExtension(available)) {
+          extensions[device_info.enabledExtensionCount++] = clock;
+          calibrated_timestamps_ = true;
+        }
+    }
+  }
   device_info.ppEnabledExtensionNames = extensions.data();
-  Check(functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_),
-        "vkCreateDevice");
+  auto created = functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_);
+  if (created == VK_ERROR_EXTENSION_NOT_PRESENT && calibrated_timestamps_) {
+    --device_info.enabledExtensionCount;
+    calibrated_timestamps_ = false;
+    created = functions_.CreateDevice(physical_device_, &device_info, nullptr, &device_);
+  }
+  Check(created, "vkCreateDevice");
   LoadDeviceFunctions();
 #ifdef VK_EXT_pageable_device_local_memory
   if (pageable_) {
@@ -3059,16 +3084,16 @@ void VulkanDevice::FinishSubmission(VulkanCommandList &commands, std::uint64_t v
         2 * sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
     begin_ms = static_cast<double>(values[0]) * timestamp_period_ns_ / 1e6;
     if (result == VK_SUCCESS && values[1] && values[3])
-      measured =
-          detail::TimestampMilliseconds(values[0], values[2], timestamp_bits_, timestamp_period_ns_,
-                                        detail::CompletionWallMilliseconds(commands.submitted_at_));
+      measured = detail::TimestampMilliseconds(
+          values[0], values[2], timestamp_bits_[static_cast<std::size_t>(commands.queue_type_)],
+          timestamp_period_ns_, detail::CompletionWallMilliseconds(commands.submitted_at_));
   }
   for (const auto framebuffer : commands.framebuffers_)
     DestroyFramebuffer(framebuffer);
   commands.framebuffers_.clear();
   std::lock_guard lock{mutex_};
   commands.completed_token_ = value;
-  if (measured && capabilities_.independent_queues_enabled && timestamp_bits_ == 64 &&
+  if (measured && capabilities_.independent_queues_enabled && calibrated_timestamps_ &&
       commands.queue_type_ != QueueType::Copy)
     overlap_.Add(diagnostics_.queue_overlap, commands.queue_type_ == QueueType::Compute, begin_ms,
                  begin_ms + *measured);
@@ -3421,7 +3446,8 @@ VulkanCommandList::VulkanCommandList(VulkanDevice &device, QueueType queue)
                                               VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT, nullptr};
     Check(device_.functions_.BeginCommandBuffer(command_buffer_, &begin_info),
           "vkBeginCommandBuffer(command list)");
-    if (device_.capabilities_.gpu_timing_enabled) {
+    if (device_.capabilities_.gpu_timing_enabled &&
+        device_.timestamp_bits_[static_cast<std::size_t>(queue)]) {
       const VkQueryPoolCreateInfo query_info{
           VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, nullptr, 0, VK_QUERY_TYPE_TIMESTAMP, 2, 0};
       VkQueryPool queries = VK_NULL_HANDLE;

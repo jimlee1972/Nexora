@@ -74,8 +74,26 @@ bool CreateSkin(std::span<const std::uint32_t> words) {
   return status == VK_SUCCESS;
 }
 
-void RecordSkin(Frame &frame, VkDeviceSize bytes, VkDeviceSize vertexBytes,
+bool RecordSkin(Frame &frame, VkDeviceSize bytes, VkDeviceSize vertexBytes,
                 const SkinParameters &parameters) {
+  if (!skinPipeline_)
+    return false;
+  if (frame.compute && !frame.skinDispatched) {
+    VkCommandBufferBeginInfo begin{};
+    begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+    if (vkResetCommandBuffer(frame.compute, 0) != VK_SUCCESS ||
+        vkBeginCommandBuffer(frame.compute, &begin) != VK_SUCCESS)
+      return false;
+    frame.computing = true;
+    if (frame.timestamps && computeTimestampBits_) {
+      vkCmdResetQueryPool(frame.compute, frame.timestamps, 8, 4);
+      vkCmdWriteTimestamp(frame.compute, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 8);
+    }
+  }
+  if (!frame.computing && !twoDComputeQueue_)
+    return false;
+  const auto recorder = frame.computing ? frame.compute : frame.commands;
   const auto set = skinSets_[frame_ * detail::SceneViewAdmission::kMaximumViews + sceneViewSlot_];
   const VkDescriptorBufferInfo buffer{Scene(frame).sceneUpload, 0, bytes};
   VkWriteDescriptorSet write{};
@@ -85,17 +103,25 @@ void RecordSkin(Frame &frame, VkDeviceSize bytes, VkDeviceSize vertexBytes,
   write.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
   write.pBufferInfo = &buffer;
   vkUpdateDescriptorSets(device_, 1, &write, 0, nullptr);
-  vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_COMPUTE, skinPipeline_);
-  vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_COMPUTE, skinLayout_, 0, 1, &set,
-                          0, nullptr);
-  vkCmdPushConstants(frame.commands, skinLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0,
-                     sizeof(parameters), parameters.data());
-  if (frame.timestamps && !frame.skinDispatched)
-    vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 2);
-  vkCmdDispatch(frame.commands, (parameters[0] + 63) / 64, 1, 1);
-  if (frame.timestamps && !frame.skinDispatched)
-    vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, frame.timestamps, 3);
+  vkCmdBindPipeline(recorder, VK_PIPELINE_BIND_POINT_COMPUTE, skinPipeline_);
+  vkCmdBindDescriptorSets(recorder, VK_PIPELINE_BIND_POINT_COMPUTE, skinLayout_, 0, 1, &set, 0,
+                          nullptr);
+  vkCmdPushConstants(recorder, skinLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(parameters),
+                     parameters.data());
+  const auto first = frame.computing ? 10u : 2u;
+  const bool sample =
+      frame.timestamps && !frame.skinDispatched && (!frame.computing || computeTimestampBits_);
+  if (sample)
+    vkCmdWriteTimestamp(recorder, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, first);
+  vkCmdDispatch(recorder, (parameters[0] + 63) / 64, 1, 1);
+  if (sample)
+    vkCmdWriteTimestamp(recorder, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, frame.timestamps,
+                        first + 1);
   frame.skinDispatched = true;
+  // The semaphore supplies the memory dependency across queues, including
+  // concurrently shared per-view buffers on a distinct compute family.
+  if (frame.computing)
+    return true;
   const VkBufferMemoryBarrier barrier{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
                                       nullptr,
                                       VK_ACCESS_SHADER_WRITE_BIT,
@@ -107,4 +133,5 @@ void RecordSkin(Frame &frame, VkDeviceSize bytes, VkDeviceSize vertexBytes,
                                       vertexBytes};
   vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
                        VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, 0, 0, nullptr, 1, &barrier, 0, nullptr);
+  return true;
 }

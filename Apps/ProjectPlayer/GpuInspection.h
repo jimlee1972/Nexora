@@ -228,6 +228,16 @@ public:
     const auto &name = observed.device.name;
     const std::string device(name.begin(), std::find(name.begin(), name.end(), '\0'));
     WriteString(out, device);
+    out << R"(,"compute_overlap":)";
+    if (const auto &window = drained.computeOverlap) {
+      out << std::setprecision(17) << R"({"graphics_samples":)" << window->graphicsSamples
+          << R"(,"compute_samples":)" << window->computeSamples << R"(,"graphics_ms":)"
+          << window->graphicsMilliseconds << R"(,"compute_ms":)" << window->computeMilliseconds
+          << R"(,"overlap_ms":)" << window->overlapMilliseconds
+          << R"(,"concurrent_compute_percent":)" << window->concurrentComputePercent << '}';
+    } else {
+      out << "null";
+    }
     out << R"(,"budget_bytes":)" << m.budgetBytes << R"(,"reserved_bytes":)" << m.reservedBytes
         << R"(,"peak_bytes":)" << m.peakBytes << R"(,"over_budget_bytes":)" << m.overBudgetBytes
         << R"(,"resource_bytes":)" << m.resourceBytes << R"(,"swapchain_bytes":)"
@@ -309,6 +319,9 @@ public:
       out << R"(,"skin_dispatched":)" << (sample.skinDispatched ? "true" : "false")
           << R"(,"skin_ms":)";
       duration(sample.skinMilliseconds);
+      out << R"(,"compute_submitted":)" << (sample.computeSubmitted ? "true" : "false")
+          << R"(,"compute_ms":)";
+      duration(sample.computeMilliseconds);
       out << R"(,"copy_submitted":)" << (sample.copySubmitted ? "true" : "false")
           << R"(,"copy_ms":)";
       duration(sample.copyMilliseconds);

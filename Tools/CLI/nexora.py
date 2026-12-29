@@ -1138,7 +1138,42 @@ def failure(code, message):
 
 def summarize_gpu(gpu):
     times = []
-    intervals = {key: [] for key in ("copy_ms", "skin_ms", "copy_overlap_ms")}
+    intervals = {
+        key: [] for key in ("copy_ms", "skin_ms", "copy_overlap_ms", "compute_ms")
+    }
+    overlap = gpu.get("compute_overlap")
+    if overlap is not None:
+        require(isinstance(overlap, dict), "Invalid GPU compute window")
+        counts = [overlap.get(key) for key in ("graphics_samples", "compute_samples")]
+        require(
+            all(type(n) is int and n > 0 for n in counts) and sum(counts) <= 32,
+            "Invalid GPU compute sample counts",
+        )
+        durations = [
+            overlap.get(key)
+            for key in (
+                "graphics_ms",
+                "compute_ms",
+                "overlap_ms",
+                "concurrent_compute_percent",
+            )
+        ]
+        require(
+            all(
+                type(t) in (float, int) and math.isfinite(t) and t >= 0
+                for t in durations
+            ),
+            "Invalid GPU compute window timing",
+        )
+        graphics, compute, shared, percent = durations
+        require(
+            min(graphics, compute) > 0
+            and shared <= min(graphics, compute) + 1e-9
+            and percent <= 100
+            and math.isclose(percent, 100 * (shared / compute), abs_tol=1e-8),
+            "Invalid GPU compute overlap",
+        )
+    gpu["independent_compute_submissions"] = 0
     heap = gpu.get("mesh_heap")
     if heap is not None:
         pages = heap["pages"]
@@ -1165,6 +1200,12 @@ def summarize_gpu(gpu):
         )
     last = 0
     for sample in gpu["samples"]:
+        submitted = sample.get("compute_submitted", False)
+        require(
+            type(submitted) is bool and (submitted or sample.get("compute_ms") is None),
+            "GPU compute timing without an independent submission",
+        )
+        gpu["independent_compute_submissions"] += int(submitted)
         for key, values in intervals.items():
             value = sample.get(key)
             if value is not None:

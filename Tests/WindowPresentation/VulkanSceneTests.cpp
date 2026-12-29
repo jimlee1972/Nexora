@@ -229,6 +229,7 @@ int main(int argc, char **argv) {
     Require(surface->DrawScene(draw) == SurfaceStatus::InvalidDescriptor,
             "draw without acquire accepted");
     unsigned width = 640, height = 480;
+    bool previousSkin{};
     for (unsigned frame = 0; frame < 12; ++frame) {
       if (frame == 4 || frame == 8) {
         width = frame == 4 ? 480 : 640;
@@ -241,6 +242,17 @@ int main(int argc, char **argv) {
       }
       static_cast<void>(windows->PumpEvents());
       Require(surface->Acquire() == SurfaceStatus::Ready, "scene acquire failed");
+      if (frame == 4 || frame == 8) {
+        const auto timing = surface->Diagnostics().gpuTiming;
+        Require(timing.completedSubmission == frame && timing.skinDispatched == previousSkin &&
+                    (!timing.computeSubmitted || previousSkin) &&
+                    (!timing.computeMilliseconds || timing.computeSubmitted),
+                "Vulkan resize lost or misattributed the last skin submission");
+        if (timing.computeOverlap)
+          Require(timing.computeOverlap->concurrentComputePercent >= 0 &&
+                      timing.computeOverlap->concurrentComputePercent <= 100,
+                  "Vulkan overlap outside its measured range");
+      }
       if (frame == 0) {
         Require(surface->Acquire() == SurfaceStatus::InvalidDescriptor,
                 "duplicate acquire accepted");
@@ -296,6 +308,7 @@ int main(int argc, char **argv) {
       Require(surface->RenderUi({}) == SurfaceStatus::InvalidDescriptor,
               "empty UI geometry accepted");
       Require(surface->Present() == SurfaceStatus::Ready, "scene present failed");
+      previousSkin = !packet.skinPalette.empty();
       const auto capture =
           argc == 2 && frame == 10 ? std::filesystem::path(argv[1]) : std::filesystem::path{};
       CheckPixels(display, native, width, height, translated, capture);

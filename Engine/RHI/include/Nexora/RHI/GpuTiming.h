@@ -81,6 +81,21 @@ public:
   }
 };
 
+// D3D12 queue counters can have different frequencies and origins. Convert each
+// separately to QPC milliseconds, subtracting before converting large tick counts.
+inline std::optional<double> CalibratedStart(std::uint64_t tick, std::uint64_t gpu,
+                                             std::uint64_t cpu, std::uint64_t gpuHz,
+                                             std::uint64_t cpuHz) noexcept {
+  if (!gpuHz || !cpuHz)
+    return {};
+  const double delta =
+      tick >= gpu ? static_cast<double>(tick - gpu) : -static_cast<double>(gpu - tick);
+  const double result = static_cast<double>(cpu) * 1000.0 / static_cast<double>(cpuHz) +
+                        delta * 1000.0 / static_cast<double>(gpuHz);
+  if (!std::isfinite(result) || result < 0)
+    return {};
+  return result;
+}
 // CPU completion bounds establish a single-wrap interval for reduced-width native counters.
 // This never replaces native timestamps with CPU duration.
 inline std::optional<double> TimestampMilliseconds(std::uint64_t begin, std::uint64_t end,

@@ -30,7 +30,9 @@ support incremental tile updates for multiple regions with bounded spare pages.
 Moving windows can recycle tiles outside the current filtering footprint.
 D3D12 and Vulkan can extend backing in place for up to 256 additional pages.
 Metal supports a configurable initial reserve and replacement on overflow.
-RHI diagnostics measure independent compute overlap. Residency maintenance
+RHI and Player profiling measure independent compute overlap. Player skinning
+can use a separate GPU queue with inline and CPU fallback. CLI and MCP expose
+comparable lane coverage and the share of compute overlapping graphics. Residency maintenance
 includes idle textures and buffers. Native verification is pending.
 The [controlled Player workflow](../../Tools/CLI/README.md#build-and-control-a-player)
 adds static scene cooking, paused and continuous execution, movement script authoring

@@ -1,9 +1,12 @@
 #include "GpuTiming.h"
+#include "Nexora/RHI/VulkanClock.h"
+#include "VulkanSceneQueues.h"
 #include <array>
 #include <cmath>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 void Require(bool value, const char *message) {
@@ -12,7 +15,39 @@ void Require(bool value, const char *message) {
 }
 void Run() {
   using namespace Nexora::Presentation;
+  using detail::SurfaceQueue;
+  using detail::SurfaceQueueFamily;
   using detail::TimestampMilliseconds;
+  std::array families{SurfaceQueueFamily{1, true, true, true},
+                      SurfaceQueueFamily{1, false, true, true},
+                      SurfaceQueueFamily{1, false, false, true}};
+  auto queues = detail::SelectSceneQueues(families, 0, true);
+  Require(queues.compute == SurfaceQueue{1, 0} && queues.copy == SurfaceQueue{2, 0},
+          "dedicated compute and transfer families not selected");
+  families[2].count = 0;
+  queues = detail::SelectSceneQueues(families, 0, true);
+  Require(queues.compute == queues.copy && queues.compute != queues.graphics,
+          "second queue cannot serve compute and transfer");
+  families[1].count = 0;
+  families[0].count = 3;
+  queues = detail::SelectSceneQueues(families, 0, true);
+  Require(queues.compute == SurfaceQueue{0, 1} && queues.copy == SurfaceQueue{0, 2},
+          "universal queue indices collided");
+  families[0].count = 1;
+  queues = detail::SelectSceneQueues(families, 0, true);
+  Require(queues.compute == queues.graphics && queues.copy == queues.graphics,
+          "single queue fallback");
+  struct Extension {
+    const char *extensionName;
+  };
+  using nexora::rhi::detail::VulkanClockExtension;
+  std::array extensions{Extension{"VK_EXT_calibrated_timestamps"},
+                        Extension{"VK_KHR_calibrated_timestamps"}};
+  Require(std::string_view(VulkanClockExtension(extensions)) == extensions[1].extensionName &&
+              std::string_view(VulkanClockExtension(std::span(extensions).first(1))) ==
+                  extensions[0].extensionName &&
+              !VulkanClockExtension(std::span(extensions).first(0)),
+          "Vulkan clock extension admission");
   Require(TimestampMilliseconds(100, 1100, 64, 1000, 10) == 1, "native tick conversion incorrect");
   Require(TimestampMilliseconds(65000, 464, 16, 1000, 10) == 1,
           "single counter wrap conversion incorrect");
@@ -33,12 +68,37 @@ void Run() {
           "ambiguous multiple-wrap window accepted");
   Require(!TimestampMilliseconds(0, 10000, 64, 1000, 1),
           "native time beyond CPU completion bound accepted");
+  Require(detail::CalibratedStart(900, 1000, 5000, 1000, 1000) == 4900 &&
+              detail::CalibratedStart(1100, 1000, 5000, 2000, 1000) == 5050 &&
+              !detail::CalibratedStart(1, 2, 3, 0, 4),
+          "queue clocks not calibrated");
+  detail::ComputeWindow window;
+  Require(!window.Observe(10, 8, {}, 2), "uncalibrated compute became comparable");
+  const auto joined = window.Observe(17, 6, 13, 6);
+  Require(joined && joined->graphicsSamples == 2 && joined->computeSamples == 1 &&
+              joined->graphicsMilliseconds == 12 && joined->computeMilliseconds == 6 &&
+              joined->overlapMilliseconds == 5 &&
+              std::abs(joined->concurrentComputePercent - 500. / 6) < 1e-10,
+          "cross-frame overlap or utilization denominator incorrect");
+  const auto duplicate = window.Observe(19, 2, 15, 4);
+  Require(duplicate && duplicate->computeMilliseconds == 6 && duplicate->overlapMilliseconds == 5,
+          "overlap counted the same time twice");
+  for (unsigned i = 0; i < 32; ++i)
+    (void)window.Observe(30 + 2 * i, 1, {}, std::nullopt);
+  Require(!window.Observe(97, 1, {}, {}), "stale compute survived a graphics-only window");
+  auto serial = window.Observe(100, 3, 101, 1);
+  Require(serial && serial->overlapMilliseconds == 0 && serial->concurrentComputePercent == 0 &&
+              serial->graphicsMilliseconds == 31,
+          "measured zero overlap confused with unavailable");
   SurfaceGpuTiming timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 1.25);
   timing.copySubmitted = true;
   timing.copyMilliseconds = 0.5;
   timing.skinDispatched = true;
   timing.skinMilliseconds = 0.25;
+  timing.computeSubmitted = true;
+  timing.computeMilliseconds = 2;
+  timing.computeOverlap = joined;
   const auto copied = timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 1, 2.5);
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 2.5);
@@ -46,7 +106,8 @@ void Run() {
           "older slot completion replaced latest result");
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 3, std::nullopt);
   Require(!timing.copySubmitted && !timing.skinDispatched && !timing.copyMilliseconds &&
-              !timing.skinMilliseconds && copied.copyMilliseconds == 0.5,
+              !timing.skinMilliseconds && !timing.computeSubmitted && !timing.computeMilliseconds &&
+              !timing.computeOverlap && copied.computeOverlap && copied.copyMilliseconds == 0.5,
           "stale interval across submissions");
   Require(timing.completedSubmission == 3 && !timing.milliseconds && copied.milliseconds == 1.25,
           "unavailable result fabricated latest or mutated copied observation");

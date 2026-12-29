@@ -106,7 +106,7 @@ Rotation and scale share the Runtime translation clock and transition timing.
 The controlled Player uses up to four joints per vertex. Bound geometry
 is isolated from the immutable package. A full-detail draw can dispatch
 [GPU skinning](../../Engine/Presentation/README.md#scene-vertex-skinning)
-on the presentation queue. Reduced detail and unsupported devices use the
+on a separate compute queue or inline on graphics. Reduced detail and unsupported devices use the
 CPU path. Status samples are computed locally without GPU readback.
 At 60 Hz the controller integrates world angular momentum and solves distance,
 ball and hinge constraints before sweeping boxes and spheres in ID order.
@@ -164,8 +164,11 @@ presentation and after drain. Submission numbers are deduplicated within the
 latest device generation. Completions can be skipped when several finish
 between observations. A missing measurement is null. These intervals cover
 graphics submissions, including recovery work where observed. CPU work and
-display latency are excluded. `skin_ms` covers the first skin dispatch within
-graphics. `copy_ms` covers submitted independent upload work.
+display latency are excluded. `skin_ms` covers the first skin dispatch.
+`compute_submitted` distinguishes a separate batch from inline work.
+`compute_ms` covers the independent batch. `compute_overlap` uses the last
+32 comparable completed queue intervals, including completions between
+observations. Missing clocks leave it null. `copy_ms` covers independent upload work.
 `copy_overlap_ms` reports the same-submission interval intersection. DX12
 and Vulkan explicitly order these queues and report zero for this dependency.
 Metal intersects completed command-buffer intervals, which can include waits.

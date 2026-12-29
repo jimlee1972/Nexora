@@ -648,10 +648,19 @@ skinned geometry as immutable meshes are rejected.
 Each view copies the inputs into its budgeted frame slot before returning.
 D3D12 writes to a separate UAV and transitions it for vertex fetch. Metal and
 Vulkan modify the vertex region in place and clear the upload cache key.
-The graphics queue orders deformation before shadow and color draws.
-Frame fences protect buffer and descriptor reuse. Vulkan builds generate
+A separate compute queue can deform a new frame while graphics finishes the
+previous one. Each view uses disjoint storage. One GPU dependency orders the
+whole skin batch before shadow and color consumers. Frame fences protect the
+buffers, descriptors and auxiliary recorders. D3D12 releases the UAV to COMMON
+before the graphics fence wait and vertex promotion. Vulkan builds generate
 the compute shader header from `shaders/scene_skin.comp` when glslangValidator
-is available. A graphics queue without compute support disables that path.
+is available. An auxiliary compute family can supply the capability even if
+graphics lacks it. Only per-view uploads use concurrent sharing across these
+families. A transfer-only queue is preferred for uploads, with a spare queue
+or the auxiliary compute queue as alternatives. Metal uses shared events
+on macOS 10.14 or later, and signals failed dependencies to unblock teardown.
+If a separate batch is unavailable the surface dispatches inline where
+supported, or declines GPU preparation so the caller can deform on the CPU.
 Metal and D3D12 compile their kernels on first use. Native shader and pixel
 acceptance remains pending, including the D3D12 and Metal slot reuse
 fixtures and Vulkan resize coverage.
@@ -1230,19 +1239,31 @@ and collects before resize/drain releases resources. Every submitted command lis
 when DXGI reports occlusion/presentation failure, so its query/readback and existing upload resources
 remain protected. Metal reads GPUStartTime / GPUEndTime only from completed command buffers during
 existing slot waits/drain, guarded by runtime API availability. Zero/unavailable native origins,
-errors and invalid intervals remain unavailable. Neither adapter adds a completion callback or wait.
+errors and invalid intervals remain unavailable. Sampling uses the existing completion checks.
 
 ### Queue and compute intervals
 
-The first mesh skin dispatch uses a separate timestamp pair inside the graphics
-submission on DX12 and Vulkan, and optional compute counters on Metal. Copy timing
+The first mesh skin dispatch has its own timestamp pair on DX12 and Vulkan
+and optional compute counters on Metal. Independent compute submissions also
+have a whole-batch interval. An inline dispatch contributes to graphics only.
+`computeOverlap` merges the last 32 comparable completed graphics and compute
+intervals per surface, including slots completed out of order. Graphics coverage
+starts no earlier than the end of its own skin dependency. D3D12 maps both
+queue clocks to QPC. Vulkan requires 64-bit counters and an enabled KHR or EXT
+calibrated timestamps extension. Metal uses completed command-buffer GPU times
+and excludes the dependent graphics interval if its wait cannot be separated.
+The percentage is the intersection divided by compute coverage. Either missing
+lane leaves the window unavailable. This measures queue intervals, which may
+include other waits. Native overlap, fallback, resize and readback checks remain pending.
+
+Copy timing
 uses the copy queue frequency on supported DX12 devices. Vulkan uses the transfer
 family timestamp width. Graphics resets alternating copy pairs for the next fenced
 slot use, so its first use has no copy measurement. Both paths order graphics after
 the copy fence or semaphore. Metal combines up to 64 completed copy command buffers
 per frame and intersects their GPU intervals with the graphics buffer. Incomplete
-sets and unavailable counters return null. No independent compute queue is used
-by this skinning path. Command-buffer overlap includes possible GPU waits.
+sets and unavailable counters return null. Command-buffer overlap includes
+possible GPU waits.
 
 These extend rebuild-required C++ descriptors/diagnostics; the stable C/Gameplay ABI and module
 relationships are unchanged. Linux virtual-display/query failure/lifetime tests provide cloud evidence;

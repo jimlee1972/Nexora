@@ -95,6 +95,49 @@ class Commands(unittest.TestCase):
         self.assertTrue(session.publish(token, data, False)["ok"])
         self.assertEqual(session.read()[1], data)
 
+    def test_independent_compute_intervals(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        samples = [
+            {"submission": 1, "milliseconds": 4, "skin_ms": 1},
+            {
+                "submission": 2,
+                "milliseconds": 5,
+                "skin_ms": 1,
+                "compute_submitted": True,
+                "compute_ms": 2,
+            },
+            {
+                "submission": 3,
+                "milliseconds": 2,
+                "compute_submitted": True,
+                "compute_ms": None,
+            },
+        ]
+        window = {
+            "graphics_samples": 2,
+            "compute_samples": 1,
+            "graphics_ms": 9,
+            "compute_ms": 2,
+            "overlap_ms": 0.5,
+            "concurrent_compute_percent": 25,
+        }
+        gpu = {"samples": samples, "last_submission": 3, "compute_overlap": window}
+        summarize(gpu)
+        self.assertEqual(
+            gpu["intervals"]["compute_ms"], {"samples": 1, "mean_ms": 2, "p95_ms": 2}
+        )
+        self.assertEqual(gpu["independent_compute_submissions"], 2)
+        for invalid in [
+            {"overlap_ms": 3},
+            {"concurrent_compute_percent": 10},
+            {"compute_samples": 31},
+            {"compute_ms": 0},
+        ]:
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, compute_overlap=window | invalid))
+        with self.assertRaises(ValueError):
+            summarize(dict(gpu, samples=[dict(samples[0], compute_ms=1)]))
+
     def test_preset_boundary(self):
         self.cli("project create Game")
         self.cli("scene create Game Main")

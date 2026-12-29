@@ -101,15 +101,26 @@ enum class GpuTimingSource : std::uint8_t {
   MetalCommandBuffer
 };
 
+// Union of the last 32 comparable completed graphics/compute intervals on this device.
+// Duration is the intersection of the two unions, divided by compute time for the percentage.
+struct SurfaceComputeOverlap final {
+  std::uint32_t graphicsSamples{}, computeSamples{};
+  double graphicsMilliseconds{}, computeMilliseconds{}, overlapMilliseconds{};
+  double concurrentComputePercent{};
+};
+
 // Latest completed native command-buffer interval, not CPU wall time or display latency.
 // Read on the existing render thread. A missing value explicitly denotes unavailable timing.
 struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
   std::optional<double> milliseconds;
-  // Skin compute is nested in graphics. Copy time is separate only for a dedicated queue.
+  // First skin dispatch. It is nested in graphics only when there is no compute submission.
   std::optional<double> skinMilliseconds{}, copyMilliseconds{}, copyOverlapMilliseconds{};
   bool skinDispatched{}, copySubmitted{};
+  bool computeSubmitted{};
+  std::optional<double> computeMilliseconds{};
+  std::optional<SurfaceComputeOverlap> computeOverlap{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

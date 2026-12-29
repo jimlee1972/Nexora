@@ -297,7 +297,7 @@ an ID to inspect its parent, position, renderer, camera and light. Use
   Unassigned vertices retain their original data. At full detail, D3D12,
   Metal and Vulkan can blend positions, inverse-transpose normals and tangents
   on the GPU before shadow and color passes. Vulkan needs glslangValidator at
-  build time and compute support on the graphics queue. Missing pipelines,
+  build time and a compute-capable queue. Missing pipelines,
   oversized palettes and budget-reduced detail use CPU deformation. Bound
   instances get separate geometry within the native draw limits.
   `animation_skin_status` returns a CPU reference sample and its weights.
@@ -716,11 +716,20 @@ and the retained Body2D session. The 60-second call limit includes startup and d
 ### GPU intervals and mesh pages
 
 `gpu.intervals` gives sample counts, means and nearest-rank p95 for `skin_ms`,
-`copy_ms` and `copy_overlap_ms`. Missing measurements stay null. Skin compute runs
-on the graphics queue. Its duration is already part of the graphics interval.
-`copy_submitted` and `skin_dispatched` distinguish a missing measurement from a
-frame with no such work. Overlap covers one submission and can include waits.
-It cannot establish concurrent utilization across frames.
+`compute_ms`, `copy_ms` and `copy_overlap_ms`. Missing measurements stay null.
+`skin_dispatched` includes inline work. `gpu.independent_compute_submissions`
+counts observed samples with `compute_submitted`. The first skin dispatch is
+already part of the compute batch or, for inline dispatch, the graphics interval.
+`copy_submitted` and `copy_overlap_ms` refer to same-frame uploads.
+
+`gpu.compute_overlap` merges the most recent 32 comparable completed graphics
+and compute intervals on the device generation, including those between polls.
+It reports each lane's sample count and covered milliseconds. Divide
+`overlap_ms` by `compute_ms` and multiply by 100 to get `concurrent_compute_percent`.
+A zero percentage means measured serialization. Missing comparable clocks or
+an empty lane produce a null window. The calculation excludes the graphics
+wait for its own skin batch. Other waits may remain in the intervals, so this
+metric cannot establish shader occupancy.
 
 `gpu.mesh_heap.pages` describes the retained mesh allocator on budgeted Player
 surfaces. For each page, fragmented bytes equal free bytes minus its largest

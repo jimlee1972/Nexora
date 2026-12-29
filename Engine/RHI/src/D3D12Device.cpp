@@ -2694,9 +2694,9 @@ D3D12CommandList::GpuMilliseconds(std::chrono::steady_clock::time_point submitte
     LARGE_INTEGER frequency{};
     if (queue && SUCCEEDED(queue->GetClockCalibration(&gpu, &cpu)) &&
         QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0)
-      start = static_cast<double>(cpu) * 1000 / static_cast<double>(frequency.QuadPart) +
-              (static_cast<double>(values[0]) - static_cast<double>(gpu)) * 1000 /
-                  static_cast<double>(timestamp_frequency_);
+      start = detail::CalibratedStart(values[0], gpu, cpu, timestamp_frequency_,
+                                      static_cast<UINT64>(frequency.QuadPart))
+                  .value_or(-1);
   }
   return detail::TimestampMilliseconds(values[0], values[1], 64,
                                        1000000000.0 / static_cast<double>(timestamp_frequency_),

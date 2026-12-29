@@ -111,6 +111,10 @@ public:
         id<MTLFunction> function = [library newFunctionWithName:@"skinVertices"];
         if (function)
           skinPipeline_ = [device_ newComputePipelineStateWithFunction:function error:&error];
+        if (@available(macOS 10.14, iOS 12.0, *)) {
+          if (skinPipeline_)
+            computeQueue_ = [device_ newCommandQueue];
+        }
       }
     }
     return skinPipeline_ != nil;
@@ -182,7 +186,7 @@ public:
       if (!valid_)
         return gpuMemory_.Usage().refusals ? SurfaceStatus::BudgetExceeded
                                            : SurfaceStatus::Unsupported;
-      if (copyFailed_->load())
+      if (queueFailed_->load())
         return SurfaceStatus::DeviceLost;
       if (drawable_ || commands_)
         return SurfaceStatus::InvalidDescriptor;
@@ -264,6 +268,7 @@ public:
       }
       twoDLinearRecorded_ = false;
       copyTimes_[frame_] = {};
+      computeTimes_[frame_] = nil;
       skinTimed_[frame_] = false;
       meshResidency_.BeginFrame(
           gpuMemory_.Enabled(),
@@ -352,6 +357,17 @@ public:
               destinationBytesPerRow:pitch
             destinationBytesPerImage:pitch * height_];
         [encoder endEncoding];
+      }
+      if (@available(macOS 10.14, iOS 12.0, *)) {
+        if (computeCommands_) {
+          SignalAuxiliary(computeCommands_, computeReady_);
+          if (gpuTimingEnabled_)
+            computeTimes_[frame_] = computeCommands_;
+          lastCompute_ = computeCommands_;
+          [computeCommands_ commit];
+          computeCommands_ = nil;
+          computeReady_ = nil;
+        }
       }
       [commands_ presentDrawable:drawable_];
       [commands_ commit];
@@ -659,6 +675,22 @@ public:
         ActiveSceneUpload().geometry.Commit(std::move(geometryCandidate),
                                             diagnostics_.sceneGeometryUploadCache);
       if (skin) {
+        // Every view owns distinct frame-slot storage. A single event separates
+        // the entire skin batch from all vertex consumers in the graphics buffer.
+        if (@available(macOS 10.14, iOS 12.0, *)) {
+          if (computeQueue_ && !skinTimed_[frame_] && !computeCommands_) {
+            auto ready = [device_ newSharedEvent];
+            id<MTLCommandBuffer> batch = nil;
+            if (ready)
+              batch = [computeQueue_ commandBuffer];
+            if (batch) {
+              [commands_ encodeWaitForEvent:ready value:1];
+              computeReady_ = ready;
+              computeCommands_ = batch;
+            }
+          }
+        }
+        id<MTLCommandBuffer> recording = computeCommands_ ? computeCommands_ : commands_;
         auto buffer = ActiveSceneUpload().allocation;
         auto &clock = skinQueries_[frame_];
         const bool sample = gpuTimingEnabled_ && !skinTimed_[frame_];
@@ -671,11 +703,11 @@ public:
             pass.sampleBufferAttachments[0].sampleBuffer = clock.effectsQueries;
             pass.sampleBufferAttachments[0].startOfEncoderSampleIndex = 0;
             pass.sampleBufferAttachments[0].endOfEncoderSampleIndex = 1;
-            encoder = [commands_ computeCommandEncoderWithDescriptor:pass];
+            encoder = [recording computeCommandEncoderWithDescriptor:pass];
           } else
-            encoder = [commands_ computeCommandEncoder];
+            encoder = [recording computeCommandEncoder];
         } else
-          encoder = [commands_ computeCommandEncoder];
+          encoder = [recording computeCommandEncoder];
         if (!encoder)
           return SurfaceStatus::DeviceLost;
         const auto count = static_cast<std::uint32_t>(drawData.vertices.size());
@@ -1055,6 +1087,8 @@ public:
       // Drop an abandoned recording before releasing its storage. Submitted recordings are drained.
       drawable_ = nil;
       commands_ = nil;
+      computeCommands_ = nil;
+      computeReady_ = nil;
       valid_ = false;
       const bool drained = DrainFrames();
       ResetTwoDLinearFrames();
@@ -1098,6 +1132,9 @@ public:
       uiTextureMetadata_.clear();
       environmentSampler_ = shadowSampler_ = nil;
       layer_ = nil;
+      [lastCompute_ waitUntilCompleted];
+      lastCompute_ = nil;
+      computeQueue_ = nil;
       [lastCopy_ waitUntilCompleted];
       lastCopy_ = nil;
       copyQueue_ = nil;
@@ -1111,30 +1148,52 @@ public:
 
 private:
   static constexpr std::size_t kFrames = 3;
+  void SignalAuxiliary(id<MTLCommandBuffer> batch, id<MTLSharedEvent> event)
+      API_AVAILABLE(macos(10.14), ios(12.0)) {
+    [batch encodeSignalEvent:event value:1];
+    auto failed = queueFailed_;
+    [batch addCompletedHandler:^(id<MTLCommandBuffer> command) {
+      if (command.status == MTLCommandBufferStatusError) {
+        failed->store(true);
+        // An encoder failure can skip the GPU signal. Release the dependent frame.
+        if (event.signaledValue < 1)
+          event.signaledValue = 1;
+      }
+    }];
+  }
   void CollectGpuTiming(std::size_t slot) noexcept {
     if (!timingSequences_[slot])
       return;
-    std::optional<double> measured;
+    std::optional<double> measured, graphicsStart, computeStart, computeMs;
     auto source = GpuTimingSource::Unavailable;
+    const auto compute = computeTimes_[slot];
     if (@available(macOS 10.15, *)) {
       source = GpuTimingSource::MetalCommandBuffer;
-      if (inflight_[slot].status == MTLCommandBufferStatusCompleted) {
-        const double begin = inflight_[slot].GPUStartTime, end = inflight_[slot].GPUEndTime;
-        const double duration = (end - begin) * 1000;
+      auto interval = [](id<MTLCommandBuffer> batch, std::optional<double> &start,
+                         std::optional<double> &ms) {
+        if (!batch || batch.status != MTLCommandBufferStatusCompleted)
+          return;
+        const double begin = batch.GPUStartTime, end = batch.GPUEndTime;
         if (std::isfinite(begin) && begin > 0 && std::isfinite(end) && end >= begin &&
-            std::isfinite(duration))
-          measured = duration;
-      }
+            std::isfinite(end * 1000)) {
+          start = begin * 1000;
+          ms = (end - begin) * 1000;
+        }
+      };
+      interval(inflight_[slot], graphicsStart, measured);
+      interval(compute, computeStart, computeMs);
     }
     auto &timing = diagnostics_.gpuTiming;
     auto &copies = copyTimes_[slot];
     if (timingSequences_[slot] > timing.completedSubmission) {
       detail::PublishGpuTiming(timing, source, timingSequences_[slot], measured);
+      timing.computeSubmitted = compute != nil;
+      timing.computeMilliseconds = computeMs;
       timing.skinDispatched = skinTimed_[slot];
       if (@available(macOS 11.0, *)) {
         auto &clock = skinQueries_[slot];
         if (timing.skinDispatched && clock.effectsQueries &&
-            inflight_[slot].status == MTLCommandBufferStatusCompleted) {
+            (compute ? compute : inflight_[slot]).status == MTLCommandBufferStatusCompleted) {
           NSData *data = [clock.effectsQueries resolveCounterRange:NSMakeRange(0, 2)];
           std::array<MTLCounterResultTimestamp, 2> values{};
           if (data && data.length == sizeof(values)) {
@@ -1179,6 +1238,13 @@ private:
         }
       }
     }
+    // Without the interval of the awaited buffer, we cannot tell how much
+    // of the graphics buffer elapsed waiting for the shared event.
+    if (compute && !computeMs)
+      graphicsStart.reset();
+    timing.computeOverlap =
+        computeWindow_.Observe(graphicsStart, measured, computeStart, computeMs);
+    computeTimes_[slot] = nil;
     copies = {};
     timingSequences_[slot] = 0;
   }
@@ -1841,16 +1907,7 @@ private:
     [transfer endEncoding];
     if (@available(macOS 10.14, iOS 12.0, *)) {
       if (batch) {
-        [batch encodeSignalEvent:event value:1];
-        auto failed = copyFailed_;
-        [batch addCompletedHandler:^(id<MTLCommandBuffer> command) {
-          if (command.status == MTLCommandBufferStatusError) {
-            failed->store(true);
-            // An encoder failure can skip the GPU signal. Release the dependent frame.
-            if (event.signaledValue < 1)
-              event.signaledValue = 1;
-          }
-        }];
+        SignalAuxiliary(batch, event);
         if (gpuTimingEnabled_) {
           auto &copies = copyTimes_[frame_];
           if (copies.count < copies.buffers.size())
@@ -1898,9 +1955,13 @@ private:
   std::size_t lastSubmittedSlot_{};
   std::size_t frame_{};
   id<MTLDevice> device_ = nil;
-  id<MTLCommandQueue> queue_ = nil, copyQueue_ = nil;
+  id<MTLCommandQueue> queue_ = nil, copyQueue_ = nil, computeQueue_ = nil;
+  id<MTLCommandBuffer> computeCommands_ = nil, lastCompute_ = nil;
+  id computeReady_ = nil;
+  std::array<id<MTLCommandBuffer>, kFrames> computeTimes_{};
+  detail::ComputeWindow computeWindow_;
   id<MTLCommandBuffer> lastCopy_ = nil;
-  std::shared_ptr<std::atomic<bool>> copyFailed_ = std::make_shared<std::atomic<bool>>(false);
+  std::shared_ptr<std::atomic<bool>> queueFailed_ = std::make_shared<std::atomic<bool>>(false);
   id<MTLCommandBuffer> commands_ = nil;
   id<MTLRenderPipelineState> uiPipeline_ = nil;
   id<MTLRenderPipelineState> spritePipeline_ = nil;

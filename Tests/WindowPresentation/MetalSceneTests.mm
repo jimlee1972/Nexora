@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
                                                                     PresentMode::VSync,
                                                                     ColorSpace::Srgb,
                                                                     SurfaceBackend::Metal,
-                                                                    false,
+                                                                    true,
                                                                     false,
                                                                     {512ULL << 20}},
                                                   *windows);
@@ -233,6 +233,8 @@ int main(int argc, char **argv) {
       }
       if (!surface->PrepareSceneSkinning())
         return fail(__LINE__);
+      const auto beforeSkin = surface->Diagnostics().lastSubmission;
+      bool observedSkin = false;
       for (unsigned frame = 0; frame < 6; ++frame) {
         auto packet = draw;
         if (frame < 3) {
@@ -252,7 +254,21 @@ int main(int argc, char **argv) {
             std::to_integer<int>(output[index + 2]) > std::to_integer<int>(output[index + 1]) + 10;
         if (red != (frame >= 3))
           return fail(__LINE__);
+        const auto timing = surface->Diagnostics().gpuTiming;
+        if (timing.completedSubmission > beforeSkin) {
+          const bool skinned = timing.completedSubmission - beforeSkin <= 3;
+          observedSkin |= skinned;
+          if (timing.skinDispatched != skinned || (timing.computeSubmitted && !skinned) ||
+              (timing.computeMilliseconds && !timing.computeSubmitted))
+            return fail(__LINE__);
+          if (@available(macOS 10.14, *)) {
+            if (skinned && !timing.computeSubmitted)
+              return fail(__LINE__);
+          }
+        }
       }
+      if (!observedSkin)
+        return fail(__LINE__);
     }
     if (argc > 1) {
       std::ofstream image(argv[1], std::ios::binary);

@@ -6,6 +6,7 @@
 #include "GpuTiming.h"
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
+#include "Nexora/RHI/VulkanClock.h"
 #include "PbrMaterialUpload.h"
 #include "SceneGeometryResidency.h"
 #include "SceneGeometryUploadKey.h"
@@ -15,6 +16,7 @@
 #include "SceneViewAdmission.h"
 #include "SurfaceMemory.h"
 #include "TwoDEffectsProfiling.h"
+#include "VulkanSceneQueues.h"
 
 #include "ScenePbrVulkanShaders.h"
 #include "SceneToneVulkanShaders.h"
@@ -153,7 +155,8 @@ class VulkanSurface final : public detail::BudgetedSurface {
 #include "TwoDLinearVulkan.inl"
 public:
   bool PrepareSceneSkinning() override {
-    if (!OnThread() || !valid_ || srgbUiOutput_ || !skinCompute_)
+    if (!OnThread() || !valid_ || srgbUiOutput_ || !skinCompute_ ||
+        (!twoDComputeQueue_ && (frame_ >= frames_.size() || !frames_[frame_].compute)))
       return false;
     if (!skinAttempted_) {
       skinAttempted_ = true;
@@ -221,6 +224,7 @@ public:
     vkEnumeratePhysicalDevices(instance_, &count, nullptr);
     std::vector<VkPhysicalDevice> devices(count);
     vkEnumeratePhysicalDevices(instance_, &count, devices.data());
+    detail::SceneQueues selected{};
     for (auto device : devices) {
       std::uint32_t queueCount = 0;
       vkGetPhysicalDeviceQueueFamilyProperties(device, &queueCount, nullptr);
@@ -232,20 +236,23 @@ public:
         if ((queues[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) {
           physical_ = device;
           queueFamily_ = index;
+          std::vector<detail::SurfaceQueueFamily> families;
+          for (const auto &q : queues)
+            families.push_back({q.queueCount, (q.queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0,
+                                (q.queueFlags & VK_QUEUE_COMPUTE_BIT) != 0,
+                                (q.queueFlags & VK_QUEUE_TRANSFER_BIT) != 0});
 #if defined(NEXORA_SCENE_SKIN_SPIRV)
-          skinCompute_ = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+          const bool wantSkin = !srgbUiOutput_;
+#else
+          const bool wantSkin = false;
 #endif
-          copyFamily_ = index;
-          for (std::uint32_t j = 0; j < queueCount; ++j)
-            if ((queues[j].queueFlags & VK_QUEUE_TRANSFER_BIT) &&
-                !(queues[j].queueFlags & VK_QUEUE_GRAPHICS_BIT)) {
-              copyFamily_ = j;
-              break;
-            }
-          secondQueue_ = queues[index].queueCount > 1;
-          twoDComputeQueue_ = (queues[index].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
+          selected = detail::SelectSceneQueues(families, index, wantSkin);
+          copyFamily_ = selected.copy.family;
+          computeFamily_ = selected.compute.family;
+          twoDComputeQueue_ = families[index].compute;
           timestampBits_ = queues[index].timestampValidBits;
           copyTimestampBits_ = queues[copyFamily_].timestampValidBits;
+          computeTimestampBits_ = queues[computeFamily_].timestampValidBits;
           break;
         }
       }
@@ -272,16 +279,22 @@ public:
     identity.deviceIdsAvailable = true;
     identity.driverVersion = deviceProperties.driverVersion;
     identity.driverVersionFormat = DriverVersionFormat::VulkanRaw;
-    constexpr float priorities[] = {1.0F, 1.0F};
-    VkDeviceQueueCreateInfo queueCreate{};
-    queueCreate.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-    queueCreate.queueFamilyIndex = queueFamily_;
-    queueCreate.queueCount = 1;
-    queueCreate.pQueuePriorities = priorities;
-    VkDeviceQueueCreateInfo infos[] = {queueCreate, queueCreate};
-    infos[1].queueFamilyIndex = copyFamily_;
-    if (copyFamily_ == queueFamily_ && secondQueue_)
-      infos[0].queueCount = 2;
+    constexpr float priorities[] = {1.0F, 1.0F, 1.0F};
+    std::array<VkDeviceQueueCreateInfo, 3> infos{};
+    std::uint32_t familyCount{};
+    for (auto lane : {selected.graphics, selected.compute, selected.copy}) {
+      std::uint32_t index = 0;
+      while (index < familyCount && infos[index].queueFamilyIndex != lane.family)
+        ++index;
+      auto &entry = infos[index];
+      if (index == familyCount) {
+        ++familyCount;
+        entry.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        entry.queueFamilyIndex = lane.family;
+        entry.pQueuePriorities = priorities;
+      }
+      entry.queueCount = std::max(entry.queueCount, lane.index + 1);
+    }
     if (!gpuMemory_.Configure(descriptor.gpuMemory))
       return;
     if (gpuMemory_.Automatic()) {
@@ -295,21 +308,34 @@ public:
       gpuMemory_.Join(nexora::rhi::SharedGpuBudget(
           nexora::rhi::GpuAdapterKey::Vulkan(id.deviceUUID, id.deviceLUID, id.deviceLUIDValid)));
     }
-    if (gpuMemory_.Automatic() && deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
-      std::uint32_t count{};
-      if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, nullptr) == VK_SUCCESS) {
-        std::vector<VkExtensionProperties> available(count);
-        if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, available.data()) ==
-            VK_SUCCESS)
-          for (const auto &extension : available)
-            if (std::strcmp(extension.extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) == 0)
-              budgetExtension_ = true;
+    const bool wantClock = gpuTimingEnabled_ && timestampBits_ == 64 &&
+                           computeTimestampBits_ == 64 && selected.compute != selected.graphics;
+    const char *clock = nullptr;
+    if ((gpuMemory_.Automatic() || wantClock) &&
+        deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
+      std::uint32_t extensionCount{};
+      if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &extensionCount, nullptr) ==
+          VK_SUCCESS) {
+        std::vector<VkExtensionProperties> available(extensionCount);
+        if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &extensionCount,
+                                                 available.data()) == VK_SUCCESS) {
+          if (wantClock)
+            clock = nexora::rhi::detail::VulkanClockExtension(available);
+          if (gpuMemory_.Automatic())
+            for (const auto &extension : available)
+              if (std::strcmp(extension.extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME) == 0)
+                budgetExtension_ = true;
+        }
       }
     }
     RefreshBudget();
     const auto beforeDevice = gpuMemory_.Usage();
-    const char *deviceExtensions[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-                                      VK_EXT_MEMORY_BUDGET_EXTENSION_NAME};
+    const char *deviceExtensions[3] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    std::uint32_t enabledCount = 1;
+    if (budgetExtension_)
+      deviceExtensions[enabledCount++] = VK_EXT_MEMORY_BUDGET_EXTENSION_NAME;
+    if (clock)
+      deviceExtensions[enabledCount++] = clock;
     VkDeviceCreateInfo deviceCreate{};
     deviceCreate.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     VkPhysicalDeviceFeatures supported{}, enabled{};
@@ -317,18 +343,29 @@ public:
     enabled.textureCompressionBC = supported.textureCompressionBC;
     bcTextures_ = enabled.textureCompressionBC;
     deviceCreate.pEnabledFeatures = &enabled;
-    deviceCreate.queueCreateInfoCount = copyFamily_ == queueFamily_ ? 1 : 2;
-    deviceCreate.pQueueCreateInfos = infos;
-    deviceCreate.enabledExtensionCount = budgetExtension_ ? 2 : 1;
+    deviceCreate.queueCreateInfoCount = familyCount;
+    deviceCreate.pQueueCreateInfos = infos.data();
+    deviceCreate.enabledExtensionCount = enabledCount;
     deviceCreate.ppEnabledExtensionNames = deviceExtensions;
     auto created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
-    if (created != VK_SUCCESS && (secondQueue_ || copyFamily_ != queueFamily_)) {
-      secondQueue_ = false;
-      copyFamily_ = queueFamily_;
+    if (created == VK_ERROR_EXTENSION_NOT_PRESENT && clock) {
+      --deviceCreate.enabledExtensionCount;
+      clock = nullptr;
+      created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
+    }
+    if (created != VK_SUCCESS &&
+        (selected.copy != selected.graphics || selected.compute != selected.graphics)) {
+      if (clock) {
+        --deviceCreate.enabledExtensionCount;
+        clock = nullptr;
+      }
+      selected.copy = selected.compute = selected.graphics;
+      copyFamily_ = computeFamily_ = queueFamily_;
       deviceCreate.queueCreateInfoCount = 1;
       infos[0].queueCount = 1;
       created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
     }
+    calibratedTimestamps_ = clock != nullptr;
     if (!Initialized(created, "vkCreateDevice"))
       return;
     vkGetDeviceQueue(device_, queueFamily_, 0, &queue_);
@@ -339,11 +376,20 @@ public:
     if (!Initialized(vkCreateCommandPool(device_, &poolCreate, nullptr, &commandPool_),
                      "vkCreateCommandPool"))
       return;
-    if (copyFamily_ != queueFamily_ || secondQueue_) {
-      poolCreate.queueFamilyIndex = copyFamily_;
-      if (vkCreateCommandPool(device_, &poolCreate, nullptr, &copyPool_) == VK_SUCCESS)
-        vkGetDeviceQueue(device_, copyFamily_, copyFamily_ == queueFamily_ ? 1 : 0, &copyQueue_);
-    }
+    auto auxiliary = [&](detail::SurfaceQueue lane, VkCommandPool &pool, VkQueue &queue) {
+      if (lane == selected.graphics)
+        return;
+      poolCreate.queueFamilyIndex = lane.family;
+      if (vkCreateCommandPool(device_, &poolCreate, nullptr, &pool) == VK_SUCCESS)
+        vkGetDeviceQueue(device_, lane.family, lane.index, &queue);
+      else
+        pool = VK_NULL_HANDLE;
+    };
+    auxiliary(selected.copy, copyPool_, copyQueue_);
+    auxiliary(selected.compute, computePool_, computeQueue_);
+#if defined(NEXORA_SCENE_SKIN_SPIRV)
+    skinCompute_ = twoDComputeQueue_ || computeQueue_;
+#endif
     gpuMemory_.Calibrate(false, beforeDevice, [&] { RefreshBudget(); });
     valid_ = Recreate();
   }
@@ -454,6 +500,7 @@ public:
     vkResetFences(device_, 1, &frame.fence);
     frame.copying = false;
     frame.skinDispatched = false;
+    frame.computing = false;
     vkResetCommandBuffer(frame.commands, 0);
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -1063,11 +1110,11 @@ public:
     begin.renderArea.extent = {width_, height_};
     begin.clearValueCount = 2;
     begin.pClearValues = clears.data();
-    if (skin)
-      RecordSkin(frame, bytes, vertexBytes.size(),
-                 {static_cast<std::uint32_t>(data.vertices.size()),
-                  static_cast<std::uint32_t>(weightOffset / 4),
-                  static_cast<std::uint32_t>(paletteOffset / 4)});
+    if (skin && !RecordSkin(frame, bytes, vertexBytes.size(),
+                            {static_cast<std::uint32_t>(data.vertices.size()),
+                             static_cast<std::uint32_t>(weightOffset / 4),
+                             static_cast<std::uint32_t>(paletteOffset / 4)}))
+      return SurfaceStatus::DeviceLost;
     if (data.shadow)
       RecordShadow(frame, data, instances, instanceOffset, vertexBytes.size(), reuseTargets);
     vkCmdBeginRenderPass(frame.commands, &begin, VK_SUBPASS_CONTENTS_INLINE);
@@ -1498,30 +1545,42 @@ public:
     if (frame.timestamps)
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                           1);
-    vkEndCommandBuffer(frame.commands);
+    if (vkEndCommandBuffer(frame.commands) != VK_SUCCESS)
+      return SurfaceStatus::DeviceLost;
     constexpr VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
     VkSubmitInfo submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit.waitSemaphoreCount = 1;
-    submit.pWaitSemaphores = &frame.available;
-    const VkSemaphore waits[] = {frame.available, frame.copied};
-    const VkPipelineStageFlags stages[] = {waitStage, waitStage};
+    VkSemaphore waits[3] = {frame.available};
+    const VkPipelineStageFlags stages[] = {waitStage, waitStage, waitStage};
     if (gpuTimingEnabled_)
       frame.submittedAt = std::chrono::steady_clock::now();
+    auto auxiliary = [&](VkCommandBuffer commands, VkQueue queue, VkSemaphore ready) {
+      VkSubmitInfo batch{};
+      batch.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+      batch.commandBufferCount = 1;
+      batch.pCommandBuffers = &commands;
+      batch.signalSemaphoreCount = 1;
+      batch.pSignalSemaphores = &ready;
+      if (vkEndCommandBuffer(commands) != VK_SUCCESS ||
+          vkQueueSubmit(queue, 1, &batch, VK_NULL_HANDLE) != VK_SUCCESS)
+        return false;
+      waits[submit.waitSemaphoreCount++] = ready;
+      return true;
+    };
+    if (frame.computing) {
+      if (frame.timestamps && computeTimestampBits_)
+        vkCmdWriteTimestamp(frame.compute, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
+                            9);
+      if (!auxiliary(frame.compute, computeQueue_, frame.computed))
+        return SurfaceStatus::DeviceLost;
+    }
     if (frame.copying) {
       if (frame.timestamps && frame.copyQuery && copyTimestampBits_)
         vkCmdWriteTimestamp(frame.copy, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                             frame.copyQuery + 1);
-      VkSubmitInfo batch{};
-      batch.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-      batch.commandBufferCount = 1;
-      batch.pCommandBuffers = &frame.copy;
-      batch.signalSemaphoreCount = 1;
-      batch.pSignalSemaphores = &frame.copied;
-      if (vkEndCommandBuffer(frame.copy) != VK_SUCCESS ||
-          vkQueueSubmit(copyQueue_, 1, &batch, VK_NULL_HANDLE) != VK_SUCCESS)
+      if (!auxiliary(frame.copy, copyQueue_, frame.copied))
         return SurfaceStatus::DeviceLost;
-      submit.waitSemaphoreCount = 2;
     }
     submit.pWaitSemaphores = waits;
     submit.pWaitDstStageMask = stages;
@@ -1660,6 +1719,8 @@ public:
     acquired_ = false;
     valid_ = false;
     DestroySwapchain();
+    if (computePool_)
+      vkDestroyCommandPool(device_, computePool_, nullptr);
     if (copyPool_)
       vkDestroyCommandPool(device_, copyPool_, nullptr);
     if (commandPool_)
@@ -1723,9 +1784,9 @@ private:
     // Retained on submit/present failure until the slot is safe to recycle or destroy.
     VulkanBufferAllocation readback;
     std::vector<SpriteMaskPass> spriteMasks;
-    VkCommandBuffer commands{}, copy{};
-    VkSemaphore copied{};
-    bool copying{}, skinDispatched{};
+    VkCommandBuffer commands{}, copy{}, compute{};
+    VkSemaphore copied{}, computed{};
+    bool copying{}, skinDispatched{}, computing{};
     std::uint32_t copyQuery{};
     VkSemaphore available{};
     VkFence fence{};
@@ -1773,7 +1834,8 @@ private:
   void CollectGpuTiming(Frame &frame) noexcept {
     if (!frame.timingSequence)
       return;
-    const auto read = [&](unsigned first, unsigned bits) -> std::optional<double> {
+    const auto read = [&](unsigned first, unsigned bits,
+                          std::optional<double> *start = nullptr) -> std::optional<double> {
       if (!frame.timestamps || !bits)
         return {};
       std::array<std::uint64_t, 4> values{};
@@ -1783,17 +1845,25 @@ private:
                                 VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
       if (result != VK_SUCCESS || !values[1] || !values[3])
         return {};
+      if (start && calibratedTimestamps_ && bits == 64)
+        *start = static_cast<double>(values[0]) * timestampPeriodNs_ / 1e6;
       return detail::TimestampMilliseconds(values[0], values[2], bits, timestampPeriodNs_,
                                            detail::CompletionWallMilliseconds(frame.submittedAt));
     };
     auto &timing = diagnostics_.gpuTiming;
+    std::optional<double> graphicsStart, computeStart;
+    const auto graphics = read(0, timestampBits_, &graphicsStart);
+    const auto compute =
+        frame.computing ? read(8, computeTimestampBits_, &computeStart) : std::nullopt;
     if (frame.timingSequence > timing.completedSubmission) {
-      detail::PublishGpuTiming(timing, timing.source, frame.timingSequence,
-                               read(0, timestampBits_));
+      detail::PublishGpuTiming(timing, timing.source, frame.timingSequence, graphics);
+      timing.computeSubmitted = frame.computing;
+      timing.computeMilliseconds = compute;
       timing.skinDispatched = frame.skinDispatched;
       timing.copySubmitted = frame.copying;
       if (frame.skinDispatched)
-        timing.skinMilliseconds = read(2, timestampBits_);
+        timing.skinMilliseconds =
+            frame.computing ? read(10, computeTimestampBits_) : read(2, timestampBits_);
       if (frame.copying) {
         if (frame.copyQuery)
           timing.copyMilliseconds = read(frame.copyQuery, copyTimestampBits_);
@@ -1801,6 +1871,7 @@ private:
         timing.copyOverlapMilliseconds = 0.0;
       }
     }
+    timing.computeOverlap = computeWindow_.Observe(graphicsStart, graphics, computeStart, compute);
     frame.copyQuery = frame.copyQuery == 4 ? 6 : 4;
     frame.timingSequence = 0;
   }
@@ -1914,6 +1985,13 @@ private:
                    VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
     if (skinCompute_)
       create.usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    const std::uint32_t families[]{queueFamily_, computeFamily_};
+    if (computeQueue_ && queueFamily_ != computeFamily_) {
+      // Only the per-view upload (including the output vertices) crosses families.
+      create.sharingMode = VK_SHARING_MODE_CONCURRENT;
+      create.queueFamilyIndexCount = 2;
+      create.pQueueFamilyIndices = families;
+    }
     if (vkCreateBuffer(device_, &create, nullptr, &buffer) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     VkMemoryRequirements requirements{};
@@ -3228,6 +3306,10 @@ private:
         vkDestroyQueryPool(device_, frame.timestamps, nullptr);
       DestroySceneFrame(frame);
       DestroyUpload(frame);
+      if (frame.compute)
+        vkFreeCommandBuffers(device_, computePool_, 1, &frame.compute);
+      if (frame.computed)
+        vkDestroySemaphore(device_, frame.computed, nullptr);
       if (frame.copy)
         vkFreeCommandBuffers(device_, copyPool_, 1, &frame.copy);
       if (frame.copied)
@@ -3454,18 +3536,30 @@ private:
     for (std::size_t index = 0; index < frames_.size(); ++index) {
       frames_[index].commands = commands[index];
       auto &slot = frames_[index];
-      if (copyQueue_ &&
-          vkCreateSemaphore(device_, &semaphore, nullptr, &slot.copied) == VK_SUCCESS) {
-        allocate.commandPool = copyPool_;
+      auto auxiliary = [&](VkCommandPool pool, VkSemaphore &ready, VkCommandBuffer &batch) {
+        if (!pool)
+          return;
+        if (vkCreateSemaphore(device_, &semaphore, nullptr, &ready) != VK_SUCCESS) {
+          ready = VK_NULL_HANDLE;
+          return;
+        }
+        allocate.commandPool = pool;
         allocate.commandBufferCount = 1;
-        if (vkAllocateCommandBuffers(device_, &allocate, &slot.copy) != VK_SUCCESS)
-          slot.copy = VK_NULL_HANDLE;
-      }
+        if (vkAllocateCommandBuffers(device_, &allocate, &batch) != VK_SUCCESS) {
+          batch = VK_NULL_HANDLE;
+          vkDestroySemaphore(device_, ready, nullptr);
+          ready = VK_NULL_HANDLE;
+        }
+      };
+      auxiliary(copyPool_, slot.copied, slot.copy);
+      auxiliary(computePool_, slot.computed, slot.compute);
       if (diagnostics_.gpuTiming.source == GpuTimingSource::VulkanTimestamps) {
         VkQueryPoolCreateInfo query{};
         query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
         query.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        query.queryCount = 8;
+        // Graphics/inline skin [0,4), alternating copy [4,8), compute and
+        // the first off-queue dispatch [8,12). Each queue resets its own range.
+        query.queryCount = slot.compute ? 12 : 8;
         // Optional profiling allocation never makes otherwise valid rendering unavailable.
         if (vkCreateQueryPool(device_, &query, nullptr, &frames_[index].timestamps) != VK_SUCCESS)
           frames_[index].timestamps = VK_NULL_HANDLE;
@@ -3499,11 +3593,12 @@ private:
   VkPhysicalDevice physical_{};
   bool bcTextures_{};
   VkDevice device_{};
-  VkQueue queue_{}, copyQueue_{};
-  VkCommandPool copyPool_{};
-  std::uint32_t copyFamily_{};
-  bool secondQueue_{};
-  unsigned timestampBits_{}, copyTimestampBits_{};
+  VkQueue queue_{}, copyQueue_{}, computeQueue_{};
+  VkCommandPool copyPool_{}, computePool_{};
+  std::uint32_t copyFamily_{}, computeFamily_{};
+  bool calibratedTimestamps_{};
+  unsigned timestampBits_{}, copyTimestampBits_{}, computeTimestampBits_{};
+  detail::ComputeWindow computeWindow_;
   double timestampPeriodNs_{};
   std::uint64_t timingSequence_{};
   VkSurfaceKHR surface_{};

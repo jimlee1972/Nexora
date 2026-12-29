@@ -115,6 +115,13 @@ void Run(PresentMode mode, std::uint8_t slots) {
       Require(surface.DrawScene(packet) == SurfaceStatus::Ready, "DX12 skin draw failed");
       auto pixels = surface.PresentRgba8();
       Require(pixels.size() == 320 * 240 * 4, "DX12 skin readback failed");
+      const auto timing = surface.Diagnostics().gpuTiming;
+      Require(timing.completedSubmission == frame + 1 && timing.skinDispatched == skin &&
+                  timing.computeSubmitted == skin && (skin || !timing.computeMilliseconds),
+              "DX12 skin queue submission flags did not follow the captured frame");
+      if (timing.computeOverlap)
+        Require(timing.computeOverlap->overlapMilliseconds == 0,
+                "DX12 serialized readbacks credited graphics waiting for its own skin");
       if (!frame)
         reference = pixels;
       Require((pixels != reference) == skin, "DX12 deformation or frame slot reuse failed");

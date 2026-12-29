@@ -232,9 +232,11 @@ def inspect_player(player, package, environment, game=False):
         and len(gpu["gpu_memory_history"]) <= 60
         and gpu["mesh_selected_vertices"] <= gpu["mesh_input_vertices"]
         and "geometry_residency" in gpu and "sprite_cache" in gpu
-        and "mesh_heap" in gpu
+        and "mesh_heap" in gpu and "compute_overlap" in gpu
+        and gpu["independent_compute_submissions"] == sum(s["compute_submitted"] for s in gpu["samples"])
+        and all(s["compute_submitted"] or s["compute_ms"] is None for s in gpu["samples"])
         and all(gpu["intervals"][key]["samples"] == sum(s[key] is not None for s in gpu["samples"])
-                for key in ("copy_ms", "copy_overlap_ms", "skin_ms"))
+                for key in ("copy_ms", "copy_overlap_ms", "skin_ms", "compute_ms"))
         and all(s["copy_overlap_ms"] == (0 if s["copy_submitted"] else None) for s in gpu["samples"]),
         "GPU budget or streaming diagnostics incomplete",
     )
