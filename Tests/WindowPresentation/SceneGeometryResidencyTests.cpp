@@ -197,6 +197,17 @@ void CheckSparseAtlas() {
         });
   };
   Require(prepare(1) && cache.Active(), "sparse atlas creation failed");
+  SparseAtlasCache::Visibility batch{};
+  Require(cache.Track(batch, 1, draw.world, cmd) && cache.Track(batch, 1, draw.world, cmd) &&
+              cache.Track(batch, 1, draw.overlay, cmd),
+          "sparse draw footprint missing");
+  const std::array<std::uint64_t, 3> results{1, 0, 0};
+  cache.ApplyVisibility(batch, results);
+  batch.submitted = true;
+  cache.ApplyVisibility(batch, std::span(results).first(2));
+  cache.ApplyVisibility(batch, results);
+  Require(cache.Diagnostics().visibilitySamples == 3 && cache.Diagnostics().visibleDraws == 1,
+          "invalid visibility batch or lost overlapping draw");
   auto tag = cache.NextFeedback(1);
   std::array<unsigned, 64> hits{};
   hits[0] = 3;
@@ -221,6 +232,8 @@ void CheckSparseAtlas() {
   Require(prepare(5) && cache.Diagnostics().recycledTiles == 2 &&
               cache.Diagnostics().uploadedBytes == 6 * 65536,
           "page retry did not recycle");
+  cache.ApplyVisibility(batch, results);
+  Require(cache.Diagnostics().visibilitySamples == 5, "rebound page accepted old visibility");
   TwoDLightingStyle style{};
   style.emissionTexture = 45;
   TwoDLighting lighting{};

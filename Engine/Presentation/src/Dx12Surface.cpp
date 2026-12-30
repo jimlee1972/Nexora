@@ -267,6 +267,9 @@ public:
                                           nullptr, IID_PPV_ARGS(&commands_))))
       return;
     commands_->Close();
+    if (sparseAtlases_.Supported())
+      CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_OCCLUSION, frames_ * Visibility::Limit,
+                         visibilityHeap_, visibilityData_);
     if (gpuTimingEnabled_)
       InitializeGpuTiming();
     gpuMemory_.Calibrate(false, beforeDevice, [&] { RefreshBudget(); });
@@ -355,6 +358,7 @@ public:
     if (fence_->GetCompletedValue() == UINT64_MAX)
       return SurfaceStatus::DeviceLost;
     CollectGpuTiming(frame_);
+    visibility_[frame_] = {};
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
     const auto meshTime = meshResidency_.BeginFrame(
@@ -475,6 +479,12 @@ public:
                     D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT};
     commands_->ResourceBarrier(1, &b);
     graphicsStats_.End(commands_.Get(), frame_);
+    if (visibility_[frame_].count) {
+      const auto first = frame_ * Visibility::Limit;
+      commands_->ResolveQueryData(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION, first,
+                                  visibility_[frame_].count, visibilityData_.Get(),
+                                  first * sizeof(std::uint64_t));
+    }
     if (gpuQueries_ && gpuReadback_) {
       commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_ + 1);
       commands_->ResolveQueryData(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_, 2,
@@ -543,6 +553,7 @@ public:
     fenceValues_[frame_] = ++fenceValue_;
     if (FAILED(queue_->Signal(fence_.Get(), fenceValue_)))
       return SurfaceStatus::DeviceLost;
+    visibility_[frame_].submitted = true;
     timingSequences_[frame_] =
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
     diagnostics_.lastSubmission = gpuTimingEnabled_ ? timingSequence_ : 0;
@@ -675,6 +686,7 @@ public:
                                command.clipX + static_cast<LONG>(command.clipWidth),
                                command.clipY + static_cast<LONG>(command.clipHeight)};
       commands_->RSSetScissorRects(1, &scissor);
+      const bool tracked = BeginVisibility(drawData, command);
       if (command.instanceCount) {
         const D3D12_VERTEX_BUFFER_VIEW instanceView{
             uiUploads_[frame_]->GetGPUVirtualAddress() + instanceOffset,
@@ -688,6 +700,8 @@ public:
         commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
                                         command.vertexOffset, 0);
       }
+      if (tracked)
+        EndVisibility();
       ++diagnostics_.nativeUiDrawCalls;
     }
     uiDrawn_ = true;
@@ -1399,6 +1413,9 @@ public:
       root.Reset();
     twoDShadowPipeline_.Reset();
     meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
+    visibilityHeap_.Reset();
+    visibilityData_.Reset();
+    visibility_ = {};
     graphicsStats_ = {};
     computeStats_ = {};
     gpuQueries_.Reset();
@@ -1637,10 +1654,13 @@ private:
                        copyReadback_);
   }
   void CollectGpuTiming(UINT slot) noexcept {
-    if (!timingSequences_[slot] || !fence_ || !fenceValues_[slot])
+    if (!fence_ || !fenceValues_[slot])
       return;
     const auto completed = fence_->GetCompletedValue();
     if (completed == UINT64_MAX || completed < fenceValues_[slot])
+      return;
+    ReadVisibility(slot);
+    if (!timingSequences_[slot])
       return;
     struct Interval {
       std::optional<double> start, ms;

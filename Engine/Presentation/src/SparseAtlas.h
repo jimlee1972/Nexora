@@ -1,6 +1,7 @@
 #pragma once
 #include "AtlasUpload.h"
 #include "Nexora/RHI/SampledTiles.h"
+#include <bitset>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -35,7 +36,7 @@ struct SparseAtlas {
     bool onDevice{};
   };
   std::array<unsigned, 256> heat{};
-  std::array<std::uint64_t, 256> boundFrame{};
+  std::array<std::uint64_t, 256> boundFrame{}, visibilityFrame{};
   std::array<Region, MaxTiledLevels> prior{}, last{}, current{};
   unsigned predicted{};
   std::uint64_t generation{}, sampleFrame{};
@@ -467,6 +468,67 @@ class SparseAtlasCache {
   SparseAtlasDiagnostics stats_{};
 
 public:
+  // One bit per physical page. Capture no borrowed geometry or atlas pointers.
+  // A visible draw can conservatively warm several tiles, including filter borders.
+  struct Visibility {
+    static constexpr unsigned Limit = 16;
+    struct Draw {
+      std::uint64_t id{}, generation{}, frame{};
+      std::bitset<256> pages{};
+    };
+    std::array<Draw, Limit> draws{};
+    unsigned count{};
+    bool submitted{};
+  };
+  bool Track(Visibility &batch, std::uint64_t frame, UiDrawData data,
+             const UiDrawCommand &command) const {
+    if (batch.count >= Visibility::Limit || atlases_.empty())
+      return false;
+    auto it = atlases_.find(command.textureId);
+    if (it == atlases_.end())
+      return false;
+    auto &atlas = it->second;
+    SparseAtlas::Footprint wanted(atlas);
+    data.commands = {&command, 1};
+    if (!atlas.Collect({data, {}}, wanted) || !wanted.Count())
+      return false;
+    auto &draw = batch.draws[batch.count];
+    draw = {command.textureId, atlas.generation, frame, {}};
+    for (unsigned i = 0; i < atlas.live.size(); ++i) {
+      const auto &tile = atlas.live[i];
+      if (wanted.levels[tile.level]->Contains(tile.region))
+        draw.pages.set(i);
+    }
+    if (draw.pages.none())
+      return false;
+    ++batch.count;
+    return true;
+  }
+  void ApplyVisibility(const Visibility &batch, std::span<const std::uint64_t> values) {
+    if (!batch.submitted || values.size() != batch.count || batch.count > Visibility::Limit)
+      return;
+    for (unsigned j = 0; j < batch.count; ++j) {
+      const auto &draw = batch.draws[j];
+      auto it = atlases_.find(draw.id);
+      if (it == atlases_.end() || it->second.generation != draw.generation)
+        continue;
+      auto &a = it->second;
+      bool applied = false;
+      for (unsigned i = 0; i < a.live.size(); ++i) {
+        if (!draw.pages[i] || draw.frame < a.boundFrame[i] || draw.frame < a.visibilityFrame[i])
+          continue;
+        if (draw.frame > a.visibilityFrame[i])
+          a.heat[i] = 0;
+        a.visibilityFrame[i] = draw.frame;
+        a.heat[i] |= values[j] != 0;
+        applied = true;
+      }
+      if (applied) {
+        ++stats_.visibilitySamples;
+        stats_.visibleDraws += values[j] != 0;
+      }
+    }
+  }
   struct Feedback {
     std::uint64_t id{}, generation{}, frame{};
     unsigned level{}, columns{}, rows{};
@@ -512,6 +574,7 @@ public:
       auto tile = a.live[i];
       if (tile.level != tag.level || tag.frame < a.boundFrame[i])
         continue;
+      a.visibilityFrame[i] = tag.frame;
       a.heat[i] =
           counters[tile.region.y / a.pages.height * tag.columns + tile.region.x / a.pages.width];
       stats_.feedbackHotTiles += a.heat[i] != 0;
@@ -561,6 +624,10 @@ public:
     for (auto it = atlases_.begin(); it != atlases_.end();) {
       auto &atlas = it->second;
       ++it;
+      // A draw leaving the sampled set should not protect its pages indefinitely.
+      for (unsigned i = 0; i < atlas.live.size(); ++i)
+        if (frame > atlas.visibilityFrame[i] && frame - atlas.visibilityFrame[i] > 8)
+          atlas.heat[i] = 0;
       if (atlas.Plan(draw)) {
         if (atlas.patches.empty()) {
           atlas.Remember();

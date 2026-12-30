@@ -528,6 +528,7 @@ public:
     if (vkWaitForFences(device_, 1, &frame.fence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     CollectGpuTiming(frame);
+    frame.visibility = {};
     frame.readback.Reset();
     CollectTwoDEffects(twoDLinearFrames_[frame_]);
     twoDLinearRecorded_ = false;
@@ -580,6 +581,8 @@ public:
       return SurfaceStatus::DeviceLost;
     if (frame.performance)
       vkCmdBeginQuery(frame.commands, frame.performance, 0, 0);
+    if (frame.visibilityPool)
+      vkCmdResetQueryPool(frame.commands, frame.visibilityPool, 0, Visibility::Limit);
     if (frame.timestamps) {
       vkCmdResetQueryPool(frame.commands, frame.timestamps, 0, 4);
       // A transfer-only family cannot reset queries. Prepare the opposite pair on
@@ -1498,6 +1501,7 @@ public:
       const VkRect2D scissor{{command.clipX, command.clipY},
                              {command.clipWidth, command.clipHeight}};
       vkCmdSetScissor(frame.commands, 0, 1, &scissor);
+      const bool tracked = BeginVisibility(frame, drawData, command);
       if (command.instanceCount) {
         vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, spritePipeline_);
         const VkDeviceSize offset = instanceOffset;
@@ -1511,6 +1515,8 @@ public:
         vkCmdDrawIndexed(frame.commands, command.elementCount, 1, command.indexOffset,
                          command.vertexOffset, 0);
       }
+      if (tracked)
+        EndVisibility(frame);
       ++diagnostics_.nativeUiDrawCalls;
     }
     vkCmdEndRenderPass(frame.commands);
@@ -1697,6 +1703,7 @@ public:
 
     if (vkQueueSubmit(queue_, 1, &submit, frame.fence) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
+    frame.visibility.submitted = true;
     lastSubmittedSlot_ = frame_;
     frame.timingSequence =
         !gpuTimingEnabled_ || timingSequence_ == UINT64_MAX ? 0 : ++timingSequence_;
@@ -1908,7 +1915,10 @@ private:
     std::vector<VkSparseImageMemoryBind> tiles;
     std::vector<VkSparseMemoryBind> opaque;
   };
+  using Visibility = detail::SparseAtlasCache::Visibility;
   struct Frame {
+    VkQueryPool visibilityPool{};
+    Visibility visibility{};
     std::vector<SparseBindings> sparseBindings;
     VkSemaphore sparseAfter{}, sparseReady{};
     // Retained on submit/present failure until the slot is safe to recycle or destroy.
@@ -1948,7 +1958,26 @@ private:
         return index;
     return std::numeric_limits<std::uint32_t>::max();
   }
+  bool BeginVisibility(Frame &frame, const UiDrawData &data, const UiDrawCommand &command) {
+    if (!frame.visibilityPool ||
+        !sparseAtlases_.Track(frame.visibility, diagnostics_.acquiredFrames, data, command))
+      return false;
+    vkCmdBeginQuery(frame.commands, frame.visibilityPool, frame.visibility.count - 1, 0);
+    return true;
+  }
+  void EndVisibility(Frame &frame) {
+    vkCmdEndQuery(frame.commands, frame.visibilityPool, frame.visibility.count - 1);
+  }
   void CollectGpuTiming(Frame &frame) noexcept {
+    auto &batch = frame.visibility;
+    if (batch.submitted && batch.count) {
+      std::array<std::uint64_t, Visibility::Limit> values{};
+      if (vkGetQueryPoolResults(device_, frame.visibilityPool, 0, batch.count, sizeof(values),
+                                values.data(), sizeof(values[0]),
+                                VK_QUERY_RESULT_64_BIT) == VK_SUCCESS)
+        sparseAtlases_.ApplyVisibility(batch, std::span(values).first(batch.count));
+      batch.submitted = false;
+    }
     if (!frame.timingSequence)
       return;
     const auto read = [&](unsigned first, unsigned bits,
@@ -3388,8 +3417,11 @@ private:
     DestroyTwoDLinear();
     for (auto &frame : frames_) {
       // A failed drain during device loss does not establish completion.
-      if (frame.timingSequence && vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
+      if ((frame.timingSequence || frame.visibility.submitted) &&
+          vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
         CollectGpuTiming(frame);
+      if (frame.visibilityPool)
+        vkDestroyQueryPool(device_, frame.visibilityPool, nullptr);
       if (frame.performance)
         vkDestroyQueryPool(device_, frame.performance, nullptr);
       if (frame.graphicsStats)
@@ -3663,6 +3695,14 @@ private:
       }
       auxiliary(copyPool_, slot.copied, slot.copy);
       auxiliary(computePool_, slot.computed, slot.compute);
+      if (sparseAtlases_.Supported()) {
+        VkQueryPoolCreateInfo query{};
+        query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        query.queryType = VK_QUERY_TYPE_OCCLUSION;
+        query.queryCount = Visibility::Limit;
+        if (vkCreateQueryPool(device_, &query, nullptr, &slot.visibilityPool) != VK_SUCCESS)
+          slot.visibilityPool = VK_NULL_HANDLE;
+      }
       slot.performance = performance_.Create(device_);
       if (pipelineStats_) {
         VkQueryPoolCreateInfo query{};

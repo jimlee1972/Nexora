@@ -897,6 +897,11 @@ CLI and MCP subtract those bytes from `uploaded_bytes` to derive
 `host_staged_bytes`. `feedback_samples` counts completed Metal tile maps
 accepted by the cache. `feedback_hot_tiles` sums accessed resident tiles
 across those samples. Zero samples provide no evidence of GPU inactivity.
+
+D3D12 and Vulkan report `visibility_samples` for completed sparse draw
+queries accepted by the cache. `visible_draws` counts the subset with
+nonzero coverage. These counters describe draws, including instanced
+batches. They cannot measure tile accesses or determine a sampled mip.
 A fallback counts selection of the dense path even if its admission later fails.
 
 ### Compare live GPU allocations

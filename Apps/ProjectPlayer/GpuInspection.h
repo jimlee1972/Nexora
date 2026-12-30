@@ -361,7 +361,8 @@ public:
         << R"(,"secondary_tiles":)" << sparse.secondaryTiles << R"(,"device_copy_bytes":)"
         << sparse.deviceCopyBytes << R"(,"predicted_tiles":)" << sparse.predictedTiles
         << R"(,"feedback_samples":)" << sparse.feedbackSamples << R"(,"feedback_hot_tiles":)"
-        << sparse.feedbackHotTiles << '}';
+        << sparse.feedbackHotTiles << R"(,"visibility_samples":)" << sparse.visibilitySamples
+        << R"(,"visible_draws":)" << sparse.visibleDraws << '}';
     out << R"(,"mesh_heap":)";
     if (!memory_ || !geometry.available)
       out << "null";

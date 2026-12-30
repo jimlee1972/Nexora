@@ -1,6 +1,37 @@
 // Included in Dx12Surface. Mappings and alias activation run after earlier
 // graphics reads. A direct list hands existing resources to COPY in COMMON.
 detail::SparseAtlasCache sparseAtlases_;
+using Visibility = detail::SparseAtlasCache::Visibility;
+std::array<Visibility, kMaximumFrames> visibility_{};
+ComPtr<ID3D12QueryHeap> visibilityHeap_;
+ComPtr<ID3D12Resource> visibilityData_;
+bool BeginVisibility(const UiDrawData &data, const UiDrawCommand &command) {
+  auto &batch = visibility_[frame_];
+  if (!visibilityHeap_ || !sparseAtlases_.Track(batch, diagnostics_.acquiredFrames, data, command))
+    return false;
+  commands_->BeginQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
+                        frame_ * Visibility::Limit + batch.count - 1);
+  return true;
+}
+void EndVisibility() {
+  commands_->EndQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
+                      frame_ * Visibility::Limit + visibility_[frame_].count - 1);
+}
+void ReadVisibility(UINT slot) {
+  auto &batch = visibility_[slot];
+  if (!batch.submitted || !batch.count)
+    return;
+  const SIZE_T offset = slot * Visibility::Limit * sizeof(std::uint64_t);
+  D3D12_RANGE range{offset, offset + batch.count * sizeof(std::uint64_t)};
+  void *data{};
+  if (SUCCEEDED(visibilityData_->Map(0, &range, &data))) {
+    sparseAtlases_.ApplyVisibility(
+        batch, {static_cast<const std::uint64_t *>(data) + slot * Visibility::Limit, batch.count});
+    D3D12_RANGE none{};
+    visibilityData_->Unmap(0, &none);
+  }
+  batch.submitted = false;
+}
 bool sparseCopy_{}, preparingSparse_{};
 ComPtr<ID3D12GraphicsCommandList> sparsePrepare_;
 std::array<ComPtr<ID3D12CommandAllocator>, kMaximumFrames> sparseAllocators_;

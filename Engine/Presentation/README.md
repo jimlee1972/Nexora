@@ -118,8 +118,20 @@ before recording an incomplete draw.
   from the old parent after prior reads. Only missing pages use staging.
   With tile access counters the surface samples one atlas level per frame
   in rotation, up to 4096 counters. Completed samples guide eviction.
-  Replaced parents and rebound pages discard stale results. D3D12 and
-  Vulkan use geometry and motion alone. Older Metal devices stay dense.
+  Replaced parents and rebound pages discard stale results. Older Metal
+  devices stay dense.
+
+D3D12 and Vulkan record optional occlusion queries around up to 16 draws
+with a sparse base texture per frame in the UI and linear world paths.
+A nonzero sample count warms the conservative filtered footprint of that
+draw across tiled mips. This includes all instances of a visible batch,
+even if only one instance contributes. It cannot identify the actual mip
+sampled or distinguish individual texture fetches. The cache merges
+overlapping draws for the same frame. It checks the original atlas
+generation and page binding before using any result. GPU feedback expires
+after eight frames without a new observation. The surface consumes results
+after the existing fence, independently of profiling. If query storage is
+unavailable, geometry and motion still drive residency.
 
 `SparseAtlasDiagnostics` reports active backing and source bytes separately
 from lifetime recorded transfers. See [CLI counters](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages).

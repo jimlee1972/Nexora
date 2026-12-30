@@ -120,6 +120,10 @@ bool SparseAtlasPixels(Surface &surface, unsigned width, unsigned height,
         return false;
     }
     const auto &stats = observed.sparseAtlases;
+    if (stats.visibleDraws > stats.visibilitySamples ||
+        (stats.visibilitySamples > before.sparseAtlases.visibilitySamples &&
+         stats.visibleDraws == before.sparseAtlases.visibleDraws))
+      return false;
     const auto batches = stats.creations + stats.updates + stats.replacements;
     if (stats.copyQueueBatches > batches || stats.copyQueueBytes > stats.uploadedBytes ||
         bool(stats.copyQueueBatches) != bool(stats.copyQueueBytes) ||

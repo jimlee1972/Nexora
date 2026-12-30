@@ -346,7 +346,8 @@ resident source and backing bytes, recycled tiles, in-place extensions,
 replacement heaps and dense fallbacks.
 [Residency counters](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
 separate secondary mip tiles, predicted uploads, Metal tile feedback and
-device copies during heap replacement. TwoDPlayer prefixes each field with `sparse_`. Hardware verification is pending.
+device copies during heap replacement. D3D12 and Vulkan also report accepted
+visibility queries and draws with nonzero coverage. TwoDPlayer prefixes each field with `sparse_`. Hardware verification is pending.
 
 ## Compressed Atlas companions
 

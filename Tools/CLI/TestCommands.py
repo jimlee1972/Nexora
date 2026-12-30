@@ -510,6 +510,11 @@ class Commands(unittest.TestCase):
         }
         summarize(dict(gpu, sparse_atlas=layered))
         self.assertEqual(layered["host_staged_bytes"], 327680)
+        summarize(
+            dict(
+                gpu, sparse_atlas=atlas | {"visibility_samples": 2, "visible_draws": 1}
+            )
+        )
         for invalid in (
             {"secondary_tiles": 5},
             {"multi_level_atlases": 0},
@@ -536,6 +541,9 @@ class Commands(unittest.TestCase):
             {"extensions": 3},
             {"replacements": 4},
             {"recycled_tiles": 3},
+            {"visibility_samples": 1, "visible_draws": 2},
+            {"visibility_samples": True, "visible_draws": 0},
+            {"visible_draws": 0},
             {"reserve_reductions": True},
             {"reserve_reductions": 3},
             {"copy_queue_batches": 1},

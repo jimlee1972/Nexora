@@ -863,12 +863,15 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
     vkCmdBindVertexBuffers(frame.commands, 0, 1, &f.uiUpload, &offset);
     vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
                       c.instanceCount ? twoDLinearInstancePipeline_ : twoDLinearPipeline_);
+    const bool tracked = BeginVisibility(frame, data.world, c);
     if (c.instanceCount) {
       vkCmdDraw(frame.commands, 6, c.instanceCount, 0, c.firstInstance);
       ++diagnostics_.spriteInstancedDrawCalls;
       diagnostics_.spriteGpuInstances += c.instanceCount;
     } else
       vkCmdDrawIndexed(frame.commands, c.elementCount, 1, c.indexOffset, c.vertexOffset, 0);
+    if (tracked)
+      EndVisibility(frame);
     ++f.pending.work[1];
     if (transform.emission[3] > 0)
       ++diagnostics_.twoDEmissionDraws;

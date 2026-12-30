@@ -230,7 +230,8 @@ The Player enables [sparse Sprite atlases](../../Engine/Presentation/README.md#s
 physical backing, incremental transfers, growth and dense fallback.
 [Residency counters](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
 separate secondary mip tiles, predicted uploads, Metal tile feedback and
-device copies during heap replacement.
+device copies during heap replacement. D3D12 and Vulkan also report accepted
+visibility queries and draws with nonzero coverage.
 `copy_queue_batches` and `copy_queue_bytes` count the subset encoded on
 independent Copy, excluding tile, staging and row padding.
 `reserve_reductions` counts smaller successful admissions after a retry. Logical

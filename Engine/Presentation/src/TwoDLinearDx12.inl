@@ -669,12 +669,15 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
                           LONG(clipped[1] + clipped[3])};
     commands_->RSSetScissorRects(1, &clip);
     commands_->IASetVertexBuffers(0, 1, c.instanceCount ? &instanceView : &vertexView);
+    const bool tracked = BeginVisibility(data.world, c);
     if (c.instanceCount) {
       commands_->DrawInstanced(6, c.instanceCount, 0, c.firstInstance);
       ++diagnostics_.spriteInstancedDrawCalls;
       diagnostics_.spriteGpuInstances += c.instanceCount;
     } else
       commands_->DrawIndexedInstanced(c.elementCount, 1, c.indexOffset, c.vertexOffset, 0);
+    if (tracked)
+      EndVisibility();
     ++f.pending.work[1];
     if (transform.emission[3] > 0)
       ++diagnostics_.twoDEmissionDraws;

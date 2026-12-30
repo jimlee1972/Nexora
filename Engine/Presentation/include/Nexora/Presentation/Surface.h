@@ -53,6 +53,7 @@ struct SparseAtlasDiagnostics final {
   // Dynamic pages above level zero and payload kept on the GPU during replacement.
   std::uint64_t multiLevelAtlases{}, secondaryTiles{}, deviceCopyBytes{};
   std::uint64_t predictedTiles{}, feedbackSamples{}, feedbackHotTiles{};
+  std::uint64_t visibilitySamples{}, visibleDraws{};
 };
 
 struct SurfaceMemoryUsage final {

@@ -1360,6 +1360,14 @@ def summarize_gpu(gpu):
             sparse["host_staged_bytes"] = (
                 sparse["uploaded_bytes"] - sparse["device_copy_bytes"]
             )
+        if "visibility_samples" in sparse or "visible_draws" in sparse:
+            require(
+                type(sparse.get("visibility_samples")) is int
+                and type(sparse.get("visible_draws")) is int
+                and 0 <= sparse["visible_draws"] <= sparse["visibility_samples"] < 2**64
+                and (not sparse["visibility_samples"] or sparse["creations"]),
+                "Invalid sparse draw visibility",
+            )
         if "reserve_reductions" in sparse:
             require(
                 type(sparse["reserve_reductions"]) is int
