@@ -398,6 +398,37 @@ void CheckTexturePages() {
   sixth.reset();
   different.reset();
   Require(profile().texturePages.empty(), "empty texture page outlived its final placement");
+  Require(!place(8, 0, 16U << 20), "large page ignored headroom");
+  usage.budgetBytes = 128ULL << 20;
+  auto large = place(8, 0, 16U << 20), pinned = place(9, 0, 16U << 20),
+       moving = place(10, 0, 16U << 20);
+  Require(large && pinned && moving && large->page == pinned->page && moving->page != large->page &&
+              large->page->capacity == (32U << 20),
+          "large placement");
+  large.reset();
+  auto small = place(11);
+  Require(small && small->page != pinned->page, "small allocation pinned large heap");
+  auto original = moving;
+  auto migrate = [&] {
+    pages.BeginFrame(
+        {}, [&](const auto &s) { return s == moving; },
+        [&](const auto &, const auto &next) {
+          moving = next;
+          return true;
+        });
+  };
+  migrate();
+  Require(moving->page == pinned->page && moving->offset == 0 && original->page != moving->page,
+          "large move");
+  original.reset();
+  auto next = place(12, 0, 16U << 20);
+  Require(next && next->page != moving->page, "second large allocation");
+  moving = next;
+  for (unsigned frame = 1; frame < 32; ++frame)
+    migrate();
+  Require(moving == next, "large copy pacing");
+  migrate();
+  Require(moving->page == pinned->page, "large relocation did not resume");
 }
 void CheckBindings() {
   std::array<SceneVertex, 3> vertices{};

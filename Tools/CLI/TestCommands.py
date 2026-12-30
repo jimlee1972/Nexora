@@ -268,7 +268,9 @@ class Commands(unittest.TestCase):
         summarize(gpu)
         self.assertEqual(heap["fragmented_bytes"], 65536)
         self.assertEqual(heap["largest_gap"], 65536)
+        summarize(dict(gpu, texture_heap=heap | {"moved_bytes": 16 << 20}))
         for invalid in (
+            {"moved_bytes": (16 << 20) + 1},
             {"pages": [page, page]},
             {"pages": [page | {"largest_gap": 131073}]},
             {"moves": 0},

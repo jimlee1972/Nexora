@@ -1401,7 +1401,7 @@ def summarize_gpu(gpu):
                     type(heap.get(k)) is int and heap[k] >= 0
                     for k in ("moves", "moved_bytes", "failed_moves", "budget_skips")
                 )
-                and heap["moves"] <= heap["moved_bytes"] <= (512 << 10) * heap["moves"]
+                and heap["moves"] <= heap["moved_bytes"] <= (16 << 20) * heap["moves"]
                 and heap["native_bytes"] <= gpu["resource_bytes"],
                 "Texture accounting mismatch",
             )

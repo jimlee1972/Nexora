@@ -806,7 +806,7 @@ gap across all pages. Compare moves, busy skips and budget skips over time.
 The mesh heap is null if no mesh cache was observed or sampling failed.
 
 `gpu.texture_heap` applies the same page accounting to sampled Sprite and
-scene textures. It reports `moves`, `moved_bytes`, `failed_moves` and
+scene textures through 16 MiB per move. It reports `moves`, `moved_bytes`, `failed_moves` and
 `budget_skips`. A move records a GPU copy. Old and new placements can appear
 together until completion. Page IDs match allocation leases. The totals are
 already included in `resource_bytes`. A null heap means sampling failed. An

@@ -2,6 +2,7 @@
 
 #include "Nexora/Presentation/Surface.h"
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <memory>
 #include <utility>
@@ -24,7 +25,7 @@ template <class Native, class Timer = std::chrono::steady_clock> class TexturePa
 public:
   using Size = std::uint64_t;
   using Clock = Timer;
-  static constexpr Size MaxImage = 512 * 1024;
+  static constexpr Size MaxImage = 16ULL << 20;
   static constexpr std::size_t MaxPages = 64, MaxSlices = 128;
   struct Page;
   struct Placement {
@@ -58,6 +59,18 @@ private:
   std::vector<std::weak_ptr<Page>> pages_;
   Size moves_{}, bytes_{}, failures_{}, skips_{};
   std::size_t scan_{};
+  static constexpr Size TransferUnit = 512 * 1024;
+  Size cooldown_{};
+  static Size Capacity(Size bytes, Size alignment) {
+    if (bytes <= 65536 && alignment <= 65536)
+      return 256 * 1024;
+    return (std::max)(Size{1} << 20, 2 * std::bit_ceil((std::max)(bytes, alignment)));
+  }
+  // A tiny survivor must never pin a large page.
+  static bool Compatible(const Page &page, Size bytes, Size alignment) {
+    const Size wanted = Capacity(bytes, alignment);
+    return wanted == page.capacity || (wanted <= 1U << 20 && page.capacity <= 1U << 20);
+  }
   static void Prune(auto &index) {
     std::erase_if(index, [](const auto &entry) { return entry.expired(); });
   }
@@ -111,10 +124,11 @@ public:
     try {
       Prune(pages_);
       for (const auto &weak : pages_)
-        if (auto page = weak.lock(); page && page->type == type)
+        if (auto page = weak.lock();
+            page && page->type == type && Compatible(*page, bytes, alignment))
           if (auto slice = Fit(page, key, bytes, alignment, page->capacity))
             return slice;
-      const Size capacity = bytes <= 65536 && alignment <= 65536 ? 256 * 1024 : 1024 * 1024;
+      const Size capacity = Capacity(bytes, alignment);
       if (pages_.size() >= MaxPages || !Room(usage.reservedBytes, usage.budgetBytes, capacity) ||
           ((usage.adapterBudgetActive || usage.adapterBudgetBytes || usage.adapterReservedBytes) &&
            !Room(usage.adapterReservedBytes, usage.adapterBudgetBytes, capacity)))
@@ -137,6 +151,8 @@ public:
   // older pages or a smaller offset, so an unchanged set converges.
   template <class Current, class Move>
   void BeginFrame(typename Clock::duration spent, Current current, Move move) {
+    if (cooldown_)
+      --cooldown_;
     if (pages_.empty())
       return;
     constexpr auto budget = std::chrono::microseconds(200);
@@ -165,7 +181,7 @@ public:
             return;
           }
           auto source = page->ranges[i - 1].lock();
-          if (!source || !current(source))
+          if (!source || (cooldown_ && source->bytes > TransferUnit) || !current(source))
             continue;
           for (std::size_t j = 0; j < index + std::size_t(local); ++j) {
             if (Clock::now() >= deadline) {
@@ -173,7 +189,8 @@ public:
               return;
             }
             auto target = pages_[j].lock();
-            if (!target || page->type != target->type || target->capacity < source->bytes)
+            if (!target || page->type != target->type || target->capacity < source->bytes ||
+                !Compatible(*target, source->bytes, source->alignment))
               continue;
             auto candidate = Fit(target, source->key, source->bytes, source->alignment,
                                  j == index ? source->offset : target->capacity);
@@ -186,6 +203,8 @@ public:
             if (move(source, candidate)) {
               ++moves_;
               bytes_ += source->bytes;
+              if (source->bytes > TransferUnit)
+                cooldown_ = (source->bytes + TransferUnit - 1) / TransferUnit;
             } else
               ++failures_;
             return;

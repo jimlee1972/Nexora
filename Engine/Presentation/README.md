@@ -807,7 +807,11 @@ allocations.
 ### Automatic sampled texture compaction
 
 Budgeted surfaces pack compatible immutable Sprite Atlases and sampled scene
-textures up to 512 KiB per image into native pages of 256 KiB or 1 MiB. Each
+textures up to 16 MiB per native allocation. Small pages remain 256 KiB or 1 MiB.
+Larger images use separate power-of-two page classes up to 32 MiB with room
+for two equal placements. Successful large moves are spaced by one acquisition
+per 512 KiB rounded up. Smaller moves remain eligible between them. This
+paces whole-image copies without implying a GPU execution-time guarantee. Each
 surface tracks up to 64 pages and 128 placements per page. Growing the pool
 requires 10% headroom after admission on the local and shared budgets.
 An exhausted allowance, including an active zero limit, still permits use of
