@@ -532,6 +532,25 @@ class Commands(unittest.TestCase):
                     dict(gpu, sparse_atlas=probed | {"probes_by_source": sources})
                 )
         summarize(dict(gpu, sparse_atlas=probed))
+        mapped = atlas | {
+            "visibility_samples": 2,
+            "visible_draws": 1,
+            "tile_probes": 5,
+            "tile_probe_hits": 3,
+            "tile_maps": 1,
+            "map_tiles": 4,
+        }
+        summarize(dict(gpu, sparse_atlas=mapped))
+        for change in (
+            {"tile_maps": False},
+            {"tile_maps": 0},
+            {"map_tiles": 6},
+            {"map_tiles": 3},
+            {"tile_maps": 2},
+            {"map_tiles": 257},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, sparse_atlas=mapped | change))
         for hits in ([0, 1], [0, True, 0], [0, 0, 0], [1, 0, 0]):
             with self.assertRaises(ValueError):
                 summarize(dict(gpu, sparse_atlas=probed | {"hits_by_mip": hits}))

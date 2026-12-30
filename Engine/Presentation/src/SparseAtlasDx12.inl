@@ -6,7 +6,59 @@ std::array<Visibility, kMaximumFrames> visibility_{};
 ComPtr<ID3D12QueryHeap> visibilityHeap_;
 ComPtr<ID3D12Resource> visibilityData_;
 std::array<ComPtr<ID3D12PipelineState>, 8> tilePipelines_;
-ComPtr<ID3DBlob> tileShader_;
+ComPtr<ID3DBlob> tileShader_, mapShader_;
+std::array<ComPtr<ID3D12PipelineState>, 8> mapPipelines_;
+struct TileStorage {
+  ComPtr<ID3D12Resource> bits, readback;
+};
+std::array<TileStorage, kMaximumFrames> tileStorage_{};
+ComPtr<ID3D12Resource> tileZeros_;
+bool PrepareTileStorage() {
+  auto &slot = tileStorage_[frame_];
+  if (slot.bits)
+    return true;
+  constexpr auto size = sizeof(Visibility::TileMap);
+  if (!tileZeros_) {
+    std::size_t capacity{};
+    ComPtr<ID3D12Resource> zeros;
+    if (!CreateUploadAllocation(zeros, capacity, size))
+      return false;
+    void *data{};
+    D3D12_RANGE none{};
+    if (FAILED(zeros->Map(0, &none, &data)))
+      return false;
+    std::memset(data, 0, size);
+    zeros->Unmap(0, nullptr);
+    tileZeros_ = std::move(zeros);
+  }
+  D3D12_RESOURCE_DESC buffer{};
+  buffer.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+  buffer.Width = size;
+  buffer.Height = buffer.DepthOrArraySize = buffer.MipLevels = 1;
+  buffer.SampleDesc.Count = 1;
+  buffer.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+  D3D12_HEAP_PROPERTIES heap{};
+  heap.VisibleNodeMask = heap.CreationNodeMask = 1;
+  heap.Type = D3D12_HEAP_TYPE_READBACK;
+  TileStorage next;
+  if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer, D3D12_RESOURCE_STATE_COPY_DEST,
+                            nullptr, IID_PPV_ARGS(&next.readback))))
+    return false;
+  heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+  buffer.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+  if (FAILED(CreateResource(&heap, D3D12_HEAP_FLAG_NONE, &buffer, D3D12_RESOURCE_STATE_COPY_DEST,
+                            nullptr, IID_PPV_ARGS(&next.bits))))
+    return false;
+  slot = std::move(next);
+  return true;
+}
+void TileTransition(D3D12_RESOURCE_STATES from, D3D12_RESOURCE_STATES to) {
+  D3D12_RESOURCE_BARRIER barrier{};
+  barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+  barrier.Transition = {tileStorage_[frame_].bits.Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
+                        from, to};
+  commands_->ResourceBarrier(1, &barrier);
+}
 void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned index) {
   if (!visibilityHeap_)
     return;
@@ -14,7 +66,27 @@ void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned in
     Texture2D atlas : register(t0);
     SamplerState filtering : register(s0);
     SamplerState linearFilter : register(s4);
-    cbuffer Probe : register(b0) {float4 transform; float4 bounds; float4 rectangle; float4 extent; float4 mapU; float4 mapV;};
+    cbuffer Probe : register(b0) {float4 transform; float4 bounds; float4 rectangle; float4 extent; float4 mapU; float4 mapV; uint4 grid;};
+#ifdef NEXORA_TILE_MAP
+    RWByteAddressBuffer hits : register(u3);
+    void markTile(uint level, uint columns, uint2 tile) {
+      uint bit=level*4096+tile.y*columns+tile.x;
+      uint old;
+      hits.InterlockedOr((bit>>5)*4,1u<<(bit&31),old);
+    }
+    void markLevel(uint level, float2 uv, bool nearest) {
+      if(level>=3)return;
+      uint2 size=max(grid.xy>>level,uint2(1,1));
+      uint columns=(size.x+grid.z-1)/grid.z;
+      float2 p=clamp(uv*float2(size)-(nearest?0.0:0.5),float2(0,0),float2(size)-1);
+      uint2 a=uint2(floor(p))/grid.zw;
+      uint2 b=nearest?a:uint2(ceil(p))/grid.zw;
+      markTile(level,columns,a);
+      if(a.x!=b.x)markTile(level,columns,uint2(b.x,a.y));
+      if(a.y!=b.y)markTile(level,columns,uint2(a.x,b.y));
+      if(all(a!=b))markTile(level,columns,b);
+    }
+#endif
     float4 main(float4 pos : SV_Position,float2 uv : TEXCOORD0) : SV_Target {
       bool mask=mapV.w==2.0, emission=mapV.w==1.0;
       if(mask)uv=float2(dot(mapU.xy,pos.xy)+mapU.z,dot(mapV.xy,pos.xy)+mapV.z);
@@ -25,9 +97,14 @@ void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned in
       bool nearest=extent.w!=0;
       float low=nearest?floor(lod+0.5):floor(lod);
       float high=nearest?low:ceil(lod);
+#ifdef NEXORA_TILE_MAP
+      markLevel(uint(low),uv,nearest);
+      if(high!=low)markLevel(uint(high),uv,nearest);
+#else
       float2 texel=clamp(uv*extent.xy-(nearest?0:0.5),float2(0,0),extent.xy-1);
       float2 first=floor(texel),last=nearest?first:ceil(texel);
       if(extent.z<low||extent.z>high||any(last<rectangle.xy)||any(first>=rectangle.zw))discard;
+#endif
       return 0;
     }
   )";
@@ -39,6 +116,13 @@ void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned in
     target.RenderTargetWriteMask = 0;
   tilePipelines_[index].Reset();
   (void)device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&tilePipelines_[index]));
+  const D3D_SHADER_MACRO defines[] = {{"NEXORA_TILE_MAP", "1"}, {nullptr, nullptr}};
+  if (!mapShader_ && FAILED(D3DCompile(shader, sizeof(shader) - 1, "SparseMap", defines, nullptr,
+                                       "main", "ps_5_0", 0, 0, &mapShader_, nullptr)))
+    return;
+  pipeline.PS = {mapShader_->GetBufferPointer(), mapShader_->GetBufferSize()};
+  mapPipelines_[index].Reset();
+  (void)device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&mapPipelines_[index]));
 }
 void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
   auto *pipeline =
@@ -55,6 +139,17 @@ void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
     descriptor.ptr += UINT64(uiTextures_.at(id).descriptor) * uiDescriptorIncrement_;
     commands_->SetGraphicsRootDescriptorTable(1, descriptor);
   }
+  auto *mapped = mapPipelines_[(world ? 4 : 0) + (command.instanceCount ? 2 : 0) + nearest].Get();
+  auto &storage = tileStorage_[frame_];
+  if (mapped && constants->FitsMap() && PrepareTileStorage()) {
+    commands_->CopyBufferRegion(storage.bits.Get(), 0, tileZeros_.Get(), 0,
+                                sizeof(Visibility::TileMap));
+    TileTransition(D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    commands_->SetGraphicsRootUnorderedAccessView(world ? 9 : 4,
+                                                  storage.bits->GetGPUVirtualAddress());
+    batch.mapRecorded = true;
+    pipeline = mapped;
+  }
   commands_->SetPipelineState(pipeline);
   commands_->SetGraphicsRoot32BitConstants(0, sizeof(*constants) / 4, &*constants, 4);
   commands_->BeginQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
@@ -65,6 +160,12 @@ void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
     commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
                                     command.vertexOffset, 0);
   EndVisibility();
+  if (batch.mapRecorded) {
+    TileTransition(D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE);
+    commands_->CopyBufferRegion(storage.readback.Get(), 0, storage.bits.Get(), 0,
+                                sizeof(Visibility::TileMap));
+    TileTransition(D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+  }
 }
 bool BeginVisibility(const UiDrawData &data, const UiDrawCommand &command,
                      const TwoDLightingStyle *style = nullptr) {
@@ -88,8 +189,19 @@ void ReadVisibility(UINT slot) {
   D3D12_RANGE range{offset, offset + batch.count * sizeof(std::uint64_t)};
   void *data{};
   if (SUCCEEDED(visibilityData_->Map(0, &range, &data))) {
+    Visibility::TileMap map{};
+    void *bits{};
+    D3D12_RANGE bytes{0, sizeof(map)};
+    bool mapped =
+        batch.mapRecorded && SUCCEEDED(tileStorage_[slot].readback->Map(0, &bytes, &bits));
+    if (mapped) {
+      std::memcpy(map.data(), bits, sizeof(map));
+      D3D12_RANGE empty{};
+      tileStorage_[slot].readback->Unmap(0, &empty);
+    }
     sparseAtlases_.ApplyVisibility(
-        batch, {static_cast<const std::uint64_t *>(data) + slot * Visibility::Limit, batch.count});
+        batch, {static_cast<const std::uint64_t *>(data) + slot * Visibility::Limit, batch.count},
+        mapped ? &map : nullptr);
     D3D12_RANGE none{};
     visibilityData_->Unmap(0, &none);
   }

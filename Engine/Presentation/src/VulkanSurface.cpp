@@ -35,6 +35,7 @@
 #include "SceneSkinSpirv.h"
 #endif
 #if defined(NEXORA_SPARSE_TILE_SPIRV)
+#include "SparseMapSpirv.h"
 #include "SparseTileSpirv.h"
 #endif
 #define NEXORA_HAS_NATIVE_UI_SHADERS 1
@@ -382,6 +383,9 @@ public:
     bcTextures_ = enabled.textureCompressionBC;
     if (sparseFamily != UINT32_MAX && supported.sparseBinding && supported.sparseResidencyImage2D) {
       enabled.sparseBinding = enabled.sparseResidencyImage2D = VK_TRUE;
+#if defined(NEXORA_SPARSE_TILE_SPIRV)
+      enabled.fragmentStoresAndAtomics = supported.fragmentStoresAndAtomics;
+#endif
       if (sparseFamily != queueFamily_ && sparseFamily != copyFamily_ &&
           sparseFamily != computeFamily_) {
         auto &entry = infos[familyCount];
@@ -439,6 +443,7 @@ public:
     if (enabled.sparseBinding)
       vkGetDeviceQueue(device_, sparseFamily, 0, &sparseQueue_);
     sparseAtlases_.Configure(descriptor.gpuMemory.sparseAtlases, !!sparseQueue_);
+    tileAtomics_ = enabled.fragmentStoresAndAtomics && sparseAtlases_.Supported();
     VkCommandPoolCreateInfo poolCreate{};
     poolCreate.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
     poolCreate.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
@@ -1638,6 +1643,12 @@ public:
     if (frame.timestamps)
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                           1);
+    if (frame.visibility.mapRecorded) {
+      VkMemoryBarrier host{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT,
+                           VK_ACCESS_HOST_READ_BIT};
+      vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                           VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, nullptr, 0, nullptr);
+    }
     if (frame.graphicsStats)
       vkCmdEndQuery(frame.commands, frame.graphicsStats, 0);
     if (frame.performance)
@@ -1923,6 +1934,10 @@ private:
   using Visibility = detail::SparseAtlasCache::Visibility;
   struct Frame {
     VkQueryPool visibilityPool{};
+    VkBuffer tileBits{};
+    VkDeviceMemory tileMemory{};
+    VkDescriptorPool tilePool{};
+    VkDescriptorSet tileSet{};
     Visibility visibility{};
     std::vector<SparseBindings> sparseBindings;
     VkSemaphore sparseAfter{}, sparseReady{};
@@ -1980,8 +1995,18 @@ private:
       std::array<std::uint64_t, Visibility::Limit> values{};
       if (vkGetQueryPoolResults(device_, frame.visibilityPool, 0, batch.count, sizeof(values),
                                 values.data(), sizeof(values[0]),
-                                VK_QUERY_RESULT_64_BIT) == VK_SUCCESS)
-        sparseAtlases_.ApplyVisibility(batch, std::span(values).first(batch.count));
+                                VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+        Visibility::TileMap map{};
+        void *data{};
+        const bool mapped = batch.mapRecorded && vkMapMemory(device_, frame.tileMemory, 0,
+                                                             sizeof(map), 0, &data) == VK_SUCCESS;
+        if (mapped) {
+          std::memcpy(map.data(), data, sizeof(map));
+          vkUnmapMemory(device_, frame.tileMemory);
+        }
+        sparseAtlases_.ApplyVisibility(batch, std::span(values).first(batch.count),
+                                       mapped ? &map : nullptr);
+      }
       batch.submitted = false;
     }
     if (!frame.timingSequence)
@@ -2338,11 +2363,12 @@ private:
   }
   template <class Write>
   bool StageTextureBuffer(VkDeviceSize bytes, VkBuffer &staging, VkDeviceMemory &memory,
-                          Write write) {
+                          Write write,
+                          VkBufferUsageFlags usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT) {
     VkBufferCreateInfo create{};
     create.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     create.size = bytes;
-    create.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    create.usage = usage;
     VkBuffer buffer{};
     if (vkCreateBuffer(device_, &create, nullptr, &buffer) != VK_SUCCESS)
       return false;
@@ -3432,6 +3458,7 @@ private:
       if ((frame.timingSequence || frame.visibility.submitted) &&
           vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
         CollectGpuTiming(frame);
+      DestroyTileStorage(frame);
       if (frame.visibilityPool)
         vkDestroyQueryPool(device_, frame.visibilityPool, nullptr);
       if (frame.performance)
@@ -3520,6 +3547,9 @@ private:
     sceneRenderPass_ = VK_NULL_HANDLE;
     sceneOverlayRenderPass_ = VK_NULL_HANDLE;
     DestroyUiResources(preserve_textures);
+    if (tileSetLayout_)
+      vkDestroyDescriptorSetLayout(device_, tileSetLayout_, nullptr);
+    tileSetLayout_ = VK_NULL_HANDLE;
     for (const auto view : imageViews_)
       vkDestroyImageView(device_, view, nullptr);
     imageViews_.clear();

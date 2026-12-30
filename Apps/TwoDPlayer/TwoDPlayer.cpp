@@ -1499,6 +1499,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"sparse_visibility_samples\":" + std::to_string(gpu.sparseAtlases.visibilitySamples) +
         ",\"sparse_visible_draws\":" + std::to_string(gpu.sparseAtlases.visibleDraws) +
         ",\"sparse_tile_probes\":" + std::to_string(gpu.sparseAtlases.tileProbes) +
+        ",\"sparse_tile_maps\":" + std::to_string(gpu.sparseAtlases.tileMaps) +
+        ",\"sparse_map_tiles\":" + std::to_string(gpu.sparseAtlases.mapTiles) +
         ",\"sparse_tile_probe_hits\":" + std::to_string(gpu.sparseAtlases.tileProbeHits) +
         ",\"sparse_probes_by_source\":{\"base\":" +
         std::to_string(gpu.sparseAtlases.probesBySource[0]) +

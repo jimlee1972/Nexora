@@ -1417,6 +1417,10 @@ public:
     meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
     tilePipelines_ = {};
     tileShader_.Reset();
+    mapShader_.Reset();
+    mapPipelines_ = {};
+    tileStorage_ = {};
+    tileZeros_.Reset();
     visibilityHeap_.Reset();
     visibilityData_.Reset();
     visibility_ = {};
@@ -1765,7 +1769,7 @@ private:
     range.NumDescriptors = 1;
     range.BaseShaderRegister = 0;
     range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-    D3D12_ROOT_PARAMETER parameters[4]{};
+    D3D12_ROOT_PARAMETER parameters[5]{};
     parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
     parameters[0].Constants.ShaderRegister = 0;
     parameters[0].Constants.Num32BitValues = 4 + sizeof(Visibility::Constants) / 4;
@@ -1790,7 +1794,10 @@ private:
     sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     sampler.MaxLOD = D3D12_FLOAT32_MAX;
     D3D12_ROOT_SIGNATURE_DESC root{};
-    root.NumParameters = 4;
+    parameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+    parameters[4].Descriptor.ShaderRegister = 3;
+    parameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    root.NumParameters = 5;
     root.pParameters = parameters;
     D3D12_STATIC_SAMPLER_DESC samplers[3]{sampler, sampler, sampler};
     samplers[1].ShaderRegister = 4;

@@ -136,12 +136,23 @@ the clamped base UV or the scaled and translated emission UV. Each mask
 uses its screen transform, inset bounds and fixed level zero. The residency
 planner also limits mask-only demand to level zero. D3D12 uses the mask
 layer's nearest flag and a linear emission sampler. Vulkan uses each
-texture's sampler. Fragments outside the chosen tile and filtered mip
-footprint are discarded. The second query replaces the coarse hint for
-that page and draw only. The result covers only the selected source.
+texture's sampler.
 
-D3D12 compiles the optional pixel shader once per surface. Vulkan builds
-the probe when glslangValidator is available at configuration time.
+On D3D12 and Vulkan with fragment storage atomics, the replay marks a
+bit for each tile touched by the filtered footprint, including adjacent
+tiles and mip levels. Each map holds three 4096-bit planes in native
+tile order. A fenced frame slot owns its storage. D3D12 clears the UAV
+from an upload buffer and copies it into a readback buffer. Vulkan resets
+a coherent storage buffer before submission and makes shader writes
+visible to the host before signaling the frame fence. The CPU consumes
+only the selected draw's candidate pages that still have the original
+binding. The map covers one source of one draw per frame.
+
+If the base grid exceeds 4096 tiles, storage allocation fails or the
+map pipeline is unavailable, the single-tile query still works. A failed
+map read retains draw-level visibility. D3D12 caches both pixel shader
+variants per surface. Vulkan builds the variants when glslangValidator
+is available at configuration time.
 Without a probe pipeline the ordinary visibility path still runs.
 Replay work contributes to GPU timing and invocation counts. The cache merges
 overlapping draws for the same frame. It checks the original atlas

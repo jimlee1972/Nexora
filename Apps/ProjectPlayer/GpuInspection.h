@@ -363,7 +363,8 @@ public:
         << R"(,"feedback_samples":)" << sparse.feedbackSamples << R"(,"feedback_hot_tiles":)"
         << sparse.feedbackHotTiles << R"(,"visibility_samples":)" << sparse.visibilitySamples
         << R"(,"visible_draws":)" << sparse.visibleDraws << R"(,"tile_probes":)"
-        << sparse.tileProbes << R"(,"tile_probe_hits":)" << sparse.tileProbeHits;
+        << sparse.tileProbes << R"(,"tile_probe_hits":)" << sparse.tileProbeHits
+        << R"(,"tile_maps":)" << sparse.tileMaps << R"(,"map_tiles":)" << sparse.mapTiles;
     const auto byMip = [&](const auto &values) {
       out << '[' << values[0] << ',' << values[1] << ',' << values[2] << ']';
     };

@@ -409,6 +409,37 @@ void CheckSparseAtlas() {
                 layered.patches.size() == 4,
             "missing multi-level edge coverage");
     layered.Commit(stats, 2);
+    {
+      SparseAtlasCache mapped;
+      mapped.Configure(true, true);
+      auto packet = draw;
+      packet.world.textureUploads = std::span(&atlas.source, 1);
+      std::map<std::uint64_t, unsigned> textures;
+      Require(mapped.Prepare(
+                  packet, 1, textures, [&](SparseAtlas &a) { return a.Begin(packet, 128, 128, 3); },
+                  [](SparseAtlas &) { return false; },
+                  [](const UiTextureUpload &) { return false; }),
+              "tile map admission failed");
+      SparseAtlasCache::Visibility batch{};
+      Require(mapped.Track(batch, 1, draw.world, cmd), "missing map candidates");
+      auto constants = mapped.Probe(batch, cmd);
+      Require(constants && constants->FitsMap() &&
+                  constants->grid == std::array<unsigned, 4>{w, h, 128, 128},
+              "wrong tile map grid");
+      constants->grid = {4096, 4096, 32, 64};
+      Require(!constants->FitsMap(), "oversized grid admitted");
+      batch.mapRecorded = batch.submitted = true;
+      SparseAtlasCache::Visibility::TileMap bits{};
+      // The odd edge spans two base tiles (70,71) and one per secondary mip.
+      for (unsigned bit : {71U, 4096U + 15, 8192U + 3})
+        bits[bit / 32] |= 1U << (bit % 32);
+      mapped.ApplyVisibility(batch, std::array<std::uint64_t, 2>{1, 1}, &bits);
+      const auto result = mapped.Diagnostics();
+      Require(result.tileMaps == 1 && result.mapTiles == 4 && result.tileProbes == 4 &&
+                  result.tileProbeHits == 3 &&
+                  result.hitsByMip == std::array<std::uint64_t, 3>{1, 1, 1},
+              "tile map lost mip or edge bits");
+    }
     auto maskOnly = std::make_shared<SpriteMaskStack>();
     maskOnly->textures[0] = 45;
     maskOnly->interaction = maskOnly->count = 1;

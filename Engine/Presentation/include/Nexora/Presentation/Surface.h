@@ -54,7 +54,7 @@ struct SparseAtlasDiagnostics final {
   std::uint64_t multiLevelAtlases{}, secondaryTiles{}, deviceCopyBytes{};
   std::uint64_t predictedTiles{}, feedbackSamples{}, feedbackHotTiles{};
   std::uint64_t visibilitySamples{}, visibleDraws{};
-  std::uint64_t tileProbes{}, tileProbeHits{};
+  std::uint64_t tileProbes{}, tileProbeHits{}, tileMaps{}, mapTiles{};
   std::array<std::uint64_t, 3> probesByMip{}, hitsByMip{}, probesBySource{};
 };
 

@@ -479,10 +479,20 @@ public:
   struct Visibility {
     static constexpr unsigned Limit = 17; // 16 ordinary queries plus one filtered replay
     unsigned probeIndex{Limit}, probePage{};
+    // One 4096-bit plane per dynamic mip, row-major in native tile units.
+    static constexpr unsigned PlaneBits = 4096;
+    using TileMap = std::array<std::uint32_t, PlaneBits / 32 * SparseAtlas::MaxTiledLevels>;
+    bool mapRecorded{};
     struct Constants {
       std::array<float, 4> bounds, rectangle, extent, mapping, row;
+      std::array<std::uint32_t, 4> grid{};
+      bool FitsMap() const {
+        return grid[2] && grid[3] &&
+               ((grid[0] + grid[2] - 1) / grid[2]) * ((grid[1] + grid[3] - 1) / grid[3]) <=
+                   PlaneBits;
+      }
     };
-    static_assert(sizeof(Constants) == 80);
+    static_assert(sizeof(Constants) == 96);
     struct Source {
       std::uint64_t id{};
       SparseAtlas::Role role{};
@@ -577,6 +587,7 @@ public:
         a.nextProbe[draw.role == Role::Mask ? 2 + draw.layer : static_cast<unsigned>(draw.role)];
     Visibility::Constants constants{};
     constants.bounds = command.sampleBounds;
+    constants.grid = {a.source.width, a.source.height, a.pages.width, a.pages.height};
     bool nearest = a.source.nearest;
     if (draw.role == Role::Mask) {
       if (!command.spriteMask || draw.layer >= command.spriteMask->count ||
@@ -614,7 +625,8 @@ public:
     }
     return {};
   }
-  void ApplyVisibility(const Visibility &batch, std::span<const std::uint64_t> values) {
+  void ApplyVisibility(const Visibility &batch, std::span<const std::uint64_t> values,
+                       const Visibility::TileMap *map = nullptr) {
     if (!batch.submitted || values.size() != batch.count || batch.count > Visibility::Limit)
       return;
     for (unsigned j = 0; j < batch.count; ++j) {
@@ -626,14 +638,27 @@ public:
         continue;
       auto &a = it->second;
       bool applied = false;
+      const bool selected = j + 1 == batch.probeIndex && batch.probeIndex < batch.count;
+      const bool mapped = selected && batch.mapRecorded && map;
       for (unsigned i = 0; i < a.live.size(); ++i) {
         if (!draw.pages[i] || draw.frame < a.boundFrame[i] || draw.frame < a.visibilityFrame[i])
           continue;
         if (draw.frame > a.visibilityFrame[i])
           a.heat[i] = 0;
         a.visibilityFrame[i] = draw.frame;
-        if (j + 1 == batch.probeIndex && batch.probeIndex < batch.count && i == batch.probePage) {
-          const bool hit = values[batch.probeIndex] != 0;
+        if (mapped || (selected && !batch.mapRecorded && i == batch.probePage)) {
+          bool hit = values[batch.probeIndex] != 0;
+          if (mapped) {
+            const auto &[region, level] = a.live[i];
+            const unsigned columns =
+                ((a.source.width >> level) + a.pages.width - 1) / a.pages.width;
+            const auto bit = level * Visibility::PlaneBits + region.y / a.pages.height * columns +
+                             region.x / a.pages.width;
+            if (bit >= map->size() * 32)
+              continue;
+            hit = ((*map)[bit / 32] & (1U << (bit % 32))) != 0;
+            ++stats_.mapTiles;
+          }
           ++stats_.tileProbes;
           ++stats_.probesBySource[static_cast<unsigned>(draw.role)];
           stats_.tileProbeHits += hit;
@@ -646,6 +671,7 @@ public:
       }
       if (applied) {
         ++stats_.visibilitySamples;
+        stats_.tileMaps += mapped;
         stats_.visibleDraws += values[j] != 0;
       }
     }

@@ -37,6 +37,12 @@ if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_VULKAN_BACKEND AND
               -o "${tile_header}" "${tile_shader}"
       DEPENDS "${tile_shader}" VERBATIM)
     target_sources(NexoraPresentation PRIVATE "${tile_header}")
+    set(map_header "${CMAKE_CURRENT_BINARY_DIR}/SparseMapSpirv.h")
+    add_custom_command(OUTPUT "${map_header}"
+      COMMAND "${NEXORA_SCENE_GLSLANG}" -V -DNEXORA_TILE_MAP=1 --target-env vulkan1.0 --vn nexoraSparseMapSpirv
+              -o "${map_header}" "${tile_shader}"
+      DEPENDS "${tile_shader}" VERBATIM)
+    target_sources(NexoraPresentation PRIVATE "${map_header}")
     target_compile_definitions(NexoraPresentation PRIVATE NEXORA_SPARSE_TILE_SPIRV=1)
     set(skin_header "${CMAKE_CURRENT_BINARY_DIR}/SceneSkinSpirv.h")
     set(skin_shader "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene_skin.comp")

@@ -1368,14 +1368,27 @@ def summarize_gpu(gpu):
                 and (not sparse["visibility_samples"] or sparse["creations"]),
                 "Invalid sparse draw visibility",
             )
-        if "tile_probes" in sparse or "tile_probe_hits" in sparse:
+        if any(
+            k in sparse
+            for k in ("tile_probes", "tile_probe_hits", "tile_maps", "map_tiles")
+        ):
+            maps = sparse.get("tile_maps", 0)
+            mapped = sparse.get("map_tiles", 0)
+            require(
+                ("tile_maps" in sparse) == ("map_tiles" in sparse)
+                and type(maps) is int
+                and type(mapped) is int
+                and 0 <= maps <= mapped <= min(256 * maps, (1 << 64) - 1)
+                and maps <= sparse.get("visibility_samples", -1),
+                "Invalid sparse tile map coverage",
+            )
             require(
                 type(sparse.get("tile_probes")) is int
                 and type(sparse.get("tile_probe_hits")) is int
+                and 0 <= sparse["tile_probe_hits"] <= sparse["tile_probes"] < 1 << 64
                 and 0
-                <= sparse["tile_probe_hits"]
-                <= sparse["tile_probes"]
-                <= sparse.get("visibility_samples", -1),
+                <= sparse["tile_probes"] - mapped
+                <= sparse["visibility_samples"] - maps,
                 "Invalid sparse mip tile feedback",
             )
         if "probes_by_mip" in sparse or "hits_by_mip" in sparse:

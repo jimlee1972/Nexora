@@ -36,7 +36,7 @@ bool CreateTwoDLinearRoots() {
   range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
   range.NumDescriptors = 1;
   range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-  D3D12_ROOT_PARAMETER parameters[9]{};
+  D3D12_ROOT_PARAMETER parameters[10]{};
   parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
   parameters[0].Constants.Num32BitValues = 4 + sizeof(Visibility::Constants) / 4;
   parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
@@ -74,7 +74,10 @@ bool CreateTwoDLinearRoots() {
   sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
   sampler.MaxLOD = D3D12_FLOAT32_MAX;
   D3D12_ROOT_SIGNATURE_DESC root{};
-  root.NumParameters = 9;
+  parameters[9].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+  parameters[9].Descriptor.ShaderRegister = 3;
+  parameters[9].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+  root.NumParameters = 10;
   root.pParameters = parameters;
   D3D12_STATIC_SAMPLER_DESC samplers[4]{sampler, sampler, sampler, sampler};
   samplers[1].ShaderRegister = 1;

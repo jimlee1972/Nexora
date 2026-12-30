@@ -2,7 +2,86 @@
 // Only graphics and an eligible Copy queue access the image contents.
 detail::SparseAtlasCache sparseAtlases_;
 VkQueue sparseQueue_{};
-std::array<VkPipeline, 4> tilePipelines_{};
+std::array<VkPipeline, 4> tilePipelines_{}, mapPipelines_{};
+bool tileAtomics_{};
+VkDescriptorSetLayout tileSetLayout_{};
+std::array<VkPipelineLayout, 2> mapLayouts_{};
+bool EnsureMapLayout(unsigned world) {
+  if (!tileAtomics_)
+    return false;
+  if (mapLayouts_[world])
+    return true;
+  if (!tileSetLayout_) {
+    VkDescriptorSetLayoutBinding binding{0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1,
+                                         VK_SHADER_STAGE_FRAGMENT_BIT, nullptr};
+    VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+                                         nullptr, 0, 1, &binding};
+    VkDescriptorSetLayout layout{};
+    if (vkCreateDescriptorSetLayout(device_, &info, nullptr, &layout) != VK_SUCCESS)
+      return false;
+    tileSetLayout_ = layout;
+  }
+  // Keep sets 0..2 and the push range compatible. The next ordinary
+  // draw always restores its mask at set 3.
+  const VkDescriptorSetLayout layouts[]{uiDescriptorLayout_,
+                                        world ? twoDLightingLayout_ : uiDescriptorLayout_,
+                                        uiDescriptorLayout_, tileSetLayout_};
+  const VkPushConstantRange range{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                                  16 + sizeof(Visibility::Constants)};
+  VkPipelineLayoutCreateInfo info{
+      VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 4, layouts, 1, &range};
+  VkPipelineLayout layout{};
+  if (vkCreatePipelineLayout(device_, &info, nullptr, &layout) != VK_SUCCESS)
+    return false;
+  mapLayouts_[world] = layout;
+  return true;
+}
+void DestroyTileStorage(Frame &frame) {
+  if (frame.tilePool)
+    vkDestroyDescriptorPool(device_, frame.tilePool, nullptr);
+  if (frame.tileBits)
+    vkDestroyBuffer(device_, frame.tileBits, nullptr);
+  if (frame.tileMemory)
+    FreeMemory(device_, frame.tileMemory, nullptr);
+  frame.tilePool = VK_NULL_HANDLE;
+  frame.tileSet = VK_NULL_HANDLE;
+  frame.tileBits = VK_NULL_HANDLE;
+  frame.tileMemory = VK_NULL_HANDLE;
+}
+bool PrepareTileStorage(Frame &frame) {
+  constexpr auto size = sizeof(Visibility::TileMap);
+  if (frame.tileSet) {
+    void *data{};
+    if (vkMapMemory(device_, frame.tileMemory, 0, size, 0, &data) != VK_SUCCESS)
+      return false;
+    std::memset(data, 0, size);
+    vkUnmapMemory(device_, frame.tileMemory);
+    return true;
+  }
+  VkDescriptorPoolSize poolSize{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1};
+  VkDescriptorPoolCreateInfo info{
+      VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, nullptr, 0, 1, 1, &poolSize};
+  VkDescriptorPool pool{};
+  if (vkCreateDescriptorPool(device_, &info, nullptr, &pool) != VK_SUCCESS)
+    return false;
+  frame.tilePool = pool;
+  VkDescriptorSetAllocateInfo allocation{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, nullptr,
+                                         pool, 1, &tileSetLayout_};
+  VkDescriptorSet set{};
+  if (vkAllocateDescriptorSets(device_, &allocation, &set) != VK_SUCCESS ||
+      !StageTextureBuffer(
+          size, frame.tileBits, frame.tileMemory, [&](void *p) { std::memset(p, 0, size); },
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)) {
+    DestroyTileStorage(frame);
+    return false;
+  }
+  VkDescriptorBufferInfo buffer{frame.tileBits, 0, size};
+  VkWriteDescriptorSet write{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, set,     0,      0, 1,
+                             VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,      nullptr, &buffer, nullptr};
+  vkUpdateDescriptorSets(device_, 1, &write, 0, nullptr);
+  frame.tileSet = set;
+  return true;
+}
 void CreateTilePipeline([[maybe_unused]] VkGraphicsPipelineCreateInfo pipeline,
                         [[maybe_unused]] unsigned index) {
 #if defined(NEXORA_SPARSE_TILE_SPIRV)
@@ -24,6 +103,18 @@ void CreateTilePipeline([[maybe_unused]] VkGraphicsPipelineCreateInfo pipeline,
                                 &tilePipelines_[index]) != VK_SUCCESS)
     tilePipelines_[index] = VK_NULL_HANDLE;
   vkDestroyShaderModule(device_, fragment, nullptr);
+  if (!tilePipelines_[index] || !EnsureMapLayout(index / 2))
+    return;
+  shader.codeSize = sizeof(nexoraSparseMapSpirv);
+  shader.pCode = nexoraSparseMapSpirv;
+  if (vkCreateShaderModule(device_, &shader, nullptr, &fragment) != VK_SUCCESS)
+    return;
+  stages[1].module = fragment;
+  pipeline.layout = mapLayouts_[index / 2];
+  if (vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr,
+                                &mapPipelines_[index]) != VK_SUCCESS)
+    mapPipelines_[index] = VK_NULL_HANDLE;
+  vkDestroyShaderModule(device_, fragment, nullptr);
 #endif
 }
 void DestroyTilePipelines(unsigned first) {
@@ -31,7 +122,14 @@ void DestroyTilePipelines(unsigned first) {
     if (tilePipelines_[i])
       vkDestroyPipeline(device_, tilePipelines_[i], nullptr);
     tilePipelines_[i] = VK_NULL_HANDLE;
+    if (mapPipelines_[i])
+      vkDestroyPipeline(device_, mapPipelines_[i], nullptr);
+    mapPipelines_[i] = VK_NULL_HANDLE;
   }
+  auto &layout = mapLayouts_[first / 2];
+  if (layout)
+    vkDestroyPipelineLayout(device_, layout, nullptr);
+  layout = VK_NULL_HANDLE;
 }
 void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
   auto pipeline = tilePipelines_[(world ? 2 : 0) + (command.instanceCount ? 1 : 0)];
@@ -45,6 +143,13 @@ void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
     vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
                             world ? twoDLinearLayout_ : uiPipelineLayout_, 0, 1,
                             &uiTextures_.at(id).descriptor, 0, nullptr);
+  const auto mapped = mapPipelines_[(world ? 2 : 0) + (command.instanceCount ? 1 : 0)];
+  if (mapped && constants->FitsMap() && PrepareTileStorage(frame)) {
+    vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, mapLayouts_[world], 3,
+                            1, &frame.tileSet, 0, nullptr);
+    frame.visibility.mapRecorded = true;
+    pipeline = mapped;
+  }
   vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
   vkCmdPushConstants(frame.commands, world ? twoDLinearLayout_ : uiPipelineLayout_,
                      VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 16,

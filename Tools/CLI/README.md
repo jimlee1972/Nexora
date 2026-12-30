@@ -906,7 +906,12 @@ footprint tests. `tile_probe_hits` counts positive results. `probes_by_mip`
 and `hits_by_mip` split these totals across the first three levels of
 the selected mip chain. `probes_by_source` splits accepted probes into
 `base`, `emission` and `mask`. Their sum must equal `tile_probes`.
-Masks always use mip zero. A miss describes only the chosen draw,
+Masks always use mip zero. New Players count accepted GPU bitmaps in
+`tile_maps` and their evaluated pages in `map_tiles`. One bitmap covers
+1 to 256 live candidates of one sampled draw. `tile_probes` counts
+pages, so it can exceed `visibility_samples`. Subtract `map_tiles` from
+`tile_probes` to count single-tile results.
+A miss describes only the chosen draw,
 source and tile.
 `tile_probe_recorded` flags each retained GPU sample that includes an
 extra draw with color writes disabled. `gpu.tile_probe_submissions` sums
