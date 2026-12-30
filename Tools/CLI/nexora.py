@@ -6,6 +6,7 @@ import base64
 import binascii
 import collections
 import concurrent.futures
+import copy
 import hashlib
 import io
 import json
@@ -778,7 +779,21 @@ CONTROL = {
     ),
     "player_session_save": (
         "Save a paused snapshot or verified fixed-step journal to --session-file. Journal restore repeats trusted callbacks.",
-        obj({"sessionRevision": TOKEN}, dryRun=DRY),
+        obj({"sessionRevision": TOKEN}, dryRun=DRY, background=FLAG),
+    ),
+    "player_session_write_status": (
+        "Poll the most recent background session write or wait for publication.",
+        obj({}, wait=FLAG),
+    ),
+    "player_session_autosave": (
+        "Schedule background saves after paused player_step calls. Zero disables future captures.",
+        obj(
+            {
+                "sessionRevision": TOKEN,
+                "everyTicks": {"type": "integer", "minimum": 0, "maximum": 1000000},
+            },
+            dryRun=DRY,
+        ),
     ),
     "player_session_inspect": (
         "Inspect session format, revision and tick without exposing state bytes.",
@@ -1883,21 +1898,25 @@ class ReplayFile:
                 with os.fdopen(
                     os.open(
                         stage,
-                        os.O_WRONLY
-                        | os.O_CREAT
-                        | os.O_EXCL
-                        | getattr(os, "O_BINARY", 0),
+                        os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
                         0o600,
                     ),
-                    "wb",
+                    "w+b",
                 ) as out:
-                    out.write(raw)
-                    view = memoryview(payload)
-                    for at in range(0, len(view), SESSION_CHUNK_BYTES):
-                        out.write(view[at : at + SESSION_CHUNK_BYTES])
+                    session = "sessionRevision" in result["result"]
+                    cloned = (
+                        session and expected != "0" and clone_session(self.path, out)
+                    )
+                    stats = stage_session(out, raw, payload, cloned)
                     out.flush()
                     os.fsync(out.fileno())
                 os.replace(stage, self.path)
+                if (
+                    session
+                    and cloned
+                    and stats["reusedBytes"] != len(raw) + len(payload)
+                ):
+                    result["result"]["incremental"] = stats
             return result
         finally:
             owner.close()
@@ -1933,6 +1952,48 @@ def write_world(stream, world):
     for at in range(0, len(view), SESSION_CHUNK_BYTES):
         stream.write(binascii.hexlify(view[at : at + SESSION_CHUNK_BYTES]))
     stream.write(b"\n")
+
+
+def clone_session(source, target):
+    """Seed the private staging inode using filesystem copy-on-write."""
+    if not sys.platform.startswith("linux"):
+        return False
+    import fcntl
+
+    try:
+        with source.open("rb") as previous:
+            fcntl.ioctl(
+                target.fileno(),
+                getattr(fcntl, "FICLONE", 0x40049409),
+                previous.fileno(),
+            )
+        return True
+    except OSError:
+        target.seek(0)
+        target.truncate()
+        return False
+
+
+def stage_session(out, raw, payload, cloned):
+    # Only the private stage can be modified. Differing final lengths also
+    # require truncation when every surviving byte happened to match.
+    offset = written = 0
+    for region in (raw, payload):
+        view = memoryview(region)
+        for at in range(0, len(view), SESSION_CHUNK_BYTES):
+            part = view[at : at + SESSION_CHUNK_BYTES]
+            if cloned:
+                out.seek(offset)
+                if out.read(len(part)) == part:
+                    offset += len(part)
+                    continue
+                out.seek(offset)
+            if out.write(part) != len(part):
+                raise OSError("Short session write")
+            offset += len(part)
+            written += len(part)
+    out.truncate(offset)
+    return {"cloned": cloned, "writtenBytes": written, "reusedBytes": offset - written}
 
 
 class SessionFile(ReplayFile):
@@ -2194,6 +2255,8 @@ class SessionFile(ReplayFile):
             if len(metadata) > self.metadata_limit:
                 return failure("limit", "Session metadata exceeds 4 MiB")
             self.validate_record(dict(data, world=world), True)
+            # A growing tick string should not shift the entire binary payload.
+            metadata = metadata.ljust((len(metadata) + 4095) // 4096 * 4096, b" ")
             raw = self.magic + struct.pack("<I", len(metadata)) + metadata
         else:
             world = b""
@@ -2227,14 +2290,89 @@ class ControlledPlayer:
         self.exit_code = None
         self.last_error = None
         self.pid = None
+        self.save_pool = self.save_job = self.last_save = None
+        self.save_interval = self.save_elapsed = 0
+        self.save_revision = "0"
+
+    def collect_save(self, wait=False):
+        job = self.save_job
+        if job is None or (not wait and not job.done()):
+            return
+        self.save_job = None
+        try:
+            self.last_save = job.result()
+        except (
+            OSError,
+            ValueError,
+            OverflowError,
+            RecursionError,
+            TypeError,
+            KeyError,
+            RuntimeError,
+            MemoryError,
+        ):
+            self.last_save = failure(
+                "invalid_checkpoint", "Background publication failed"
+            )
+        if self.last_save["ok"]:
+            self.save_revision = self.last_save["result"]["sessionRevision"]
+        else:
+            self.save_interval = 0
+
+    def save_status(self, wait=False):
+        self.collect_save(wait)
+        return {
+            "ok": True,
+            "result": {
+                "pending": self.save_job is not None,
+                "everyTicks": self.save_interval,
+                "lastSave": self.last_save,
+            },
+        }
+
+    def queue_save(self, expected, data):
+        # The native frame belongs to this request only. Copy mutable setup,
+        # media and replay lists before the next command can edit them.
+        frozen = {k: (v if k == "world" else copy.deepcopy(v)) for k, v in data.items()}
+        if self.save_pool is None:
+            self.save_pool = concurrent.futures.ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="session-save"
+            )
+        self.save_job = self.save_pool.submit(
+            self.config.session.publish, expected, frozen, False
+        )
+        self.last_save = None
+        return {"ok": True, "result": {"queued": True, "tick": data["tick"]}}
+
+    def auto_step(self, commands, frames):
+        self.collect_save()
+        if not self.save_interval:
+            return self.save_status()["result"]
+        self.save_elapsed += frames
+        if self.save_elapsed >= self.save_interval and self.save_job is None:
+            self.save_elapsed %= self.save_interval
+            reply = self.dispatch(
+                commands,
+                "player_session_save",
+                {"background": True, "sessionRevision": self.save_revision},
+            )
+            if not reply["ok"]:
+                self.last_save = reply
+                self.save_interval = 0
+        return self.save_status()["result"]
 
     def close(self):
         self.finish()
+        if self.save_pool:
+            self.save_pool.shutdown()
+            self.save_pool = None
         if self.directory:
             self.directory.cleanup()
             self.directory = None
 
     def finish(self):
+        self.collect_save(True)
+        self.save_interval = 0
         proc, self.process = self.process, None
         if proc is None:
             return
@@ -2288,6 +2426,7 @@ class ControlledPlayer:
 
     def launch(self, package, backend, *, resume_replacement=False):
         self.close()
+        self.last_save = None
         self.directory = tempfile.TemporaryDirectory(prefix="nexora-player-")
         self.stderr.clear()
         self.last_error = self.exit_code = self.pid = None
@@ -2729,6 +2868,8 @@ class ControlledPlayer:
                         result["result"]["replayError"] = "limit"
                     else:
                         self.timeline.append(step)
+            if result["ok"] and name == "player_step" and self.save_interval:
+                result["result"]["autosave"] = self.auto_step(commands, args["frames"])
             return result
         except (ValueError, OSError, OverflowError, RecursionError, TypeError):
             return failure("invalid_replay", "Invalid or unavailable replay file")
@@ -2745,7 +2886,41 @@ class ControlledPlayer:
             if name.startswith("player_session_") or "sessionRevision" in args:
                 if not self.config.session:
                     return failure("unsupported", "Supply --session-file at launch")
+                if name == "player_session_write_status":
+                    return self.save_status(args.get("wait", False))
+                self.collect_save()
+                if name == "player_session_save":
+                    if self.save_job is not None:
+                        return failure("conflict", "A session publication is pending")
+                    if args.get("background") and args.get("dryRun"):
+                        return failure(
+                            "invalid_argument", "Preview writes are synchronous"
+                        )
+                if name == "player_session_autosave":
+                    if not self.process:
+                        return failure("not_running", "Start a Player first")
+                    interval = args["everyTicks"]
+                    if interval:
+                        try:
+                            if (
+                                self.save_job is not None
+                                or self.config.session.read(metadata_only=True)[0]
+                                != args["sessionRevision"]
+                            ):
+                                return failure(
+                                    "conflict", "Session revision changed or busy"
+                                )
+                        except (ValueError, OSError, RecursionError, OverflowError):
+                            return failure(
+                                "invalid_checkpoint", "Cannot inspect session file"
+                            )
+                    if not args.get("dryRun"):
+                        self.save_interval = interval
+                        self.save_elapsed = 0
+                        self.save_revision = args["sessionRevision"]
+                    return {"ok": True, "result": {"everyTicks": interval}}
                 if name == "player_session_inspect":
+                    self.collect_save(True)
                     try:
                         revision, data = self.config.session.read(metadata_only=True)
                     except (OSError, ValueError, RecursionError, OverflowError):
@@ -3186,7 +3361,10 @@ class ControlledPlayer:
                     return failure(
                         "player_failed", "Player drain failed. Inspect player_errors."
                     )
-                return {"ok": True, "result": {"stopped": True}}
+                stopped = {"stopped": True}
+                if self.last_save is not None:
+                    stopped["sessionWrite"] = self.last_save
+                return {"ok": True, "result": stopped}
             if name == "player_session_save":
                 if self.replay_identity() != self.session_identity:
                     return failure("conflict", "Session launch inputs changed")
@@ -3267,9 +3445,14 @@ class ControlledPlayer:
                 else:
                     return captured
                 try:
-                    return self.config.session.publish(
+                    if args.get("background"):
+                        return self.queue_save(args["sessionRevision"], data)
+                    reply = self.config.session.publish(
                         args["sessionRevision"], data, args.get("dryRun", False)
                     )
+                    if reply["ok"] and not args.get("dryRun"):
+                        self.save_revision = reply["result"]["sessionRevision"]
+                    return reply
                 except (OSError, ValueError, RecursionError, OverflowError):
                     return failure("invalid_checkpoint", "Cannot publish session file")
             if name in ("player_preset_save", "player_checkpoint_save"):

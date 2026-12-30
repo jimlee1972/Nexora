@@ -859,10 +859,43 @@ class ControlledPlayer(unittest.TestCase):
             error="limit",
         )
         call("material_reset", slot=0)
-        call("player_session_save", sessionRevision=saved["sessionRevision"])
+        queued = call(
+            "player_session_save",
+            sessionRevision=saved["sessionRevision"],
+            background=True,
+        )
+        self.assertTrue(queued["queued"])
+        status = call("player_session_write_status", wait=True)
+        self.assertFalse(status["pending"])
+        self.assertTrue(status["lastSave"]["ok"])
+        token = status["lastSave"]["result"]["sessionRevision"]
         data = json.loads((Path(root.name) / "project.nxsession").read_text())
         self.assertEqual(
             [s["name"] for s in data["steps"]], ["audio_source", "audio_source"]
+        )
+
+        call(
+            "player_session_autosave",
+            sessionRevision="0",
+            everyTicks=2,
+            error="conflict",
+        )
+        call(
+            "player_session_autosave", sessionRevision=token, everyTicks=2, dryRun=True
+        )
+        self.assertEqual(call("player_session_write_status")["everyTicks"], 0)
+        call("player_session_autosave", sessionRevision=token, everyTicks=2)
+        call("player_step", frames=1)
+        self.assertEqual(call("player_session_inspect")["sessionRevision"], token)
+        tick = call("player_step", frames=1)["tick"]
+        status = call("player_session_write_status", wait=True)
+        self.assertEqual(status["lastSave"]["result"]["tick"], tick)
+        live = call("player_session_inspect")
+        self.assertNotEqual(live["sessionRevision"], token)
+        call(
+            "player_session_autosave",
+            sessionRevision=live["sessionRevision"],
+            everyTicks=0,
         )
 
     def exercise_contacts(self, call, camera, light):

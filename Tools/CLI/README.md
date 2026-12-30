@@ -490,6 +490,43 @@ deferred unload keeps its bindings until the next frame ends. Package
 instances use the saved transition queue. External services, cached
 pointers and device resources are outside the snapshot.
 
+#### Incremental and background saves
+
+The launcher accepts the same `--session-file` for CLI and MCP. In a paused
+process, use revision `0` for a new file or the exact inspected revision.
+This example requests a save after every 120 acknowledged simulation ticks.
+
+```jsonl
+{"name":"player_session_autosave","arguments":{"sessionRevision":"0","everyTicks":120}}
+{"name":"player_step","arguments":{"frames":120}}
+{"name":"player_session_write_status","arguments":{"wait":true}}
+```
+
+The interval is 1 to 1,000,000 ticks. Zero disables future captures. The
+launcher checks the interval at the end of each successful `player_step`
+or resolved `checkEvery` batch. It does not split steps or capture during
+continuous playback. A busy writer defers capture until another step.
+The returned `autosave` status includes `pending`, `everyTicks` and the last
+publication reply. A failed write disables further automatic saves. Use the
+new `lastSave.result.sessionRevision` after each successful publication.
+
+Pass `background: true` to `player_session_save` for a single asynchronous
+write. A queued reply confirms only capture. Poll `player_session_write_status`
+or use `wait` for the final result. The Player still captures on its owner
+thread. One launcher worker serializes, verifies and atomically publishes
+the frozen data. Another save while busy returns a conflict. Inspection,
+stop and launcher shutdown drain pending writes. Previews are synchronous.
+Loading an older supported revision then saving over that revision migrates
+the current state through the normal validated restore path.
+
+On Linux filesystems supporting FICLONE, the worker clones the previous file
+into a private stage and writes only changed 64 KiB regions, including partial
+tails. Binary metadata is padded to a 4 KiB boundary to stabilize offsets.
+Changed cloned saves report written and reused bytes under `incremental`.
+Other filesystems use a complete staged write. Both paths verify the previous
+revision, sync the new file and replace the target atomically. Each result
+remains a standalone file with no dependency on a previous save.
+
 #### Session journals
 
 Check the `format` returned by `player_session_inspect` or `player_session_save`.
@@ -911,7 +948,7 @@ or transport errors because publication may already have succeeded.
 | Player scenes | scenes, scene_load, scene_unload |
 | Preset | preset_inspect, player_preset_save |
 | Checkpoint | checkpoint_inspect, player_checkpoint_save, player_start with checkpointRevision |
-| Direct session | player_session_inspect, player_session_save, player_start with sessionRevision |
+| Direct session | player_session_inspect, player_session_save, player_session_autosave, player_session_write_status, player_start with sessionRevision |
 | Fixed-step replay | player_replay_inspect, player_replay_save, player_replay_verify, player_replay_diff, player_start with replayRevision |
 | Physics3D | body, sphere, velocity, surface, angular, impulse, joint, joint_status, joint_remove, status, remove, raycast, overlap, overlap_sphere |
 | Animation | skeleton, skin, skin_status, unskin, clip, play, transition, pause, status |

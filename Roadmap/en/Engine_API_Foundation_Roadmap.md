@@ -121,7 +121,8 @@ clipping, masks and lighting alongside geometry. Native acceptance is pending.
 Large session saves stream through the private Player pipe with independent
 64 MiB World and Sprite budgets and a checksummed binary payload. The
 launcher checks prior large saves in chunks and writes the new file without
-duplicating the captured payload. Maximum handoff and damaged tail fixtures
+duplicating the captured payload. CLI and MCP share background session publication and tick-based autosave. Linux can reuse unchanged file ranges on clone-capable volumes. Other filesystems retain full atomic writes.
+Maximum handoff and damaged tail fixtures
 await execution.
 Direct snapshots also retain up to 129 MiB of mixer state, including module
 assets, retired PCM generations, playback positions, routing and gains.

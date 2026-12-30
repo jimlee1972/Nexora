@@ -77,6 +77,9 @@ class Commands(unittest.TestCase):
             b"R2 5 abcd 1",
             b"R2 1 a ",
             b"R3 1 a 1",
+            b"R3 2 1 a 1",
+            b"R3 34 1 a 1",
+            b"R3 03 1 a 1",
             b"R2 1048577 a 1",
         ):
             with self.assertRaises(ValueError):
@@ -84,6 +87,20 @@ class Commands(unittest.TestCase):
             with self.assertRaises(ValueError):
                 session.replacement_version(memoryview(damaged))
         self.assertEqual(session.read()[0], revision)
+
+    def test_reload_chain_identity(self):
+        client = runpy.run_path(str(CLIENT))
+        digest = client["file_digest"]
+        a = self.root / "second.so"
+        b = self.root / "third.so"
+        a.write_bytes(b"second")
+        b.write_bytes(b"third")
+        self.assertIsNone(digest(()))
+        self.assertEqual(digest((a,)), digest(a))
+        expected = digest((a, b))
+        self.assertNotEqual(expected, digest((b, a)))
+        b.write_bytes(b"changed")
+        self.assertNotEqual(expected, digest((a, b)))
 
     def test_session_media_compaction(self):
         client = runpy.run_path(str(CLIENT))
@@ -246,6 +263,20 @@ class Commands(unittest.TestCase):
         next_save = session.publish(revision, data, False)
         self.assertNotEqual(next_save["result"]["sessionRevision"], revision)
         self.assertEqual(session.read()[1], data)
+
+    def test_incremental_session_stage(self):
+        cli = runpy.run_path(str(CLIENT))
+        size = cli["SESSION_CHUNK_BYTES"]
+        stage = cli["stage_session"]
+        file = io.BytesIO(b"h" + b"a" * size + b"b" * size + b"old tail")
+        data = b"a" * size + b"c" * size + b"new"
+        stats = stage(file, b"h", data, True)
+        self.assertEqual(file.getvalue(), b"h" + data)
+        self.assertEqual(stats["writtenBytes"], size + 3)
+        self.assertEqual(stats["reusedBytes"], size + 1)
+        file = io.BytesIO()
+        self.assertEqual(stage(file, b"h", data, False)["reusedBytes"], 0)
+        self.assertEqual(file.getvalue(), b"h" + data)
 
     def test_texture_pages(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
