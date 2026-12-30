@@ -448,7 +448,7 @@ bool CreateTwoDLinearPipelines() {
   const VkDescriptorSetLayout allLayouts[]{layouts[0], twoDLightingLayout_, layouts[0],
                                            spriteMaskLayout_};
   const VkPushConstantRange push{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
-                                 sizeof(TwoDShaderConstants)};
+                                 16 + sizeof(Visibility::Constants)};
   const VkPipelineLayoutCreateInfo layoutCreate{
       VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, nullptr, 0, 4, allLayouts, 1, &push};
   if (vkCreatePipelineLayout(device_, &layoutCreate, nullptr, &twoDLinearLayout_) != VK_SUCCESS) {
@@ -866,7 +866,8 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
     vkCmdBindVertexBuffers(frame.commands, 0, 1, &f.uiUpload, &offset);
     vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
                       c.instanceCount ? twoDLinearInstancePipeline_ : twoDLinearPipeline_);
-    const bool tracked = BeginVisibility(frame, data.world, c);
+    const bool tracked = BeginVisibility(
+        frame, data.world, c, data.lighting ? &data.lighting->styles[commandIndex - 1] : nullptr);
     if (c.instanceCount) {
       vkCmdDraw(frame.commands, 6, c.instanceCount, 0, c.firstInstance);
       ++diagnostics_.spriteInstancedDrawCalls;

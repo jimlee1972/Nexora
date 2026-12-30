@@ -122,19 +122,23 @@ before recording an incomplete draw.
   devices stay dense.
 
 D3D12 and Vulkan record optional occlusion queries around up to 16 draws
-with a sparse base texture per frame in the UI and linear world paths.
+with a sparse base, mask or emission texture per frame in the UI and
+linear world paths. The cache rotates among available sources after a
+sweep of the tracked draws. It treats layers sharing an atlas separately.
 A nonzero sample count warms the conservative filtered footprint of that
 draw across tiled mips. This includes all instances of a visible batch,
 even if only one instance contributes.
 
 When the optional tile pipeline is available, one draw per frame can be
 replayed with color writes disabled. Selection rotates over tracked draws
-and candidate pages. The fragment shader queries the base sampler's LOD at
-the original clamped UV, then discards fragments outside the selected mip
-and tile. It tests point sampling or the bilinear footprint at adjacent
-mips. The second occlusion query replaces the coarse hint for that page
-and draw only. Mask and emission fetches are outside the probe. The result covers
-only the sampled footprint.
+and candidate pages. The fragment shader queries the sampler's LOD at
+the clamped base UV or the scaled and translated emission UV. Each mask
+uses its screen transform, inset bounds and fixed level zero. The residency
+planner also limits mask-only demand to level zero. D3D12 uses the mask
+layer's nearest flag and a linear emission sampler. Vulkan uses each
+texture's sampler. Fragments outside the chosen tile and filtered mip
+footprint are discarded. The second query replaces the coarse hint for
+that page and draw only. The result covers only the selected source.
 
 D3D12 compiles the optional pixel shader once per surface. Vulkan builds
 the probe when glslangValidator is available at configuration time.

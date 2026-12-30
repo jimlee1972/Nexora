@@ -904,7 +904,10 @@ nonzero coverage. These counters describe draws, including instanced
 batches. A separate `tile_probes` count tracks accepted mip-specific
 footprint tests. `tile_probe_hits` counts positive results. `probes_by_mip`
 and `hits_by_mip` split these totals across the first three levels of
-the selected mip chain. A miss describes only the chosen draw and tile.
+the selected mip chain. `probes_by_source` splits accepted probes into
+`base`, `emission` and `mask`. Their sum must equal `tile_probes`.
+Masks always use mip zero. A miss describes only the chosen draw,
+source and tile.
 `tile_probe_recorded` flags each retained GPU sample that includes an
 extra draw with color writes disabled. `gpu.tile_probe_submissions` sums
 these flags. Replays affect timings and pipeline counters even when a

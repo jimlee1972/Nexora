@@ -348,7 +348,8 @@ replacement heaps and dense fallbacks.
 separate secondary mip tiles, predicted uploads, Metal tile feedback and
 device copies during heap replacement. D3D12 and Vulkan also report accepted
 visibility queries and draws with nonzero coverage. Separate counters report
-accepted base texture mip probes and positive results. TwoDPlayer prefixes each field with `sparse_`. Hardware verification is pending.
+accepted mip probes and positive results. The source breakdown separates
+base textures, emission textures and masks even when they share an atlas. TwoDPlayer prefixes each field with `sparse_`. Hardware verification is pending.
 
 ## Compressed Atlas companions
 

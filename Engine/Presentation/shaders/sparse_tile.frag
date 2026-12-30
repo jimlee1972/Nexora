@@ -8,11 +8,20 @@ layout(push_constant) uniform Probe {
     vec4 bounds;
     vec4 rectangle;
     vec4 extent;
+    vec4 mapU;
+    vec4 mapV;
 } probe;
 
 void main() {
-    vec2 uv = clamp(textureUV, probe.bounds.xy, probe.bounds.zw);
-    float lod = max(0.0, textureQueryLod(atlas, uv).x);
+    bool mask = probe.mapV.w == 2.0;
+    vec2 uv = textureUV;
+    if (mask)
+        uv = vec2(dot(probe.mapU.xy, gl_FragCoord.xy) + probe.mapU.z,
+                  dot(probe.mapV.xy, gl_FragCoord.xy) + probe.mapV.z);
+    uv = clamp(uv, probe.bounds.xy, probe.bounds.zw);
+    if (probe.mapV.w == 1.0)
+        uv = uv * probe.mapU.xy + probe.mapU.zw;
+    float lod = mask ? 0.0 : max(0.0, textureQueryLod(atlas, uv).x);
     bool nearest = probe.extent.w != 0.0;
     float low = nearest ? floor(lod + 0.5) : floor(lod);
     float high = nearest ? low : ceil(lod);

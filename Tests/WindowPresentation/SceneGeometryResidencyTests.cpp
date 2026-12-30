@@ -62,6 +62,43 @@ void CheckSparseLayers() {
   };
   Require(atlas.patches.size() == 3 && contains(0, 0) && contains(7, 3) && contains(6, 5),
           "mask bounds or clamped, flipped emission coverage incorrect");
+  // The base is dense. A single sparse ID supplies flipped emission and two
+  // disjoint masks. Each replay must limit its pages to the selected source.
+  {
+    SparseAtlasCache cache;
+    cache.Configure(true, true);
+    auto packet = draw;
+    packet.world.textureUploads = std::span(&atlas.source, 1);
+    std::map<std::uint64_t, unsigned> textures;
+    Require(cache.Prepare(
+                packet, 1, textures, [&](SparseAtlas &a) { return a.Begin(packet, 128, 128); },
+                [](SparseAtlas &) { return false; }, [](const UiTextureUpload &) { return false; }),
+            "auxiliary atlas upload failed");
+    mask->layers[0].parameters[2] = 4;
+    for (unsigned frame = 1; frame <= 3; ++frame) {
+      SparseAtlasCache::Visibility batch{};
+      Require(cache.Track(batch, frame, draw.world, command, &style) &&
+                  batch.draws[0].pages.count() == 1,
+              "feedback mixed atlas sources");
+      auto probe = cache.Probe(batch, command, true);
+      Require(probe && probe->extent[2] == 0, "auxiliary probe missing");
+      if (frame == 1)
+        Require(probe->mapping == style.emissionUv && probe->row[3] == 1 &&
+                    probe->rectangle[0] == 768 && probe->rectangle[1] == 640 &&
+                    probe->extent[3] == 0,
+                "flipped emission replay mismatch");
+      else
+        Require(probe->row[3] == 2 && probe->rectangle[0] == (frame == 2 ? 0 : 896) &&
+                    probe->bounds[0] == mask->layers[frame - 2].rectangle[0] + .5F / side &&
+                    probe->extent[3] == (frame == 2 ? 1 : 0),
+                "mask UV or filtering mismatch");
+      batch.submitted = true;
+      cache.ApplyVisibility(batch, std::array<std::uint64_t, 2>{1, 1});
+    }
+    mask->layers[0].parameters[2] = 0;
+    Require(cache.Diagnostics().probesBySource == std::array<std::uint64_t, 3>{0, 1, 2},
+            "wrong probe source totals");
+  }
   // The only reference to this Atlas during warmup comes from emission.
   auto hiddenCommand = command;
   hiddenCommand.spriteMask.reset();
@@ -372,6 +409,20 @@ void CheckSparseAtlas() {
                 layered.patches.size() == 4,
             "missing multi-level edge coverage");
     layered.Commit(stats, 2);
+    auto maskOnly = std::make_shared<SpriteMaskStack>();
+    maskOnly->textures[0] = 45;
+    maskOnly->interaction = maskOnly->count = 1;
+    maskOnly->layers[0].rectangle = {0, 0, .03F, .03F};
+    maskOnly->layers[0].u[3] = maskOnly->layers[0].v[3] = .0005F;
+    auto maskCommand = cmd;
+    maskCommand.textureId = 46;
+    maskCommand.spriteMask = maskOnly;
+    auto masked = draw;
+    masked.world.commands = std::span(&maskCommand, 1);
+    SparseAtlas::Footprint footprint(layered);
+    Require(layered.Collect(masked, footprint) && footprint.Count() == 1 &&
+                footprint.levels[0]->Count() == 1,
+            "explicit level-zero mask requested secondary mips");
     auto clone = layered.Replacement(draw);
     Require(clone.patches.size() == 4 && clone.Copies(1, 1,
                                                       [](const auto &copy) {

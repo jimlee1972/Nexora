@@ -1393,6 +1393,19 @@ def summarize_gpu(gpu):
                 and sum(hits) == sparse.get("tile_probe_hits"),
                 "Invalid sparse per-mip probe counters",
             )
+        if "probes_by_source" in sparse:
+            sources = sparse["probes_by_source"]
+            require(
+                isinstance(sources, dict)
+                and set(sources) == {"base", "emission", "mask"}
+                and all(type(n) is int and n >= 0 for n in sources.values())
+                and sum(sources.values()) == sparse.get("tile_probes")
+                and (
+                    "probes_by_mip" not in sparse
+                    or sources["mask"] <= sparse["probes_by_mip"][0]
+                ),
+                "Invalid sparse probe sources",
+            )
         if "reserve_reductions" in sparse:
             require(
                 type(sparse["reserve_reductions"]) is int

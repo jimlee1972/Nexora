@@ -40,7 +40,7 @@ struct SparseAtlas {
   std::array<Region, MaxTiledLevels> prior{}, last{}, current{};
   unsigned predicted{};
   std::uint64_t generation{}, sampleFrame{};
-  unsigned nextProbe{};
+  std::array<unsigned, 2 + kMaximumSpriteMaskLayers> nextProbe{};
   std::vector<Tile> live;
   std::vector<Patch> patches;
 
@@ -106,7 +106,9 @@ struct SparseAtlas {
 
   // The rasterizer interpolates within each triangle. Unioning the entire
   // command's bounding box would also load every tile between distant quads.
-  bool Collect(const TwoDLinearDrawData &draw, Footprint &wanted) const {
+  enum class Role { Base, Emission, Mask, All };
+  bool Collect(const TwoDLinearDrawData &draw, Footprint &wanted, Role role = Role::All,
+               unsigned layerIndex = 0) const {
     const auto key = source.textureId;
     if (draw.lighting && draw.lighting->styles.size() != draw.world.commands.size())
       return false;
@@ -116,8 +118,8 @@ struct SparseAtlas {
     const auto texel = [](float value, unsigned size) {
       return (std::min)(static_cast<unsigned>(std::clamp(value, 0.f, 1.f) * size), size - 1);
     };
-    const auto add = [&](float u0, float v0, float u1, float v1) {
-      for (unsigned i = 0; i < tiledLevels; ++i) {
+    const auto add = [&](float u0, float v0, float u1, float v1, bool fixedMip = false) {
+      for (unsigned i = 0; i < (fixedMip ? 1U : tiledLevels); ++i) {
         const auto w = (std::max)(1U, source.width >> i), h = (std::max)(1U, source.height >> i);
         const auto x = texel((std::min)(u0, u1), w), y = texel((std::min)(v0, v1), h);
         const auto right = texel((std::max)(u0, u1), w), bottom = texel((std::max)(v0, v1), h);
@@ -130,25 +132,28 @@ struct SparseAtlas {
         const auto &cmd = data->commands[command];
         if (!cmd.elementCount)
           continue;
-        if (cmd.spriteMask) {
-          // sprite_mask.slang clamps every transformed screen coordinate
+        if (cmd.spriteMask && (role == Role::All || role == Role::Mask)) {
+          // All mask shaders explicitly sample level zero. sprite_mask.slang
+          // clamps every transformed screen coordinate
           // into this layer, even for fragments outside the visible mask.
           const auto &mask = *cmd.spriteMask;
           for (unsigned i = 0; i < mask.count; ++i) {
-            if (mask.textures[i] != key)
+            if (mask.textures[i] != key || (role == Role::Mask && i != layerIndex))
               continue;
             const auto &layer = mask.layers[i];
             const auto &r = layer.rectangle;
             const auto du = (std::min)(layer.u[3], (r[2] - r[0]) * .5F);
             const auto dv = (std::min)(layer.v[3], (r[3] - r[1]) * .5F);
-            if (!add(r[0] + du, r[1] + dv, r[2] - du, r[3] - dv))
+            if (!add(r[0] + du, r[1] + dv, r[2] - du, r[3] - dv, true))
               return false;
           }
         }
         const auto *style =
             data == &draw.world && draw.lighting ? &draw.lighting->styles[command] : nullptr;
-        const bool emission = style && style->emissionTexture == key;
-        if (cmd.textureId != key && !emission)
+        const bool base = (role == Role::Base || role == Role::All) && cmd.textureId == key;
+        const bool emission =
+            (role == Role::All || role == Role::Emission) && style && style->emissionTexture == key;
+        if (!base && !emission)
           continue;
         const auto include = [&](float u0, float v0, float u1, float v1) {
           const auto &bounds = cmd.sampleBounds;
@@ -156,7 +161,7 @@ struct SparseAtlas {
           u1 = std::clamp(u1, bounds[0], bounds[2]);
           v0 = std::clamp(v0, bounds[1], bounds[3]);
           v1 = std::clamp(v1, bounds[1], bounds[3]);
-          if (cmd.textureId == key && !add(u0, v0, u1, v1))
+          if (base && !add(u0, v0, u1, v1))
             return false;
           if (!emission)
             return true;
@@ -475,32 +480,73 @@ public:
     static constexpr unsigned Limit = 17; // 16 ordinary queries plus one filtered replay
     unsigned probeIndex{Limit}, probePage{};
     struct Constants {
-      std::array<float, 4> bounds, rectangle, extent;
+      std::array<float, 4> bounds, rectangle, extent, mapping, row;
     };
-    static_assert(sizeof(Constants) == 48);
+    static_assert(sizeof(Constants) == 80);
+    struct Source {
+      std::uint64_t id{};
+      SparseAtlas::Role role{};
+      unsigned layer{};
+    };
     struct Draw {
       std::uint64_t id{}, generation{}, frame{};
       std::bitset<256> pages{};
+      SparseAtlas::Role role{};
+      unsigned layer{};
+      std::array<float, 4> emissionUv{};
     };
     std::array<Draw, Limit> draws{};
     unsigned count{};
     bool submitted{};
   };
-  bool Track(Visibility &batch, std::uint64_t frame, UiDrawData data,
-             const UiDrawCommand &command) {
+  bool Track(Visibility &batch, std::uint64_t frame, UiDrawData data, const UiDrawCommand &command,
+             const TwoDLightingStyle *style = nullptr) {
     if (batch.count >= Visibility::Limit - (batch.probeIndex == Visibility::Limit ? 1U : 0U) ||
         atlases_.empty())
       return false;
-    auto it = atlases_.find(command.textureId);
-    if (it == atlases_.end())
+    using Role = SparseAtlas::Role;
+    std::array<Visibility::Source, 2 + kMaximumSpriteMaskLayers> sources{};
+    unsigned count{};
+    const auto add = [&](std::uint64_t id, Role role, unsigned layer = 0) {
+      if (atlases_.contains(id))
+        sources[count++] = {id, role, layer};
+    };
+    add(command.textureId, Role::Base);
+    if (style && style->emission[3] > 0)
+      add(style->emissionTexture, Role::Emission);
+    if (auto *mask = command.spriteMask.get(); mask && mask->interaction) {
+      if (mask->count > kMaximumSpriteMaskLayers)
+        return false;
+      for (unsigned i = 0; i < mask->count; ++i)
+        add(mask->textures[i], Role::Mask, i);
+    }
+    if (!count)
       return false;
-    auto &atlas = it->second;
+    // Change roles after a complete sweep, so two draws with two sources
+    // each cannot permanently alias the same draw/role pairing.
+    if (frame != probeFrame_) {
+      if (++probeTarget_ >= probeDraws_) {
+        probeTarget_ = 0;
+        if (probeDraws_)
+          ++probeRound_;
+      }
+      probeFrame_ = frame;
+    }
+    const auto source = sources[probeRound_ % count];
+    auto &atlas = atlases_.at(source.id);
     SparseAtlas::Footprint wanted(atlas);
     data.commands = {&command, 1};
-    if (!atlas.Collect({data, {}}, wanted) || !wanted.Count())
+    TwoDLighting lighting{};
+    if (style)
+      lighting.styles = {style, 1};
+    if (!atlas.Collect({data, {}, {}, style ? &lighting : nullptr}, wanted, source.role,
+                       source.layer) ||
+        !wanted.Count())
       return false;
     auto &draw = batch.draws[batch.count];
-    draw = {command.textureId, atlas.generation, frame, {}};
+    draw = {source.id, atlas.generation, frame, {}, source.role, source.layer};
+    if (style)
+      draw.emissionUv = style->emissionUv;
     for (unsigned i = 0; i < atlas.live.size(); ++i) {
       const auto &tile = atlas.live[i];
       if (wanted.levels[tile.level]->Contains(tile.region))
@@ -509,39 +555,62 @@ public:
     if (draw.pages.none())
       return false;
     ++batch.count;
-    if (frame != probeFrame_) {
-      probeTarget_ = (probeTarget_ + 1) % std::max(1U, probeDraws_);
-      probeFrame_ = frame;
-    }
     probeDraws_ = batch.count - (batch.probeIndex != Visibility::Limit);
     return true;
   }
   // Rotate through the prior frame's draws and each atlas's physical pages.
   // The extra query immediately follows its source. The submitted draw and
   // the probe share the same vertex data, bounds, sampler and scissor.
-  std::optional<Visibility::Constants> Probe(Visibility &batch, const UiDrawCommand &command) {
+  std::optional<Visibility::Constants> Probe(Visibility &batch, const UiDrawCommand &command,
+                                             bool dx12 = false) {
     if (!batch.count || batch.count >= Visibility::Limit || batch.probeIndex != Visibility::Limit)
       return {};
     const auto &draw = batch.draws[batch.count - 1];
-    if (batch.count - 1 != probeTarget_ || command.textureId != draw.id)
+    if (batch.count - 1 != probeTarget_)
       return {};
     auto it = atlases_.find(draw.id);
     if (it == atlases_.end() || it->second.generation != draw.generation)
       return {};
     auto &a = it->second;
+    using Role = SparseAtlas::Role;
+    auto &cursor =
+        a.nextProbe[draw.role == Role::Mask ? 2 + draw.layer : static_cast<unsigned>(draw.role)];
+    Visibility::Constants constants{};
+    constants.bounds = command.sampleBounds;
+    bool nearest = a.source.nearest;
+    if (draw.role == Role::Mask) {
+      if (!command.spriteMask || draw.layer >= command.spriteMask->count ||
+          command.spriteMask->textures[draw.layer] != draw.id)
+        return {};
+      const auto &layer = command.spriteMask->layers[draw.layer];
+      const auto &r = layer.rectangle;
+      const auto du = (std::min)(layer.u[3], (r[2] - r[0]) * .5F);
+      const auto dv = (std::min)(layer.v[3], (r[3] - r[1]) * .5F);
+      constants.bounds = {r[0] + du, r[1] + dv, r[2] - du, r[3] - dv};
+      constants.mapping = layer.u;
+      constants.row = layer.v;
+      if (dx12)
+        nearest = (static_cast<unsigned>(layer.parameters[2]) & 4U) != 0;
+    } else if (draw.role == Role::Emission) {
+      constants.mapping = draw.emissionUv;
+      if (dx12)
+        nearest = false; // s1 is always linear on the D3D12 world path.
+    } else if (command.textureId != draw.id)
+      return {};
+    constants.row[3] = static_cast<float>(draw.role);
     for (unsigned k = 0; k < a.live.size(); ++k) {
-      const auto i = static_cast<unsigned>((a.nextProbe + k) % a.live.size());
+      const auto i = static_cast<unsigned>((cursor + k) % a.live.size());
       if (!draw.pages[i])
         continue;
       auto [box, level] = a.live[i];
       batch.probePage = i;
       batch.probeIndex = batch.count++;
-      a.nextProbe = i + 1;
-      return Visibility::Constants{
-          command.sampleBounds,
-          {float(box.x), float(box.y), float(box.x + box.width), float(box.y + box.height)},
-          {float(a.source.width >> level), float(a.source.height >> level), float(level),
-           float(a.source.nearest)}};
+      cursor = i + 1;
+      constants.rectangle = {float(box.x), float(box.y), float(box.x + box.width),
+                             float(box.y + box.height)};
+      constants.extent = {float(a.source.width >> level), float(a.source.height >> level),
+                          float(level), float(nearest)};
+      return constants;
     }
     return {};
   }
@@ -566,6 +635,7 @@ public:
         if (j + 1 == batch.probeIndex && batch.probeIndex < batch.count && i == batch.probePage) {
           const bool hit = values[batch.probeIndex] != 0;
           ++stats_.tileProbes;
+          ++stats_.probesBySource[static_cast<unsigned>(draw.role)];
           stats_.tileProbeHits += hit;
           ++stats_.probesByMip[a.live[i].level];
           stats_.hitsByMip[a.live[i].level] += hit;
@@ -587,7 +657,7 @@ public:
 
 private:
   std::uint64_t cursor_{}, probeFrame_{};
-  unsigned probeTarget_{}, probeDraws_{};
+  unsigned probeTarget_{}, probeDraws_{}, probeRound_{};
   unsigned mipCursor_{};
 
 public:

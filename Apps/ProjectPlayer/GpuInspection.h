@@ -371,6 +371,8 @@ public:
     byMip(sparse.probesByMip);
     out << R"(,"hits_by_mip":)";
     byMip(sparse.hitsByMip);
+    out << R"(,"probes_by_source":{"base":)" << sparse.probesBySource[0] << R"(,"emission":)"
+        << sparse.probesBySource[1] << R"(,"mask":)" << sparse.probesBySource[2] << '}';
     out << '}';
     out << R"(,"mesh_heap":)";
     if (!memory_ || !geometry.available)

@@ -1963,9 +1963,10 @@ private:
         return index;
     return std::numeric_limits<std::uint32_t>::max();
   }
-  bool BeginVisibility(Frame &frame, const UiDrawData &data, const UiDrawCommand &command) {
+  bool BeginVisibility(Frame &frame, const UiDrawData &data, const UiDrawCommand &command,
+                       const TwoDLightingStyle *style = nullptr) {
     if (!frame.visibilityPool ||
-        !sparseAtlases_.Track(frame.visibility, diagnostics_.acquiredFrames, data, command))
+        !sparseAtlases_.Track(frame.visibility, diagnostics_.acquiredFrames, data, command, style))
       return false;
     vkCmdBeginQuery(frame.commands, frame.visibilityPool, frame.visibility.count - 1, 0);
     return true;
@@ -2612,7 +2613,7 @@ private:
     }
     VkPushConstantRange push{};
     push.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-    push.size = sizeof(float) * 16U;
+    push.size = 16 + sizeof(Visibility::Constants);
     VkPipelineLayoutCreateInfo layout{};
     layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     const VkDescriptorSetLayout uiLayouts[]{uiDescriptorLayout_, uiDescriptorLayout_,

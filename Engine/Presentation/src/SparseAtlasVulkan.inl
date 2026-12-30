@@ -40,6 +40,11 @@ void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
   auto constants = sparseAtlases_.Probe(frame.visibility, command);
   if (!constants)
     return;
+  const auto id = frame.visibility.draws[frame.visibility.probeIndex - 1].id;
+  if (id != command.textureId)
+    vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                            world ? twoDLinearLayout_ : uiPipelineLayout_, 0, 1,
+                            &uiTextures_.at(id).descriptor, 0, nullptr);
   vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
   vkCmdPushConstants(frame.commands, world ? twoDLinearLayout_ : uiPipelineLayout_,
                      VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 16,

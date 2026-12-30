@@ -516,7 +516,21 @@ class Commands(unittest.TestCase):
             "tile_probes": 1,
             "tile_probe_hits": 1,
         }
-        probed.update(probes_by_mip=[0, 1, 0], hits_by_mip=[0, 1, 0])
+        probed.update(
+            probes_by_mip=[0, 1, 0],
+            hits_by_mip=[0, 1, 0],
+            probes_by_source={"base": 0, "emission": 1, "mask": 0},
+        )
+        for sources in (
+            {"base": 0, "emission": 0, "mask": 1},
+            {"base": 1},
+            {"base": True, "emission": 0, "mask": 0},
+            {"base": 1, "emission": 1, "mask": 0},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(
+                    dict(gpu, sparse_atlas=probed | {"probes_by_source": sources})
+                )
         summarize(dict(gpu, sparse_atlas=probed))
         for hits in ([0, 1], [0, True, 0], [0, 0, 0], [1, 0, 0]):
             with self.assertRaises(ValueError):

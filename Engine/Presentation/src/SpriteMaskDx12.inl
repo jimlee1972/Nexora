@@ -70,7 +70,8 @@ SpriteMaskPass *CreateSpriteMaskPass(std::span<const UiDrawCommand> commands) {
       const auto &texture = mask && layer < mask->count ? uiTextures_.at(mask->textures[layer])
                                                         : uiTextures_.begin()->second;
       D3D12_SHADER_RESOURCE_VIEW_DESC view{};
-      view.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+      const auto format = texture.resource->GetDesc().Format;
+      view.Format = format == DXGI_FORMAT_R8G8B8A8_TYPELESS ? DXGI_FORMAT_R8G8B8A8_UNORM : format;
       view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
       view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
       view.Texture2D.MipLevels = texture.mipLevels;

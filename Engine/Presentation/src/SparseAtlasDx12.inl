@@ -13,10 +13,15 @@ void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned in
   static constexpr char shader[] = R"(
     Texture2D atlas : register(t0);
     SamplerState filtering : register(s0);
-    cbuffer Probe : register(b0) {float4 transform; float4 bounds; float4 rectangle; float4 extent;};
+    SamplerState linearFilter : register(s4);
+    cbuffer Probe : register(b0) {float4 transform; float4 bounds; float4 rectangle; float4 extent; float4 mapU; float4 mapV;};
     float4 main(float4 pos : SV_Position,float2 uv : TEXCOORD0) : SV_Target {
+      bool mask=mapV.w==2.0, emission=mapV.w==1.0;
+      if(mask)uv=float2(dot(mapU.xy,pos.xy)+mapU.z,dot(mapV.xy,pos.xy)+mapV.z);
       uv=clamp(uv,bounds.xy,bounds.zw);
-      float lod=max(0.0,atlas.CalculateLevelOfDetail(filtering,uv));
+      if(emission)uv=uv*mapU.xy+mapU.zw;
+      float lod=mask?0.0:max(0.0,emission?atlas.CalculateLevelOfDetail(linearFilter,uv):
+                                          atlas.CalculateLevelOfDetail(filtering,uv));
       bool nearest=extent.w!=0;
       float low=nearest?floor(lod+0.5):floor(lod);
       float high=nearest?low:ceil(lod);
@@ -41,9 +46,15 @@ void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
   if (!pipeline)
     return;
   auto &batch = visibility_[frame_];
-  auto constants = sparseAtlases_.Probe(batch, command);
+  auto constants = sparseAtlases_.Probe(batch, command, true);
   if (!constants)
     return;
+  const auto id = batch.draws[batch.probeIndex - 1].id;
+  if (id != command.textureId) {
+    auto descriptor = uiDescriptors_->GetGPUDescriptorHandleForHeapStart();
+    descriptor.ptr += UINT64(uiTextures_.at(id).descriptor) * uiDescriptorIncrement_;
+    commands_->SetGraphicsRootDescriptorTable(1, descriptor);
+  }
   commands_->SetPipelineState(pipeline);
   commands_->SetGraphicsRoot32BitConstants(0, sizeof(*constants) / 4, &*constants, 4);
   commands_->BeginQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
@@ -55,9 +66,11 @@ void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
                                     command.vertexOffset, 0);
   EndVisibility();
 }
-bool BeginVisibility(const UiDrawData &data, const UiDrawCommand &command) {
+bool BeginVisibility(const UiDrawData &data, const UiDrawCommand &command,
+                     const TwoDLightingStyle *style = nullptr) {
   auto &batch = visibility_[frame_];
-  if (!visibilityHeap_ || !sparseAtlases_.Track(batch, diagnostics_.acquiredFrames, data, command))
+  if (!visibilityHeap_ ||
+      !sparseAtlases_.Track(batch, diagnostics_.acquiredFrames, data, command, style))
     return false;
   commands_->BeginQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
                         frame_ * Visibility::Limit + batch.count - 1);

@@ -38,7 +38,7 @@ bool CreateTwoDLinearRoots() {
   range.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
   D3D12_ROOT_PARAMETER parameters[9]{};
   parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-  parameters[0].Constants.Num32BitValues = sizeof(TwoDShaderConstants) / 4;
+  parameters[0].Constants.Num32BitValues = 4 + sizeof(Visibility::Constants) / 4;
   parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
   parameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
   parameters[1].DescriptorTable = {1, &range};
@@ -671,7 +671,8 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
                           LONG(clipped[1] + clipped[3])};
     commands_->RSSetScissorRects(1, &clip);
     commands_->IASetVertexBuffers(0, 1, c.instanceCount ? &instanceView : &vertexView);
-    const bool tracked = BeginVisibility(data.world, c);
+    const bool tracked = BeginVisibility(
+        data.world, c, data.lighting ? &data.lighting->styles[commandIndex - 1] : nullptr);
     if (c.instanceCount) {
       commands_->DrawInstanced(6, c.instanceCount, 0, c.firstInstance);
       ++diagnostics_.spriteInstancedDrawCalls;
