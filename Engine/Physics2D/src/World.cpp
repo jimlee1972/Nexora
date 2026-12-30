@@ -4,6 +4,7 @@
 #include "Nexora/Physics2D/Codec.h"
 #include <algorithm>
 #include <box2d/box2d.h>
+#include <charconv>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -126,7 +127,79 @@ bool ValidateWorld(const WorldDef &d) noexcept {
   return Vector(d.gravity) && Number(d.step) && d.step >= .001 && d.step <= .1 && d.substeps >= 1 &&
          d.substeps <= 16 && d.maxSteps >= 1 && d.maxSteps <= 64;
 }
+namespace {
+// Replay validated public operations to recover Box2D's private contact and sleep state.
+// This stream never contains native IDs, pointers, padding or raw solver memory.
+struct SolverHistory {
+  static constexpr std::size_t Limit = 16U << 20;
+  static constexpr std::uint64_t WorkLimit = 64000000;
+  std::string data;
+  std::uint64_t work{};
+  bool enabled = true;
+  void Drop() noexcept {
+    enabled = false;
+    std::string{}.swap(data);
+  }
+  bool Charge(std::uint64_t units) noexcept {
+    if (units > WorkLimit - work) {
+      Drop();
+      return false;
+    }
+    work += units;
+    return true;
+  }
+  void Put(char c) { data.push_back(c); }
+  void Put(bool b) { Put(b ? '1' : '0'); }
+  void Put(Handle h) { Fields(h.owner, h.index, h.generation); }
+  void Put(Vec2 v) { Fields(v.x, v.y); }
+  void Put(const WorldDef &d) { Fields(d.gravity, d.step, d.substeps, d.maxSteps); }
+  void Put(const BodyDef &d) {
+    auto bytes = EncodeBody(d);
+    if (bytes.empty() || bytes.size() > 65536) {
+      Drop();
+      return;
+    }
+    Put(bytes.size());
+    Put(' ');
+    data.append(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+  }
+  void Put(const BodyState &b) {
+    Fields(b.position, b.velocity, b.angle, b.angularVelocity, b.awake, b.enabled);
+  }
+  void Put(const JointDef &j) {
+    Fields(unsigned(j.kind), j.a, j.b, j.anchorA, j.anchorB, j.axis, j.target, j.referenceAngle,
+           j.length, j.minimum, j.maximum, j.hertz, j.dampingRatio, j.motorSpeed, j.maxMotorForce,
+           j.maxMotorTorque, j.maxForce, j.maxTorque, j.correctionFactor, j.collideConnected,
+           j.spring, j.limit, j.motor);
+  }
+  template <class T> void Put(T value) {
+    char buffer[64];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
+    if (result.ec != std::errc{})
+      Drop();
+    else
+      data.append(buffer, result.ptr);
+  }
+  void Fields(const auto &...values) { ((Put(' '), Put(values)), ...); }
+  void Record(char op, std::uint64_t cost, const auto &...values) noexcept {
+    if (!enabled || !Charge(cost))
+      return;
+    try {
+      Put(op);
+      Fields(values...);
+      Put('\n');
+      if (!enabled || data.size() > Limit)
+        Drop();
+    } catch (...) {
+      Drop();
+    }
+  }
+};
+
+} // namespace
 struct World::State final {
+  SolverHistory history;
+  std::uint64_t Complexity() const { return 1 + bodies.size() + joints.size() + shapes.size(); }
   struct Force {
     Vec2 force{}, point{};
     bool wake{};
@@ -210,6 +283,7 @@ struct World::State final {
         this);
     // Reconstructed reload branches do not inherit undocumented contact impulse caches.
     b2World_EnableWarmStarting(native, false);
+    history.Record('C', 1, d);
   }
   ~State() {
     if (b2World_IsValid(native))
@@ -538,6 +612,7 @@ std::optional<Handle> World::CreateBody(const BodyDef &definition) {
   else
     s.bodies[index] = std::move(record);
   ++s.bodyCount;
+  s.history.Record('B', s.bodies.size(), definition);
   return handle;
 }
 bool World::DestroyBody(Handle handle) {
@@ -561,6 +636,7 @@ bool World::DestroyBody(Handle handle) {
   if (body->generation != UINT32_MAX)
     ++body->generation;
   --s.bodyCount;
+  s.history.Record('D', s.Complexity(), handle);
   return true;
 }
 std::optional<BodyDef> World::Definition(Handle handle) const {
@@ -603,6 +679,7 @@ bool World::WriteBody(Handle handle, const BodyState &value) {
   else
     b2Body_Disable(body->native);
   b2Body_SetAwake(body->native, value.awake);
+  s.history.Record('W', 1, handle, value);
   return true;
 }
 bool World::ApplyForce(Handle handle, Vec2 force, Vec2 point, bool impulse, bool wake) {
@@ -619,6 +696,7 @@ bool World::ApplyForce(Handle handle, Vec2 force, Vec2 point, bool impulse, bool
     body->forces.push_back({force, point, wake});
     ++s.pendingForces;
   }
+  s.history.Record('L', 1, handle, force, point, impulse, wake);
   return true;
 }
 bool World::ApplyTorque(Handle handle, float torque, bool impulse, bool wake) {
@@ -635,6 +713,7 @@ bool World::ApplyTorque(Handle handle, float torque, bool impulse, bool wake) {
     body->torques.push_back({torque, wake});
     ++s.pendingForces;
   }
+  s.history.Record('T', 1, handle, torque, impulse, wake);
   return true;
 }
 std::optional<Handle> World::CreateJoint(const JointDef &definition) {
@@ -692,6 +771,7 @@ std::optional<Handle> World::CreateJoint(const JointDef &definition) {
   else
     s.joints[index] = std::move(record);
   ++s.jointCount;
+  s.history.Record('J', s.joints.size(), definition);
   return handle;
 }
 bool World::DestroyJoint(Handle handle) {
@@ -705,6 +785,7 @@ bool World::DestroyJoint(Handle handle) {
   if (joint->generation != UINT32_MAX)
     ++joint->generation;
   --s.jointCount;
+  s.history.Record('X', 1, handle);
   return true;
 }
 std::optional<JointState> World::ReadJoint(Handle handle) const {
@@ -746,6 +827,8 @@ std::optional<std::uint32_t> World::Advance(double seconds) {
     s.CollectEvents();
   }
   s.accumulator = std::max(0.0, total - count * s.definition.step);
+  s.history.Record(
+      'S', 1 + static_cast<std::uint64_t>(count) * s.Complexity() * s.definition.substeps, seconds);
   return static_cast<std::uint32_t>(count);
 }
 std::span<const ContactEvent> World::Events() const {
@@ -852,7 +935,141 @@ std::optional<std::string> World::Checkpoint() const {
   io << std::setprecision(17);
   if (!TransferCheckpoint(io, nullptr) || io.view().size() > foundation::kCheckpointSectionBytes)
     return {};
+  const auto &history = state_->history;
+  if (history.enabled) {
+    const auto prefix = "NXH1 " + std::to_string(io.view().size()) + " ";
+    if (prefix.size() + io.view().size() + history.data.size() <=
+        foundation::kCheckpointSectionBytes)
+      return prefix + io.str() + history.data;
+  }
   return io.str();
+}
+std::optional<std::string> World::CheckpointWithHistory() const {
+  auto result = Checkpoint();
+  if (!result || !result->starts_with("NXH1 "))
+    return {};
+  return result;
+}
+bool World::ReplayHistory(std::string_view bytes) {
+  if (bytes.empty() || bytes.size() > SolverHistory::Limit || bytes.front() != 'C')
+    return false;
+  std::istringstream in{std::string(bytes)};
+  in.imbue(std::locale::classic());
+  auto fields = [&](auto &...values) { return bool((in >> ... >> values)); };
+  auto vec = [&](Vec2 &v) { return fields(v.x, v.y); };
+  auto handle = [&](Handle &h) { return fields(h.owner, h.index, h.generation); };
+  state_->history = {};
+  while (in.peek() != std::char_traits<char>::eof()) {
+    const auto op = in.get();
+    Handle h;
+    switch (op) {
+    case 'C': {
+      WorldDef d;
+      if (!vec(d.gravity) || !fields(d.step, d.substeps, d.maxSteps) || !Configure(d))
+        return false;
+      break;
+    }
+    case 'S': {
+      double dt{};
+      if (!fields(dt) || !Advance(dt))
+        return false;
+      break;
+    }
+    case 'B':
+    case 'R': {
+      std::size_t size{};
+      if ((op == 'R' && !handle(h)) || !fields(size) || !size || size > 65536 || in.get() != ' ')
+        return false;
+      std::vector<std::byte> encoded(size);
+      if (!in.read(reinterpret_cast<char *>(encoded.data()), size))
+        return false;
+      auto d = DecodeBody(encoded);
+      if (!d)
+        return false;
+      if (op == 'B') {
+        if (!CreateBody(*d))
+          return false;
+      } else {
+        // Keep the already replayed prefix out of the internal fork.
+        auto history = std::move(state_->history);
+        state_->history.Drop();
+        if (!ReplaceBody(h, *d))
+          return false;
+        history.Record('R', state_->Complexity(), h, *d);
+        state_->history = std::move(history);
+      }
+      break;
+    }
+    case 'D':
+      if (!handle(h) || !DestroyBody(h))
+        return false;
+      break;
+    case 'X':
+      if (!handle(h) || !DestroyJoint(h))
+        return false;
+      break;
+    case 'W': {
+      BodyState b;
+      if (!handle(h) || !vec(b.position) || !vec(b.velocity) ||
+          !fields(b.angle, b.angularVelocity, b.awake, b.enabled) || !WriteBody(h, b))
+        return false;
+      break;
+    }
+    case 'M': {
+      Vec2 center;
+      float mass{}, inertia{};
+      if (!handle(h) || !fields(mass, inertia) || !vec(center) ||
+          !SetMass(h, mass, inertia, center))
+        return false;
+      break;
+    }
+    case 'L': {
+      Vec2 f, p;
+      bool impulse{}, wake{};
+      if (!handle(h) || !vec(f) || !vec(p) || !fields(impulse, wake) ||
+          !ApplyForce(h, f, p, impulse, wake))
+        return false;
+      break;
+    }
+    case 'T': {
+      float t{};
+      bool impulse{}, wake{};
+      if (!handle(h) || !fields(t, impulse, wake) || !ApplyTorque(h, t, impulse, wake))
+        return false;
+      break;
+    }
+    case 'J': {
+      JointDef j;
+      unsigned kind{};
+      if (!fields(kind) || kind > 7 || !handle(j.a) || !handle(j.b) || !vec(j.anchorA) ||
+          !vec(j.anchorB) || !vec(j.axis) || !vec(j.target) ||
+          !fields(j.referenceAngle, j.length, j.minimum, j.maximum, j.hertz, j.dampingRatio,
+                  j.motorSpeed, j.maxMotorForce, j.maxMotorTorque, j.maxForce, j.maxTorque,
+                  j.correctionFactor, j.collideConnected, j.spring, j.limit, j.motor))
+        return false;
+      j.kind = JointKind(kind);
+      if (!CreateJoint(j))
+        return false;
+      break;
+    }
+    case 'F': {
+      auto history = std::move(state_->history);
+      state_->history.Drop();
+      auto next = Fork();
+      if (!next)
+        return false;
+      state_.swap(next->state_);
+      history.Record('F', state_->Complexity());
+      state_->history = std::move(history);
+      break;
+    }
+    default:
+      return false;
+    }
+    if (in.get() != '\n' || !state_->history.enabled)
+      return false;
+  }
+  return state_->history.data == bytes;
 }
 bool World::RestoreCheckpoint(std::string_view bytes) { return Restore(bytes, false); }
 bool World::RestorePlayerCheckpoint(std::string_view bytes) { return Restore(bytes, true); }
@@ -860,12 +1077,41 @@ bool World::Restore(std::string_view bytes, bool reclaim) {
   state_->Check();
   if (bytes.empty() || bytes.size() > foundation::kCheckpointSectionBytes)
     return false;
+  const auto original = bytes;
+  std::string_view history;
+  if (bytes.starts_with("NXH1 ")) {
+    bytes.remove_prefix(5);
+    const auto end = bytes.find(' ');
+    std::size_t size{};
+    if (end == bytes.npos)
+      return false;
+    const auto result = std::from_chars(bytes.data(), bytes.data() + end, size);
+    if (result.ec != std::errc{} || result.ptr != bytes.data() + end)
+      return false;
+    bytes.remove_prefix(end + 1);
+    if (size >= bytes.size())
+      return false;
+    history = bytes.substr(size);
+    bytes = bytes.substr(0, size);
+  }
   std::stringstream io{std::string(bytes)};
   io.imbue(std::locale::classic());
   World branch(std::make_unique<State>(state_->definition, state_->bodyLease, state_->jointLease));
   if (!branch.TransferCheckpoint(io, &branch, reclaim) ||
       io.peek() != std::char_traits<char>::eof())
     return false;
+  if (!history.empty()) {
+    World replay(
+        std::make_unique<State>(WorldDef{}, branch.state_->bodyLease, branch.state_->jointLease));
+    if (!replay.ReplayHistory(history))
+      return false;
+    const auto check = replay.Checkpoint();
+    if (!check || *check != original)
+      return false;
+    state_.swap(replay.state_);
+    return true;
+  }
+  branch.state_->history.Drop();
   state_.swap(branch.state_);
   return true;
 }
@@ -1057,6 +1303,8 @@ std::unique_ptr<World> World::Fork() const {
   const auto &s = *state_;
   s.Check();
   auto next = std::make_unique<State>(s.definition, s.bodyLease, s.jointLease);
+  next->history = s.history;
+  next->history.Record('F', s.Complexity());
   next->bodies = s.bodies;
   next->joints = s.joints;
   next->bodyCount = s.bodyCount;
@@ -1128,6 +1376,8 @@ bool World::ReplaceBody(Handle handle, const BodyDef &definition) {
   for (auto &joint : s.joints)
     if (joint.live && (joint.definition.a == handle || joint.definition.b == handle))
       joint.native = s.MakeJoint(joint.definition);
+  s.history = std::move(state_->history);
+  s.history.Record('R', s.Complexity(), handle, definition);
   state_.swap(next->state_);
   return true;
 }
@@ -1142,6 +1392,7 @@ bool World::SetMass(Handle handle, float mass, float inertia, Vec2 center) {
   const b2MassData data{mass, Native(center), inertia};
   b2Body_SetMassData(body->native, data);
   body->massOverride = data;
+  s.history.Record('M', 1, handle, mass, inertia, center);
   return true;
 }
 bool World::Configure(WorldDef definition) {
@@ -1152,6 +1403,7 @@ bool World::Configure(WorldDef definition) {
   s.accumulator = s.accumulator / s.definition.step * definition.step;
   b2World_SetGravity(s.native, Native(definition.gravity));
   s.definition = definition;
+  s.history.Record('C', 1, definition);
   return true;
 }
 WorldDef World::Settings() const {

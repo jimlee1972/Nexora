@@ -521,8 +521,9 @@ save retains the restored runtime edits even before gameplay requests 2D again.
 Use the same launch configuration. New Sprite blocks reuse the session World and omit unused
 pool slots. The replacement process reads older blocks too. It restores the
 saved pool capacity and the owner IDs for instances, bodies and joints even
-when startup assigned different values. It rejects conflicts with other live owners. Box2D rebuilds its private
-solver caches, so subsequent physics steps can diverge.
+when startup assigned different values. It rejects conflicts with other live owners. Matching builds can replay [bounded solver history](../../Engine/Physics2D/README.md#player-checkpoints)
+to reconstruct contact and sleep state. Older and over-limit logical snapshots
+can diverge on subsequent steps.
 
 If a direct capture is unsupported, the same commands can save
 `NexoraJournal1` from an eligible fresh, paused fixed-step run.

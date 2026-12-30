@@ -135,6 +135,8 @@ public:
                                                       float angle = 0, QueryFilter = {}) const;
   [[nodiscard]] std::unique_ptr<World> Fork() const;
   [[nodiscard]] std::optional<std::string> Checkpoint() const;
+  // Refuse a logical-only fallback when subsequent solver continuity is required.
+  [[nodiscard]] std::optional<std::string> CheckpointWithHistory() const;
   bool RestoreCheckpoint(std::string_view data);
   // Trusted paused replacement only. Refuse identities held by an unrelated live world.
   bool RestorePlayerCheckpoint(std::string_view data);
@@ -143,6 +145,7 @@ public:
   [[nodiscard]] std::size_t JointCount() const;
 
 private:
+  bool ReplayHistory(std::string_view);
   bool Restore(std::string_view, bool reclaim);
   bool TransferCheckpoint(std::iostream &, World *, bool reclaim = false) const;
   struct State;

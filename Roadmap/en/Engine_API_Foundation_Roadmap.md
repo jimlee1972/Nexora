@@ -129,7 +129,7 @@ Direct restores publish input bindings, edges, device and pointer state in
 place before V3 import and validate held controls against the recorded tick.
 Checkpoint callbacks cannot change host bindings, storage, scenes, mixer or
 2D state through cached APIs. An ignored denial also rejects the checkpoint.
-Box2D rebuilds its private caches.
+Bounded Box2D operation history reconstructs contact and sleep state in a separate world. Legacy or over-limit snapshots keep logical restore. Native continuation checks are pending.
 Native acceptance is pending.
 [Fixed-step replay](../../Tools/CLI/README.md#replaying-fixed-steps) supports
 multi-scene packages and trusted deterministic modules. It runs callbacks

@@ -63,6 +63,15 @@ body and joint generations, pending loads, mass overrides, contacts and events.
 world before publishing it. Only the trusted replacement path
 `RestorePlayerCheckpoint` can reclaim different body and joint identities.
 Live owners and their reload forks retain exclusive reservations. A rejected
-import keeps the previous World intact. Like a reload fork, this rebuilds Box2D internals.
-Private warm-start impulses and sleep timers are unavailable, so continued
-simulation can differ from an uninterrupted run. Native acceptance is pending.
+import keeps the previous World intact. New `NXH1` captures retain successful operations
+including forks, replacements, mass, joints, input forces and step durations. A separate
+single-worker Box2D world repeats these operations to recover contacts and sleep timers.
+The resulting logical state and history must match the original bytes before publication.
+Warm starting stays disabled as in ordinary simulation. Use a matching build and numeric
+environment. No private Box2D memory is serialized.
+
+The history uses up to 16 MiB within the existing 64 MiB bound and a work counter
+of 64 million units including body, joint and shape slots per substep. When either
+limit is reached or history was absent in a legacy capture, `Checkpoint` retains
+logical-only compatibility. Use `CheckpointWithHistory` to require continuity.
+A malformed or divergent history is rejected. Native acceptance is pending.

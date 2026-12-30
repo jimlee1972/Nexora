@@ -88,6 +88,45 @@ void Checkpoint() {
   Check(reused && reused->index == hole->index && reused->generation != hole->generation,
         "slot reuse");
 }
+void SolverContinuation() {
+  World world;
+  BodyDef floor;
+  floor.type = BodyType::Static;
+  floor.position.y = -.5F;
+  floor.fixtures[0].halfExtent = {10, .5F};
+  const auto ground = world.CreateBody(floor);
+  BodyDef dynamic;
+  dynamic.position = {0, .51F};
+  const auto body = world.CreateBody(dynamic);
+  Check(ground && body && world.ReplaceBody(*body, dynamic), "solver history setup");
+  Check(world.SetMass(*body, 1, .2F, {}) && world.ApplyTorque(*body, .001F, true, true),
+        "history mutations");
+  Step(world, 18);
+  const auto saved = world.CheckpointWithHistory();
+  Check(saved && saved->starts_with("NXH1 "), "solver history missing");
+  auto continuation = [&] {
+    for (unsigned i = 0; i < 100; ++i) {
+      Step(world, 1);
+      if (i == 50)
+        Check(world.ApplyForce(*body, {0, 3}, {0, .5F}, true, true), "wake resting body");
+    }
+    return world.CheckpointWithHistory();
+  };
+  const auto uninterrupted = continuation();
+  auto damaged = *saved;
+  damaged.back() = 'x';
+  Check(uninterrupted && !world.RestoreCheckpoint(damaged) &&
+            world.CheckpointWithHistory() == uninterrupted,
+        "history corruption published");
+  Check(world.RestoreCheckpoint(*saved) && world.CheckpointWithHistory() == saved &&
+            continuation() == uninterrupted,
+        "continued solver state diverged");
+  const auto split = saved->find(' ', 5);
+  const auto legacy = saved->substr(split + 1, std::stoull(saved->substr(5, split - 5)));
+  Check(world.RestoreCheckpoint(legacy) && !world.CheckpointWithHistory() &&
+            world.Checkpoint().has_value(),
+        "logical legacy fallback");
+}
 void Contacts() {
   World world;
   BodyDef floor;
@@ -484,6 +523,7 @@ int main() {
     OwnerAllocation();
     ReplacementOwners();
     Checkpoint();
+    SolverContinuation();
     Contacts();
     SensorsAndQueries();
     ShapesAndCcd();
