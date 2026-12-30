@@ -816,6 +816,15 @@ and 1,000,000 for the same submission. A zero or missing duration leaves
 the rate null. The Metal common counter sets expose neither wave occupancy
 nor DRAM bandwidth.
 
+With the optional NVIDIA Nsight Perf SDK, `gpu.hardware_counters`
+can have source `NVIDIA_NvPerf_DX12` and scope `graphics_queue_range`.
+The range covers one graphics submission. It can report active warp
+occupancy in percent and DRAM throughput in decimal GB/s. Check
+`submission` and `submissions_since_measurement` before comparing
+with a frame. Only a zero gap allows these readings to populate the
+latest pipeline statistics. The Player samples one range at a time.
+A pending decode can leave later submissions unsampled.
+
 For D3D12, inspect `gpu.device_counters` separately. This optional
 `device` scope includes all processes and queues. `observed_submission`
 identifies when Player read the result. CLI and MCP report

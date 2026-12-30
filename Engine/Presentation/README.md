@@ -1439,6 +1439,32 @@ GB/s using the same submission's positive graphics GPU duration. This
 is average local memory traffic over that interval. It excludes separate
 compute and copy lists. No estimate of peak bandwidth is made.
 
+On Windows x64, `NEXORA_ENABLE_NVPERF` enables NVIDIA Nsight Perf SDK
+queue ranges. The default is off. Set `NEXORA_NVPERF_REDIST` to the
+SDK `redist` directory containing `NvPerfUtility/include` and the
+Windows x64 loader under `include/windows-desktop-x64`. Supply the
+matching `nvperf_grfx_host.dll` beside the executable under the SDK
+license. This repository does not bundle the SDK. The driver must
+allow performance counter access.
+
+One timed surface owns the range profiler. The SDK service thread
+runs until surface teardown. A named queue range brackets the main
+graphics `ExecuteCommandLists` call only. The configuration requests
+`sm__warps_active.avg.pct_of_peak_sustained_active` and
+`dram__bytes.sum.per_second` in one pass. If that fails it tries
+occupancy alone, then bandwidth alone. The surface never replays a
+draw to obtain the second metric. While one result is pending, later
+submissions proceed without new ranges. After fence completion the
+surface polls for a single decoded range and checks its name against
+the submission ID. A delayed result retains its ID and may be absent
+in a short capture. Only a matching result populates the current
+submission's metrics. Independent queues have no range markers.
+Other overlapping activity may affect physical memory traffic.
+
+If a range session cannot start and NVML GPM support is compiled in,
+the surface tries adapter-wide sampling instead. It never substitutes
+a device percentage for a range byte rate.
+
 Two optional x64 D3D12 integrations expose adapter-wide samples in
 `SurfaceGpuTiming::deviceCounters`. Both options default to off. Use a
 compatible driver and the SDK headers below. The timed surface loads
@@ -1821,3 +1847,27 @@ fallback or ownership change. Existing one-UI-pass admission, texture generation
 retirement remain authoritative. New CPU producer tests are authored but unexecuted; native text
 submission/GPU/display acceptance is not claimed. RuntimeText depends on Runtime and Presentation,
 with neither gaining a reverse dependency.
+
+## Optional NVIDIA Nsight Perf SDK loader notice
+
+Copyright 2014-2025 NVIDIA Corporation. All rights reserved.
+
+NVIDIA MAKES NO REPRESENTATION ABOUT THE SUITABILITY OF THIS SOURCE
+CODE FOR ANY PURPOSE.  IT IS PROVIDED "AS IS" WITHOUT EXPRESS OR
+IMPLIED WARRANTY OF ANY KIND.  NVIDIA DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOURCE CODE, INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY, NONINFRINGEMENT, AND FITNESS FOR A PARTICULAR PURPOSE.
+IN NO EVENT SHALL NVIDIA BE LIABLE FOR ANY SPECIAL, INDIRECT, INCIDENTAL,
+OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS,  WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+OR OTHER TORTIOUS ACTION,  ARISING OUT OF OR IN CONNECTION WITH THE USE
+OR PERFORMANCE OF THIS SOURCE CODE.
+
+U.S. Government End Users.   This source code is a "commercial item" as
+that term is defined at  48 C.F.R. 2.101 (OCT 1995), consisting  of
+"commercial computer  software"  and "commercial computer software
+documentation" as such terms are  used in 48 C.F.R. 12.212 (SEPT 1995)
+and is provided to the U.S. Government only as a commercial end item.
+Consistent with 48 C.F.R.12.212 and 48 C.F.R. 227.7202-1 through
+227.7202-4 (JUNE 1995), all U.S. Government End Users acquire the
+source code with only those rights set forth herein.

@@ -384,6 +384,33 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, hardware_counters=hardware, pipeline_statistics=stats))
         self.assertEqual(stats["shader_occupancy_percent"], 0)
         self.assertEqual(stats["memory_bandwidth_gbps"], 125.5)
+        nv = hardware | {
+            "source": "NVIDIA_NvPerf_DX12",
+            "scope": "graphics_queue_range",
+        }
+        dx_range = dict(
+            gpu, backend="dx12", hardware_counters=nv, pipeline_statistics=stats
+        )
+        summarize(dx_range)
+        self.assertEqual(stats["memory_bandwidth_gbps"], 125.5)
+        self.assertEqual(nv["submissions_since_measurement"], 0)
+        earlier = nv | {"submission": 1}
+        summarize(dict(dx_range, hardware_counters=earlier))
+        self.assertEqual(earlier["submissions_since_measurement"], 2)
+        self.assertEqual(earlier["memory_bandwidth_gbps"], 125.5)
+        self.assertIsNone(stats["memory_bandwidth_gbps"])
+        self.assertIsNone(stats["shader_occupancy_percent"])
+        for patch in (
+            {"scope": "graphics_command_buffer"},
+            {"submission": 4},
+            {"local_video_memory_bytes": 25},
+            {"shader_occupancy_percent": float("nan")},
+            {"memory_bandwidth_gbps": -1},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(dx_range, hardware_counters=nv | patch))
+        with self.assertRaises(ValueError):
+            summarize(dict(dx_range, backend="vulkan"))
         amd = hardware | {
             "source": "AMD_GPUPerfAPI_DX12",
             "memory_bandwidth_gbps": None,

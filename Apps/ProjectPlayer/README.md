@@ -178,6 +178,9 @@ invocation counts are unavailable. Vulkan can report graphics command buffer occ
 and DRAM throughput when supported by driver counters. The optional AMD
 GPUPerfAPI integration on D3D12 reports wave occupancy and local memory
 traffic. Cache-inclusive byte counts leave the bandwidth field null.
+On D3D12 the optional Nsight Perf SDK can measure warp occupancy and DRAM
+throughput for one graphics submission. The latest decoded range retains
+its submission ID even when newer frames have completed.
 Optional D3D12 Intel IGCL and NVIDIA NVML GPM integrations report device
 memory rates or SM occupancy and DRAM utilization in `gpu.device_counters`.
 These readings can include other processes and span multiple submissions.

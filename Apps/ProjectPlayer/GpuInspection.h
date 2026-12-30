@@ -255,8 +255,16 @@ public:
     } else
       out << "null";
     out << R"(,"hardware_counters":)";
-    if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps ||
-        drained.localVideoMemoryBytes) {
+    if (const auto &range = drained.graphicsRange) {
+      out << std::setprecision(17)
+          << R"({"source":"NVIDIA_NvPerf_DX12","scope":"graphics_queue_range","submission":)"
+          << range->submission << R"(,"shader_occupancy_percent":)";
+      number(range->shaderOccupancyPercent);
+      out << R"(,"memory_bandwidth_gbps":)";
+      number(range->memoryBandwidthGBps);
+      out << '}';
+    } else if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps ||
+               drained.localVideoMemoryBytes) {
       const bool amd = observed.backend == Nexora::Presentation::SurfaceBackend::Dx12;
       out << std::setprecision(17) << R"({"source":")"
           << (amd ? "AMD_GPUPerfAPI_DX12" : "VK_KHR_performance_query")

@@ -193,6 +193,10 @@ struct SurfaceDeviceCounters final {
   std::optional<double> smOccupancyPercent{}, dramUtilizationPercent{};
   std::optional<double> readGBps{}, writeGBps{};
 };
+struct SurfaceGraphicsRange final {
+  std::uint64_t submission{};
+  std::optional<double> shaderOccupancyPercent{}, memoryBandwidthGBps{};
+};
 struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
@@ -211,6 +215,7 @@ struct SurfaceGpuTiming final {
   std::optional<double> localVideoMemoryBytes{};
   bool localVideoMemoryOnly{};
   std::optional<SurfaceDeviceCounters> deviceCounters{};
+  std::optional<SurfaceGraphicsRange> graphicsRange{};
   bool tileProbeRecorded{};
   std::uint64_t tileMapReplays{}, tileMapSkips{};
 };

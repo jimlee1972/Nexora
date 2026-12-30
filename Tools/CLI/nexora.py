@@ -1676,16 +1676,26 @@ def summarize_gpu(gpu):
     hardware = gpu.get("hardware_counters")
     occupancy = bandwidth = None
     if hardware is not None:
+        require(isinstance(hardware, dict), "Invalid GPU hardware counter record")
+        source = hardware.get("source")
+        queue_range = source == "NVIDIA_NvPerf_DX12"
         require(
-            isinstance(hardware, dict)
-            and (gpu.get("backend"), hardware.get("source"))
+            (gpu.get("backend"), source, hardware.get("scope"))
             in (
-                ("vulkan", "VK_KHR_performance_query"),
-                ("dx12", "AMD_GPUPerfAPI_DX12"),
+                ("vulkan", "VK_KHR_performance_query", "graphics_command_buffer"),
+                ("dx12", "AMD_GPUPerfAPI_DX12", "graphics_command_buffer"),
+                ("dx12", "NVIDIA_NvPerf_DX12", "graphics_queue_range"),
             )
-            and hardware.get("scope") == "graphics_command_buffer"
             and type(hardware.get("submission")) is int
-            and 0 < hardware["submission"] == last
+            and 0 < hardware["submission"] <= last
+            and (queue_range or hardware["submission"] == last)
+            and (
+                source == "AMD_GPUPerfAPI_DX12"
+                or (
+                    "local_video_memory_bytes" not in hardware
+                    and "local_video_memory_only" not in hardware
+                )
+            )
             and "shader_occupancy_percent" in hardware
             and "memory_bandwidth_gbps" in hardware,
             "Invalid GPU hardware counter source",
@@ -1718,7 +1728,11 @@ def summarize_gpu(gpu):
             ),
             "Invalid GPU hardware counter values",
         )
-        if gpu["backend"] == "dx12" and bandwidth is not None:
+        if queue_range:
+            hardware["submissions_since_measurement"] = last - hardware["submission"]
+            if hardware["submission"] != last:
+                occupancy = bandwidth = None
+        if source == "AMD_GPUPerfAPI_DX12" and bandwidth is not None:
             duration = gpu["samples"][-1].get("milliseconds")
             require(
                 hardware.get("local_video_memory_only") is True

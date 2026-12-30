@@ -45,6 +45,9 @@
 #include <vector>
 #include <windows.h>
 #include <wrl/client.h>
+#ifdef NEXORA_HAS_NVPERF
+#include "Dx12NvPerf.h"
+#endif
 #if defined(NEXORA_HAS_NVIDIA_GPM) || defined(NEXORA_HAS_INTEL_IGCL)
 #include "Dx12DeviceCounters.h"
 #endif
@@ -556,7 +559,13 @@ public:
           FAILED(queue_->Wait(copyFence_.Get(), copyValue_)))
         return SurfaceStatus::DeviceLost;
     }
+#ifdef NEXORA_HAS_NVPERF
+    nvPerf_.Begin(timingSequence_ + 1);
+#endif
     queue_->ExecuteCommandLists(1, l);
+#ifdef NEXORA_HAS_NVPERF
+    nvPerf_.End();
+#endif
 #ifdef NEXORA_HAS_AMD_GPA
     performance_.Submitted(frame_);
 #endif
@@ -1423,6 +1432,9 @@ public:
     drain(queue_.Get(), fence_.Get(), fenceValue_);
     for (UINT slot = 0; slot < frames_; ++slot)
       CollectGpuTiming(slot);
+#ifdef NEXORA_HAS_NVPERF
+    nvPerf_.Collect(diagnostics_.gpuTiming);
+#endif
     ResetTwoDLinearFrames();
     for (auto &pipeline : twoDLinearPipelines_)
       pipeline.Reset();
@@ -1447,6 +1459,9 @@ public:
 #endif
 #ifdef NEXORA_HAS_NVIDIA_GPM
     nvidiaCounters_.Close();
+#endif
+#ifdef NEXORA_HAS_NVPERF
+    nvPerf_.Close();
 #endif
     graphicsStats_ = {};
     computeStats_ = {};
@@ -1669,12 +1684,19 @@ private:
     }
   } graphicsStats_, computeStats_;
   void InitializeGpuTiming() {
+    [[maybe_unused]] bool rangeActive = false;
+#ifdef NEXORA_HAS_NVPERF
+    if (diagnostics_.device.vendorId == 0x10de) {
+      nvPerf_.Open(device_.Get(), queue_.Get());
+      rangeActive = nvPerf_.Active();
+    }
+#endif
 #ifdef NEXORA_HAS_INTEL_IGCL
     if (diagnostics_.device.vendorId == 0x8086)
       intelCounters_.Open(device_->GetAdapterLuid());
 #endif
 #ifdef NEXORA_HAS_NVIDIA_GPM
-    if (diagnostics_.device.vendorId == 0x10de)
+    if (diagnostics_.device.vendorId == 0x10de && !rangeActive)
       nvidiaCounters_.Open(factory_.Get(), diagnostics_.device.deviceId);
 #endif
 #ifdef NEXORA_HAS_AMD_GPA
@@ -1765,6 +1787,9 @@ private:
 #endif
 #ifdef NEXORA_HAS_NVIDIA_GPM
       nvidiaCounters_.Collect(timing);
+#endif
+#ifdef NEXORA_HAS_NVPERF
+      nvPerf_.Collect(timing);
 #endif
       timing.tileProbeRecorded =
           visibility_[slot].replays || visibility_[slot].probeIndex < Visibility::Limit;
@@ -2809,6 +2834,9 @@ private:
   UINT frames_{}, frame_{};
   PresentMode mode_{};
   bool gpuTimingEnabled_{};
+#ifdef NEXORA_HAS_NVPERF
+  detail::Dx12NvPerf nvPerf_;
+#endif
 #ifdef NEXORA_HAS_INTEL_IGCL
   detail::IntelDeviceCounters intelCounters_;
 #endif

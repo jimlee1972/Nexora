@@ -21,6 +21,16 @@ nexora_apply_defaults(NexoraPresentation)
 if(WIN32)
   target_sources(NexoraPresentation PRIVATE src/Dx12Surface.cpp)
   option(NEXORA_ENABLE_INTEL_IGCL "Sample Intel device memory counters on D3D12" OFF)
+  option(NEXORA_ENABLE_NVPERF "Measure D3D12 queue ranges with NVIDIA Nsight Perf SDK" OFF)
+  if(NEXORA_ENABLE_NVPERF)
+    find_path(NEXORA_NVPERF_REDIST include/windows-desktop-x64/nvperf_host_impl.h REQUIRED)
+    target_sources(NexoraPresentation PRIVATE src/NvPerfLoader.cpp)
+    target_include_directories(NexoraPresentation SYSTEM PRIVATE
+      "${NEXORA_NVPERF_REDIST}/include"
+      "${NEXORA_NVPERF_REDIST}/include/windows-desktop-x64"
+      "${NEXORA_NVPERF_REDIST}/NvPerfUtility/include")
+    target_compile_definitions(NexoraPresentation PRIVATE NEXORA_HAS_NVPERF=1)
+  endif()
   option(NEXORA_ENABLE_NVIDIA_GPM "Sample NVIDIA NVML GPM counters on D3D12" OFF)
   if(NEXORA_ENABLE_INTEL_IGCL)
     find_path(NEXORA_IGCL_INCLUDE_DIR igcl_api.h REQUIRED)
