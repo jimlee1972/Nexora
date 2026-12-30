@@ -249,10 +249,15 @@ bool GameplayModuleHost::Load(const std::filesystem::path &library) {
 }
 
 bool GameplayModuleHost::LoadReplacement(const std::filesystem::path &library,
+                                         const std::vector<std::byte> &handoff) {
+  return LoadReplacement(library, handoff, 2);
+}
+
+bool GameplayModuleHost::LoadReplacement(const std::filesystem::path &library,
                                          const std::vector<std::byte> &handoff,
                                          std::uint64_t generation) {
-  if (generation < 2 || generation > 33 || strict_transaction_ || handoff.empty() ||
-      handoff.size() > kMaximumStateBytes)
+  if (generation < 2 || generation > 1 + kMaximumCheckpointReloads || strict_transaction_ ||
+      handoff.empty() || handoff.size() > kMaximumStateBytes)
     return false;
   auto candidate = DynamicLibrary::Open(library);
   if (!candidate)
@@ -495,7 +500,7 @@ bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
   };
   if (!loaded_)
     return reject(ReloadFailure::NotLoaded);
-  if (handoff && generation_ >= 33)
+  if (handoff && generation_ >= 1 + kMaximumCheckpointReloads)
     return reject(ReloadFailure::RestartRequired);
   if (library_ != nullptr && candidate_library == nullptr)
     return reject(ReloadFailure::InvalidCandidate);

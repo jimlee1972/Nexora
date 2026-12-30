@@ -41,6 +41,7 @@ public:
     Unavailable,
     ResourceExhausted
   };
+  static constexpr std::uint32_t kMaximumCheckpointReloads = 32;
   static constexpr std::uint32_t kMaximumStateBytes = 1024 * 1024;
 
   // A submitted job/queued callback retains this lease until its final module call returns.
@@ -125,8 +126,10 @@ public:
   // Fresh host only. Restore the saved generation without loading the retired
   // library. Its handoff precedes on_start, the current checkpoint follows.
   [[nodiscard]] bool LoadReplacement(const std::filesystem::path &library,
+                                     const std::vector<std::byte> &handoff);
+  [[nodiscard]] bool LoadReplacement(const std::filesystem::path &library,
                                      const std::vector<std::byte> &handoff,
-                                     std::uint64_t generation = 2);
+                                     std::uint64_t generation);
 
   struct ReloadStats final {
     std::uint64_t successful_reloads{};

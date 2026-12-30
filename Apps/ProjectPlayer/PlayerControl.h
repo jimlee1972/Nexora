@@ -80,7 +80,7 @@ class PlayerControl {
     if (bytes.size() > session_wire::kMaxBytes)
       return false;
     std::istringstream in(std::move(bytes));
-    std::uint64_t generation = 2;
+    std::uint64_t replacementGeneration = 2;
     const bool replacement = in.peek() == 'R';
     if (replacement != (resumeReplacement_ || module.GetReloadStats().successful_reloads == 1))
       return false;
@@ -90,10 +90,12 @@ class PlayerControl {
         return false;
       if (resumeReplacement_) {
         std::size_t length{};
-        if (tag == "R3" && (!(in >> generation) || generation < 3 || generation > 33))
+        if (tag == "R3" &&
+            (!(in >> replacementGeneration) || replacementGeneration < 3 ||
+             replacementGeneration > 1 + runtime::GameplayModuleHost::kMaximumCheckpointReloads))
           return false;
-        if (generation - 1 > library.size() || module.Generation() || !(in >> length) || !length ||
-            length > module.kMaximumStateBytes || in.get() != ' ')
+        if (replacementGeneration - 1 > library.size() || module.Generation() || !(in >> length) ||
+            !length || length > module.kMaximumStateBytes || in.get() != ' ')
           return false;
         handoff_.resize(length);
         if (!in.read(reinterpret_cast<char *>(handoff_.data()), length) || in.get() != ' ')
@@ -111,8 +113,8 @@ class PlayerControl {
       return false;
     // Reproduce the replacement's original pre-start import. The retired
     // binary is never opened on this path. Its launch identity is still pinned.
-    if (resumeReplacement_ &&
-        !module.LoadReplacement(library[generation - 2], handoff_, generation))
+    if (resumeReplacement_ && !module.LoadReplacement(library[replacementGeneration - 2], handoff_,
+                                                      replacementGeneration))
       return false;
     auto &world = gameplay.world.InternalWorld();
     if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) ||
@@ -246,7 +248,9 @@ class PlayerControl {
       const auto fingerprint =
           playback && gameplay.sprite_check ? gameplay.sprite_check() : std::nullopt;
       if (captured.status == Status::Unsupported ||
-          module->GetReloadStats().successful_reloads > 32 || (sprites && !fingerprint)) {
+          module->GetReloadStats().successful_reloads >
+              runtime::GameplayModuleHost::kMaximumCheckpointReloads ||
+          (sprites && !fingerprint)) {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
         return;
       }

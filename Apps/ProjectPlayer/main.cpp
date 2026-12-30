@@ -32,7 +32,7 @@ int Usage() {
                "       NexoraProjectPlayer --run-package PACKAGE [--frames=N] "
                "[--backend=automatic|vulkan|dx12|metal] [--gameplay-module=PATH] "
                "[--save-directory=PATH] [--gpu-profile] [--capture-frame] [--control] "
-               "[--reload-module=PATH]\n";
+               "[--reload-module=PATH]...\n";
   return 2;
 }
 
@@ -268,7 +268,8 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
       else
         return Usage();
     } else if (value.size() > 16 && EqualAscii(value.substr(0, 16), "--reload-module=")) {
-      if (options.reload_module.size() >= 32)
+      if (options.reload_module.size() >=
+          nexora::runtime::GameplayModuleHost::kMaximumCheckpointReloads)
         return Usage();
       options.reload_module.push_back(std::filesystem::absolute(ArgumentPath(argv[index] + 16)));
     } else if (value.size() > 18 && EqualAscii(value.substr(0, 18), "--gameplay-module=")) {

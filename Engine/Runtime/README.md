@@ -662,7 +662,8 @@ hooks. The guard brackets both save calls after quiescence. On success the
 caller owns the same bytes passed to the candidate. Failure preserves the
 previous output. `LoadReplacement` on a fresh module-state-only host uses
 those bytes for create, import and start in that order. Successful activation
-publishes the supplied generation (2 through 33) and opens its work gate. The Player later imports
+publishes the supplied generation (2 through 33) and opens its work gate. The original
+two-argument overload retains its generation-two behavior. The Player later imports
 the current checkpoint into this generation. Invalid handoffs, import or
 startup failure leave the fresh host unloaded. Neither operation changes
 the V3 wire table or the strict transaction contract. Candidate callbacks
