@@ -875,14 +875,17 @@ CONTROL.update(TOOLS)
 for tool_name, (description, schema) in CONTROL.items():
     register(tool_name, description, schema)
 
-CAPTURE_LABEL = {"type": "string", "pattern": "^NX-[IM]-[0-9a-f]{16}-[1-9][0-9]{0,19}$"}
+CAPTURE_LABEL = {
+    "type": "string",
+    "pattern": "^NX-[IMP]-[0-9a-f]{16}-[1-9][0-9]{0,19}$",
+}
 CAPTURE_BYTES = {"type": "integer", "minimum": 0, "maximum": (1 << 64) - 1}
 register(
     "profiler_correlate",
-    "Match external Intel GPA or Xcode graphics counters to gpu.capture_labels from one Player capture. Supply normalized per-range measurements only. No files are opened.",
+    "Match external Intel GPA, PIX or Xcode graphics counters to gpu.capture_labels from one Player capture. Supply normalized per-range measurements only. No files are opened.",
     obj(
         {
-            "source": choice("intel_gpa", "xcode"),
+            "source": choice("intel_gpa", "xcode", "pix"),
             "labels": {
                 "type": "array",
                 "minItems": 1,
@@ -931,7 +934,13 @@ for tool_name, default_frames in PLAYER.items():
             },
         ),
     )
-PLAYER["profiler_metal_trace"] = 60
+TRACE_TOOLS = {"profiler_metal_trace": "metal", "profiler_pix_trace": "pix"}
+PLAYER.update(dict.fromkeys(TRACE_TOOLS, 60))
+register(
+    "profiler_pix_trace",
+    "Capture the final D3D12 frame in a new .wpix file under the configured PIX directory. Opens a window. Requires a PIX-enabled Player and PIX for Windows.",
+    obj({}, frames={"type": "integer", "minimum": 1, "maximum": 600, "default": 60}),
+)
 register(
     "profiler_metal_trace",
     "Capture the final Metal frame as a GPU trace in the configured directory. Opens a window and writes a new trace. Requires macOS and Metal capture support.",
@@ -1194,7 +1203,7 @@ def failure(code, message):
 
 
 def capture_submissions(labels, backend):
-    marker = {"dx12": "NX-I-", "metal": "NX-M-"}.get(backend)
+    marker = {"dx12": ("NX-I-", "NX-P-"), "metal": "NX-M-"}.get(backend)
     require(marker and labels, "Unsupported GPU capture backend")
     prefix = None
     last = 0
@@ -1217,7 +1226,9 @@ def capture_submissions(labels, backend):
 
 
 def correlate_counters(args):
-    backend = "dx12" if args["source"] == "intel_gpa" else "metal"
+    backend = "metal" if args["source"] == "xcode" else "dx12"
+    expected = {"intel_gpa": "NX-I-", "pix": "NX-P-", "xcode": "NX-M-"}[args["source"]]
+    require(args["labels"][0].startswith(expected), "Mismatched external profiler")
     submissions = capture_submissions(args["labels"], backend)
     matched = {}
     for row in args["measurements"]:
@@ -4024,16 +4035,19 @@ class Player:
         require_module_state=False,
         session_file=None,
         metal_trace_directory=None,
+        pix_trace_directory=None,
     ):
-        self.trace_directory = (
-            Path(metal_trace_directory).resolve(strict=True)
-            if metal_trace_directory
-            else None
-        )
-        require(
-            not self.trace_directory or self.trace_directory.is_dir(),
-            "Expected an existing Metal trace directory",
-        )
+        self.trace_directories = {}
+        for kind, path in (
+            ("metal", metal_trace_directory),
+            ("pix", pix_trace_directory),
+        ):
+            if path:
+                directory = Path(path).resolve(strict=True)
+                require(
+                    directory.is_dir(), f"Expected an existing {kind} trace directory"
+                )
+                self.trace_directories[kind] = directory
         self.require_module_state = require_module_state
         self.replay = ReplayFile(replay) if replay else None
         self.session = SessionFile(session_file) if session_file else None
@@ -4084,8 +4098,10 @@ class Player:
 
     def call(self, name, args):
         frames = args.get("frames", PLAYER[name])
-        trace = name == "profiler_metal_trace"
-        backend = "metal" if trace else args.get("backend", "automatic")
+        trace = TRACE_TOOLS.get(name)
+        backend = {"metal": "metal", "pix": "dx12"}.get(
+            trace, args.get("backend", "automatic")
+        )
         capture = name == "player_capture"
         command = [
             str(self.executable),
@@ -4098,15 +4114,16 @@ class Player:
         output = None
         try:
             if trace:
-                require(self.trace_directory is not None, "Missing trace directory")
-                output = (
-                    Path(tempfile.mkdtemp(prefix="nexora-", dir=self.trace_directory))
-                    / "frame.gputrace"
+                directory = self.trace_directories[trace]
+                output = Path(tempfile.mkdtemp(prefix="nexora-", dir=directory)) / (
+                    "frame.wpix" if trace == "pix" else "frame.gputrace"
                 )
-                command.append(f"--metal-trace={output}")
+                command.append(f"--{trace}-trace={output}")
             proc = subprocess.run(
                 command,
-                env={**os.environ, "MTL_CAPTURE_ENABLED": "1"} if trace else None,
+                env={**os.environ, "MTL_CAPTURE_ENABLED": "1"}
+                if trace == "metal"
+                else None,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 cwd=self.executable.parent,
@@ -4150,27 +4167,37 @@ class Player:
                 "Invalid GPU report",
             )
             summarize_gpu(gpu)
+            for kind in TRACE_TOOLS.values():
+                if kind != trace:
+                    require(
+                        f"{kind}_trace_submission" not in gpu, "Unexpected GPU trace"
+                    )
             if output:
-                submission = gpu.get("metal_trace_submission")
+                submission = gpu.get(f"{trace}_trace_submission")
                 require(
                     type(submission) is int
                     and submission == gpu["last_submission"]
                     and gpu.get("capture_labels")
+                    and gpu["capture_labels"][-1].startswith(
+                        "NX-P-" if trace == "pix" else "NX-M-"
+                    )
                     and gpu["samples"][-1]["submission"] == submission
                     and not output.is_symlink()
                     and (
                         (output.is_file() and output.stat().st_size > 0)
-                        or (output.is_dir() and any(output.iterdir()))
+                        or (
+                            trace == "metal"
+                            and output.is_dir()
+                            and any(output.iterdir())
+                        )
                     ),
-                    "Incomplete Metal capture",
+                    "Incomplete GPU capture",
                 )
-                report["metal_trace"] = {
-                    "path": str(output.relative_to(self.trace_directory)),
+                report[f"{trace}_trace"] = {
+                    "path": str(output.relative_to(directory)),
                     "submission": submission,
                     "capture_label": gpu["capture_labels"][-1],
                 }
-            else:
-                require("metal_trace_submission" not in gpu, "Unexpected Metal trace")
             if capture:
                 image = report["capture"]
                 require(
@@ -4315,7 +4342,10 @@ class Commands:
                 continue
             if name in PLAYER and (not self.player or not self.player.package):
                 continue
-            if name == "profiler_metal_trace" and (not self.player.trace_directory):
+            if (
+                name in TRACE_TOOLS
+                and TRACE_TOOLS[name] not in self.player.trace_directories
+            ):
                 continue
             if self.writable or not writes:
                 yield {
@@ -4362,10 +4392,13 @@ class Commands:
                         "player_disabled",
                         "Configure --player and --package or --game-package at launch",
                     )
-                if name == "profiler_metal_trace" and (not self.player.trace_directory):
+                if (
+                    name in TRACE_TOOLS
+                    and TRACE_TOOLS[name] not in self.player.trace_directories
+                ):
                     return failure(
                         "trace_disabled",
-                        "Configure --metal-trace-directory at launch",
+                        f"Configure --{TRACE_TOOLS[name]}-trace-directory at launch",
                     )
                 return self.player.call(name, args)
             writes = "dryRun" in schema["properties"]
@@ -4606,6 +4639,11 @@ def main():
         "--player", type=Path, help="Trusted native NexoraProjectPlayer executable"
     )
     parser.add_argument(
+        "--pix-trace-directory",
+        type=Path,
+        help="Existing trusted directory for new PIX captures",
+    )
+    parser.add_argument(
         "--metal-trace-directory",
         type=Path,
         help="Existing trusted directory for new Metal traces",
@@ -4666,8 +4704,9 @@ def main():
         )
         package = options.package or options.game_package
         require(
-            not options.metal_trace_directory or (options.player and package),
-            "Metal trace output needs --player and a package",
+            not (options.metal_trace_directory or options.pix_trace_directory)
+            or (options.player and package),
+            "GPU trace output needs --player and a package",
         )
         require(
             options.player
@@ -4693,6 +4732,7 @@ def main():
                 options.require_module_state,
                 options.session_file,
                 options.metal_trace_directory,
+                options.pix_trace_directory,
             )
             if options.player
             else None

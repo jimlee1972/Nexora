@@ -213,6 +213,8 @@ void Run() {
                   detail::CaptureLabel(SurfaceBackend::Dx12, capture, 2) &&
               detail::CaptureLabel(SurfaceBackend::Metal, capture, 1) !=
                   detail::CaptureLabel(SurfaceBackend::Dx12, capture, 1) &&
+              detail::CaptureLabel(SurfaceBackend::Dx12, capture, 1, true)[3] == 'P' &&
+              detail::CaptureLabel(SurfaceBackend::Dx12, capture, 1)[3] == 'I' &&
               !detail::CaptureLabel(SurfaceBackend::Metal, 0, 1)[0] &&
               !detail::CaptureLabel(SurfaceBackend::Vulkan, capture, 1)[0] &&
               std::string_view(

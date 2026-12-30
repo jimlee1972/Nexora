@@ -31,7 +31,8 @@ int Usage() {
                "       NexoraProjectPlayer --run-game-package PACKAGE [native options]\n"
                "       NexoraProjectPlayer --run-package PACKAGE [--frames=N] "
                "[--backend=automatic|vulkan|dx12|metal] [--gameplay-module=PATH] "
-               "[--save-directory=PATH] [--gpu-profile] [--metal-trace=PATH] [--capture-frame] "
+               "[--save-directory=PATH] [--gpu-profile] [--metal-trace=PATH|--pix-trace=PATH] "
+               "[--capture-frame] "
                "[--control] "
                "[--reload-module=PATH]...\n";
   return 2;
@@ -234,9 +235,17 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
         return Usage();
       options.gpu_profile = true;
     } else if (value.size() > 14 && EqualAscii(value.substr(0, 14), "--metal-trace=")) {
-      if (!options.metal_trace.empty())
+      if (!options.gpu_trace.empty())
         return Usage();
-      options.metal_trace = std::filesystem::absolute(ArgumentPath(argv[index] + 14));
+      options.gpu_trace = std::filesystem::absolute(ArgumentPath(argv[index] + 14));
+      if (options.gpu_trace.extension() != ".gputrace")
+        return Usage();
+    } else if (value.size() > 12 && EqualAscii(value.substr(0, 12), "--pix-trace=")) {
+      if (!options.gpu_trace.empty())
+        return Usage();
+      options.gpu_trace = std::filesystem::absolute(ArgumentPath(argv[index] + 12));
+      if (options.gpu_trace.extension() != ".wpix")
+        return Usage();
     } else if (EqualAscii(value, "--capture-frame")) {
       if (options.capture_frame)
         return Usage();
@@ -303,19 +312,31 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
   }
   if (options.control && (has_frames || options.capture_frame || options.gpu_profile))
     return Usage();
-  if (!options.metal_trace.empty() &&
+  if (!options.gpu_trace.empty() &&
       (!options.gpu_profile || options.capture_frame ||
-       options.backend != Nexora::Presentation::SurfaceBackend::Metal ||
-       options.metal_trace.extension() != ".gputrace" ||
-       std::filesystem::symlink_status(options.metal_trace).type() !=
+       options.backend != (options.gpu_trace.extension() == ".wpix"
+                               ? Nexora::Presentation::SurfaceBackend::Dx12
+                               : Nexora::Presentation::SurfaceBackend::Metal) ||
+       std::filesystem::symlink_status(options.gpu_trace).type() !=
            std::filesystem::file_type::not_found ||
-       !std::filesystem::is_directory(options.metal_trace.parent_path())))
+       !std::filesystem::is_directory(options.gpu_trace.parent_path())))
     return Usage();
   options.gpu_profile |= options.capture_frame;
   if (options.gpu_profile && (!has_frames || options.maximum_frames > 600))
     return Usage();
   if (has_save_directory && !has_gameplay)
     return Usage();
+  if (options.gpu_trace.extension() == ".wpix") {
+#ifdef NEXORA_PLAYER_PIX
+    if (!nexora::player::LoadPixCapturer()) {
+      std::cerr << "Unable to load an independent PIX GPU capturer before D3D12 startup\n";
+      return 1;
+    }
+#else
+    std::cerr << "PIX capture support was not enabled in this Player\n";
+    return 1;
+#endif
+  }
   std::string error;
   if (game_package) {
     options.atlas_directory = ArgumentPath(argv[2]);

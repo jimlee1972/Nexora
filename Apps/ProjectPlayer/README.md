@@ -186,6 +186,19 @@ memory rates or SM occupancy and DRAM utilization in `gpu.device_counters`.
 These readings can include other processes and span multiple submissions.
 For Intel D3D12 and Metal, use the retained graphics submission labels to
 [correlate external GPU measurements](../../Tools/CLI/README.md#correlate-external-gpu-measurements).
+For a D3D12 PIX capture, enable `NEXORA_ENABLE_PIX_CAPTURE` in a
+64-bit MSVC-compatible native Player build. Set `NEXORA_PIX_INCLUDE_DIR`
+to the `Include` directory of Microsoft WinPixEventRuntime with
+`WinPixEventRuntime/pix3.h`. The option defaults to off. Install PIX
+for Windows and use `--gpu-profile --backend=dx12 --frames=60`
+with `--pix-trace=C:\Traces\new.wpix`. The Player loads the installed
+GPU capturer via the SDK before D3D12 device creation. Already loaded
+GPU or timing capturers prevent this request. Recording starts before
+the final frame and ends before surface teardown. The Player checks
+the output file, device generation and final graphics submission.
+The trace destination must be new. Capture and interactive control or
+pixel readback cannot be combined.
+
 For a native Metal trace, set `MTL_CAPTURE_ENABLED=1` before starting
 the Player and combine `--metal-trace=/absolute/new.gputrace` with
 `--gpu-profile --backend=metal --frames=60`. The output must be new.

@@ -841,6 +841,30 @@ identifies when Player read the result. CLI and MCP report
 The launcher leaves pipeline statistics unchanged by these samples.
 Short runs and unsupported configurations may return null.
 
+### Capture a D3D12 frame in PIX
+
+Install PIX for Windows and use a native Player built with
+`NEXORA_ENABLE_PIX_CAPTURE`. Select an existing private directory at launch.
+The Windows command below requests a 60-frame game run.
+
+```powershell
+python -I nexora.py --player C:\Tools\NexoraProjectPlayer.exe --game-package C:\Games\Demo.nxgame --pix-trace-directory C:\Traces profiler pix_trace
+```
+
+For MCP, pass the same launch options before `mcp` and call
+`profiler_pix_trace` with `frames` (1–600, default 60). The directory option
+permits new PIX captures without enabling project edits. Metal and PIX
+destinations are independent. Each call writes `frame.wpix` under a fresh
+subdirectory. The returned `pix_trace.path` is relative to the configured
+directory. Open the file in PIX and find `pix_trace.capture_label` for
+`pix_trace.submission`. The trace targets the final frame attempt and can
+include work from other queues or retries. It can contain sensitive assets.
+A failed run may leave a partial file.
+
+The launcher checks for a nonempty file and matching final submission.
+It does not read PIX documents or replay the capture. Analyze the same
+file in PIX for available range metrics before correlating measurements.
+
 ### Capture a Metal GPU trace
 
 On macOS 10.15 or later, configure an existing private output directory
@@ -868,10 +892,10 @@ documents or verify the counters available during replay.
 
 ### Correlate external GPU measurements
 
-Timed Intel D3D12 graphics lists and Metal command buffers carry labels
+Timed Intel D3D12 and PIX graphics lists and Metal command buffers carry labels
 when recorded. The Player reports `gpu.samples[].capture_label`. CLI and
 MCP collect those labels in `gpu.capture_labels` in submission order.
-Capture the **same run** with Intel GPA or Xcode. If the tool preserves
+Capture the **same run** with Intel GPA, PIX or Xcode. If the tool preserves
 the labels and supplies counters for the exact marked range, copy the
 labels into `labels` and normalize the corresponding measurements as
 shown below. The example values are illustrative.
@@ -881,7 +905,7 @@ python3 -I nexora.py profiler correlate --args '{"source":"xcode","labels":["NX-
 ```
 
 The read-only MCP tool `profiler_correlate` takes the same object.
-Use `intel_gpa` for `NX-I-` labels and `xcode` for `NX-M-` labels.
+Use `intel_gpa` for `NX-I-` labels, `pix` for `NX-P-` and `xcode` for `NX-M-`.
 Give a shader occupancy percentage, a decimal `dramGBps` rate, or both.
 Instead of a direct rate, supply both DRAM byte counts and the measured
 range duration in nanoseconds. The example yields 20 GB/s for submission

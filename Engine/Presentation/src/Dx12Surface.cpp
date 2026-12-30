@@ -399,7 +399,7 @@ public:
 #endif
     if (captureId_ && timingSequence_ != UINT64_MAX) {
       const auto label =
-          detail::CaptureLabel(SurfaceBackend::Dx12, captureId_, timingSequence_ + 1);
+          detail::CaptureLabel(SurfaceBackend::Dx12, captureId_, timingSequence_ + 1, pixAttached_);
       // Legacy ANSI event metadata, readable without a PIX runtime dependency.
       commands_->BeginEvent(1, label.data(), static_cast<UINT>(std::strlen(label.data()) + 1));
     }
@@ -1692,27 +1692,30 @@ private:
     }
   } graphicsStats_, computeStats_;
   void InitializeGpuTiming() {
-    if (diagnostics_.device.vendorId == 0x8086)
+    pixAttached_ = GetModuleHandleW(L"WinPixGpuCapturer.dll") != nullptr;
+    if (pixAttached_ || diagnostics_.device.vendorId == 0x8086)
       captureId_ = detail::CaptureId();
-    [[maybe_unused]] bool rangeActive = false;
+    if (!pixAttached_) {
+      [[maybe_unused]] bool rangeActive = false;
 #ifdef NEXORA_HAS_NVPERF
-    if (diagnostics_.device.vendorId == 0x10de) {
-      nvPerf_.Open(device_.Get(), queue_.Get());
-      rangeActive = nvPerf_.Active();
-    }
+      if (diagnostics_.device.vendorId == 0x10de) {
+        nvPerf_.Open(device_.Get(), queue_.Get());
+        rangeActive = nvPerf_.Active();
+      }
 #endif
 #ifdef NEXORA_HAS_INTEL_IGCL
-    if (diagnostics_.device.vendorId == 0x8086)
-      intelCounters_.Open(device_->GetAdapterLuid());
+      if (diagnostics_.device.vendorId == 0x8086)
+        intelCounters_.Open(device_->GetAdapterLuid());
 #endif
 #ifdef NEXORA_HAS_NVIDIA_GPM
-    if (diagnostics_.device.vendorId == 0x10de && !rangeActive)
-      nvidiaCounters_.Open(factory_.Get(), diagnostics_.device.deviceId);
+      if (diagnostics_.device.vendorId == 0x10de && !rangeActive)
+        nvidiaCounters_.Open(factory_.Get(), diagnostics_.device.deviceId);
 #endif
 #ifdef NEXORA_HAS_AMD_GPA
-    if (diagnostics_.device.vendorId == 0x1002)
-      performance_.Open(device_.Get());
+      if (diagnostics_.device.vendorId == 0x1002)
+        performance_.Open(device_.Get());
 #endif
+    }
     CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_PIPELINE_STATISTICS, frames_, graphicsStats_.heap,
                        graphicsStats_.data);
     if (FAILED(queue_->GetTimestampFrequency(&timestampFrequency_)) || !timestampFrequency_)
@@ -1801,8 +1804,8 @@ private:
 #ifdef NEXORA_HAS_NVPERF
       nvPerf_.Collect(timing);
 #endif
-      timing.captureLabel =
-          detail::CaptureLabel(SurfaceBackend::Dx12, captureId_, timing.completedSubmission);
+      timing.captureLabel = detail::CaptureLabel(SurfaceBackend::Dx12, captureId_,
+                                                 timing.completedSubmission, pixAttached_);
       timing.tileProbeRecorded =
           visibility_[slot].replays || visibility_[slot].probeIndex < Visibility::Limit;
       timing.tileMapReplays = visibility_[slot].replays;
@@ -2846,6 +2849,7 @@ private:
   UINT frames_{}, frame_{};
   PresentMode mode_{};
   std::uint64_t captureId_{};
+  bool pixAttached_{};
   bool gpuTimingEnabled_{};
 #ifdef NEXORA_HAS_NVPERF
   detail::Dx12NvPerf nvPerf_;

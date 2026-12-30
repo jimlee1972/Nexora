@@ -371,6 +371,76 @@ class Commands(unittest.TestCase):
             report["gpu"]["metal_trace_submission"] = 1
             self.assertEqual(writable.call(tool, args)["code"], "player_protocol")
 
+    def test_pix_trace(self):
+        client = runpy.run_path(str(CLIENT))
+        player = client["Player"](HOST, CLIENT, pix_trace_directory=self.root)
+        commands = client["Commands"](self.root, HOST, False, player)
+        tool = "profiler_pix_trace"
+        names = {t["name"] for t in commands.tools()}
+        self.assertIn(tool, names)
+        self.assertNotIn("profiler_metal_trace", names)
+        self.assertEqual(
+            commands.call("profiler_metal_trace", {})["code"], "trace_disabled"
+        )
+        self.assertEqual(
+            commands.call(tool, {"backend": "metal"})["code"], "invalid_argument"
+        )
+        label = "NX-P-123456789abcdef0-2"
+        gpu = {
+            "backend": "dx12",
+            "timing_source": "dx12-timestamps",
+            "last_submission": 2,
+            "pix_trace_submission": 2,
+            "samples": [{"submission": 2, "capture_label": label, "milliseconds": 1}],
+        }
+        report = {
+            "status": "RENDERED_STATIC_VIEW",
+            "native_rendering": True,
+            "gameplay_loaded": False,
+            "drained": True,
+            "delivered_frames": 2,
+            "presented_frames": 2,
+            "software_rasterizer": False,
+            "gpu": gpu,
+        }
+
+        def capture(command, **kwargs):
+            self.assertIsNone(kwargs["env"])
+            self.assertIn("--backend=dx12", command)
+            self.assertIn("--gpu-profile", command)
+            self.assertTrue(command[-1].startswith("--pix-trace="))
+            output = Path(command[-1].removeprefix("--pix-trace="))
+            self.assertEqual(output.parent.parent, self.root.resolve())
+            self.assertEqual(output.name, "frame.wpix")
+            output.write_bytes(b"fixture")
+            return subprocess.CompletedProcess(command, 0, json.dumps(report).encode())
+
+        with mock.patch.object(subprocess, "run", side_effect=capture):
+            args = {"frames": 2}
+            result = commands.call(tool, args)["result"]
+            trace = result["pix_trace"]
+            self.assertEqual(trace["capture_label"], label)
+            self.assertTrue((self.root / trace["path"]).is_file())
+            rows = {
+                "labels": result["gpu"]["capture_labels"],
+                "source": "pix",
+                "measurements": [{"label": label, "dramGBps": 2}],
+            }
+            self.assertEqual(
+                commands.call("profiler_correlate", rows)["result"]["backend"], "dx12"
+            )
+            self.assertEqual(
+                commands.call("profiler_correlate", rows | {"source": "intel_gpa"})[
+                    "code"
+                ],
+                "invalid_argument",
+            )
+            gpu["samples"][0]["capture_label"] = label.replace("NX-P", "NX-I")
+            self.assertEqual(commands.call(tool, args)["code"], "player_protocol")
+            gpu["samples"][0]["capture_label"] = label
+            gpu["metal_trace_submission"] = 2
+            self.assertEqual(commands.call(tool, args)["code"], "player_protocol")
+
     def test_external_gpu_ranges(self):
         client = runpy.run_path(str(CLIENT))
         first = "NX-M-123456789abcdef0-1"

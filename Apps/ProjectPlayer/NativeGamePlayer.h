@@ -187,7 +187,7 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     }
 #endif
     if (frames + 1 == options.maximum_frames &&
-        !inspection.StartTrace(surface, gpuBudget, options.metal_trace)) {
+        !inspection.StartTrace(surface, gpuBudget, options.gpu_trace)) {
       failed = true;
       break;
     }
@@ -522,13 +522,15 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
     control.ReportFailure(module);
   session.Stop();
   module.Unload();
+  if (!inspection.FinishPixTrace())
+    failed = true;
   const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
   if (options.gpu_profile && !failed)
     inspection.Snapshot(surface);
   const auto drained = surface.DrainAndDestroy();
   if (options.gpu_profile &&
       (frames != options.maximum_frames ||
-       !inspection.TraceComplete(options.metal_trace, gpuBudget, surface.Diagnostics().gpuTiming,
+       !inspection.TraceComplete(options.gpu_trace, gpuBudget, surface.Diagnostics().gpuTiming,
                                  observed.lastSubmission)))
     failed = true;
   if (failed || !frames || drained != SurfaceStatus::Ready)

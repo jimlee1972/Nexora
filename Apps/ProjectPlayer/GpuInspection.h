@@ -15,6 +15,11 @@
 #include <vector>
 
 namespace nexora::player {
+#ifdef NEXORA_PLAYER_PIX
+bool LoadPixCapturer();
+bool BeginPixTrace(const wchar_t *path);
+bool EndPixTrace();
+#endif
 
 // Keep pre-drain memory and post-drain fence results separate. Submission identifiers
 // are local to the current device. Never mix timings across device replacement.
@@ -181,13 +186,40 @@ class GpuInspection final {
   }
 
   std::optional<unsigned> traceGeneration_;
+  bool pixTrace_{};
+#ifdef NEXORA_PLAYER_PIX
+  bool pixActive_{};
+#endif
 
 public:
+  GpuInspection() = default;
+  GpuInspection(const GpuInspection &) = delete;
+  GpuInspection &operator=(const GpuInspection &) = delete;
+  ~GpuInspection() { (void)FinishPixTrace(); }
+  bool FinishPixTrace() {
+#ifdef NEXORA_PLAYER_PIX
+    if (pixActive_) {
+      pixActive_ = false;
+      return EndPixTrace();
+    }
+#endif
+    return true;
+  }
   bool StartTrace(Nexora::Presentation::RenderSurface &surface, const PlayerGpuBudget &budget,
                   const std::filesystem::path &output) {
     if (output.empty() || traceGeneration_)
       return true;
-    if (surface.StartMetalTrace(output.string()) != Nexora::Presentation::SurfaceStatus::Ready)
+    pixTrace_ = output.extension() == ".wpix";
+    if (pixTrace_) {
+#ifdef NEXORA_PLAYER_PIX
+      pixActive_ = BeginPixTrace(output.c_str());
+      if (!pixActive_)
+        return false;
+#else
+      return false;
+#endif
+    } else if (surface.StartMetalTrace(output.string()) !=
+               Nexora::Presentation::SurfaceStatus::Ready)
       return false;
     traceGeneration_ = budget.Rebuilds();
     return true;
@@ -197,12 +229,12 @@ public:
     if (output.empty())
       return true;
     if (!traceGeneration_ || *traceGeneration_ != budget.Rebuilds() || !expected ||
-        timing.completedSubmission != expected || !timing.captureLabel[0])
+        timing.completedSubmission != expected || timing.captureLabel[3] != (pixTrace_ ? 'P' : 'M'))
       return false;
     std::error_code error;
     const auto kind = std::filesystem::symlink_status(output, error).type();
     return !error &&
-           (kind == std::filesystem::file_type::directory ||
+           ((!pixTrace_ && kind == std::filesystem::file_type::directory) ||
             kind == std::filesystem::file_type::regular) &&
            !std::filesystem::is_empty(output, error) && !error;
   }
@@ -261,7 +293,8 @@ public:
         out << "null";
     };
     if (traceGeneration_)
-      out << R"(,"metal_trace_submission":)" << drained.completedSubmission;
+      out << (pixTrace_ ? R"(,"pix_trace_submission":)" : R"(,"metal_trace_submission":)")
+          << drained.completedSubmission;
     out << R"(,"device_counters":)";
     if (const auto &sample = drained.deviceCounters) {
       const bool intel = sample->readGBps.has_value();

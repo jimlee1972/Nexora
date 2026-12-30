@@ -19,7 +19,7 @@ struct NativeOptions final {
   Nexora::Presentation::SurfaceBackend backend{Nexora::Presentation::SurfaceBackend::Automatic};
   std::filesystem::path save_directory;
   std::filesystem::path atlas_directory;
-  std::filesystem::path metal_trace;
+  std::filesystem::path gpu_trace;
   std::filesystem::path
       gameplay_module; // Explicit trusted executable code; never package discovery.
   std::vector<std::filesystem::path> reload_module;
@@ -84,7 +84,7 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       break;
     }
     if (frames + 1 == options.maximum_frames &&
-        !inspection.StartTrace(surface, gpuBudget, options.metal_trace)) {
+        !inspection.StartTrace(surface, gpuBudget, options.gpu_trace)) {
       failed = true;
       break;
     }
@@ -245,13 +245,15 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   if (options.control && failed)
     control.ReportFailure(module);
   module.Unload(); // Stop/destroy code before draining or destroying native resources.
+  if (!inspection.FinishPixTrace())
+    failed = true;
   const auto observed = gpuBudget.SessionDiagnostics(surface.Diagnostics());
   if (options.gpu_profile && !failed)
     inspection.Snapshot(surface);
   const auto drained = surface.DrainAndDestroy();
   if (options.gpu_profile &&
       (frames != options.maximum_frames ||
-       !inspection.TraceComplete(options.metal_trace, gpuBudget, surface.Diagnostics().gpuTiming,
+       !inspection.TraceComplete(options.gpu_trace, gpuBudget, surface.Diagnostics().gpuTiming,
                                  observed.lastSubmission)))
     failed = true;
   if (drained != SurfaceStatus::Ready || failed || !frames || !observed.presentedFrames ||

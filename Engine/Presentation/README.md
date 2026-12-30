@@ -1491,13 +1491,22 @@ Other queues, surfaces and processes can contribute to these readings.
 Missing or ambiguous devices and short captures can leave the sample
 absent. Supported driver and device combinations need native verification.
 
+With the PIX GPU capturer loaded, timed D3D12 surfaces use `NX-P-`
+markers on all vendors and skip optional vendor profiling sessions.
+Ordinary D3D12 timestamps and pipeline statistics remain available.
+The [PIX launcher](../../Tools/CLI/README.md#capture-a-d3d12-frame-in-pix)
+loads the capturer before device creation. On Windows, verify that PIX
+can open the document and that the last graphics marker matches the
+reported submission. Validate native replay and counter availability
+separately from file creation.
+
 When GPU timing is enabled, Intel D3D12 records an ANSI event around
 the main graphics list workload and Metal labels the graphics command
 buffer. The labels encode the backend, surface instance and submission.
 Completion publishes the same label in `SurfaceGpuTiming::captureLabel`.
 The surface identifier changes on device recreation and survives resize.
 It is a correlation key, with no authenticity guarantee. Independent
-compute and copy commands are outside this scope. Other adapters leave
+compute and copy commands are outside this scope. Outside PIX, other adapters leave
 the field empty. External counters remain separate from native samples.
 Native acceptance must check marker visibility in the selected capture
 tool, an out-of-order completion and recreation with a restarted sequence.

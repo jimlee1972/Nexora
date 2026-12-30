@@ -27,13 +27,13 @@ inline std::uint64_t CaptureId() noexcept {
       return next;
   }
 }
-inline auto CaptureLabel(SurfaceBackend backend, std::uint64_t id,
-                         std::uint64_t submission) noexcept {
+inline auto CaptureLabel(SurfaceBackend backend, std::uint64_t id, std::uint64_t submission,
+                         bool pix = false) noexcept {
   decltype(SurfaceGpuTiming::captureLabel) label{};
   if (id && submission && (backend == SurfaceBackend::Metal || backend == SurfaceBackend::Dx12))
     std::snprintf(label.data(), label.size(), "NX-%c-%016llx-%llu",
-                  backend == SurfaceBackend::Metal ? 'M' : 'I', static_cast<unsigned long long>(id),
-                  static_cast<unsigned long long>(submission));
+                  backend == SurfaceBackend::Metal ? 'M' : (pix ? 'P' : 'I'),
+                  static_cast<unsigned long long>(id), static_cast<unsigned long long>(submission));
   return label;
 }
 
