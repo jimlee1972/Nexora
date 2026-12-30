@@ -184,6 +184,10 @@ its submission ID even when newer frames have completed.
 Optional D3D12 Intel IGCL and NVIDIA NVML GPM integrations report device
 memory rates or SM occupancy and DRAM utilization in `gpu.device_counters`.
 These readings can include other processes and span multiple submissions.
+For Intel D3D12 and Metal, use the retained graphics submission labels to
+[correlate external GPU measurements](../../Tools/CLI/README.md#correlate-external-gpu-measurements).
+A fresh Player run produces new labels. The tool requires measurements
+from the original capture.
 See [GPU profiling](../../Tools/CLI/README.md#player-screenshots-and-gpu-profiling)
 for scope and units. Native backend
 verification is pending.

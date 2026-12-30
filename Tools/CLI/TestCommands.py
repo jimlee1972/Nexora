@@ -313,6 +313,67 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, pipeline_statistics=partial))
         self.assertIsNone(partial["fragments_per_vertex"])
 
+    def test_external_gpu_ranges(self):
+        client = runpy.run_path(str(CLIENT))
+        first = "NX-M-123456789abcdef0-1"
+        last = "NX-M-123456789abcdef0-4"
+        report = {
+            "backend": "metal",
+            "last_submission": 4,
+            "samples": [
+                {"submission": 1, "milliseconds": 1, "capture_label": first},
+                {"submission": 4, "milliseconds": 2, "capture_label": last},
+            ],
+        }
+        client["summarize_gpu"](report)
+        labels = report["capture_labels"]
+        row = {
+            "label": last,
+            "dramReadBytes": 400,
+            "dramWriteBytes": 200,
+            "durationNs": 30,
+        }
+        args = {"labels": labels, "source": "xcode", "measurements": [row]}
+        result = self.cli("profiler correlate", args, writable=False)
+        self.assertEqual(result["unmatched_submissions"], [1])
+        self.assertEqual(result["samples"][0]["memory_bandwidth_gbps"], 20)
+        self.assertIsNone(result["samples"][0]["shader_occupancy_percent"])
+        intel = first.replace("NX-M", "NX-I")
+        result = self.cli(
+            "profiler correlate",
+            {
+                "source": "intel_gpa",
+                "labels": [intel],
+                "measurements": [
+                    {"label": intel, "occupancyPercent": 0, "dramGBps": 0}
+                ],
+            },
+            writable=False,
+        )
+        self.assertEqual(result["samples"][0]["shader_occupancy_percent"], 0)
+        for patch in (
+            {"source": "intel_gpa"},
+            {"labels": [last, first]},
+            {"labels": [first, first]},
+            {"labels": [first, last.replace("1234", "5678")]},
+            {"measurements": [row, row]},
+            {"measurements": [row | {"durationNs": 0}]},
+            {"measurements": [row | {"dramGBps": 2}]},
+            {"measurements": [row | {"label": intel}]},
+            {"measurements": [{"label": last}]},
+            {"measurements": [{"label": last, "dramReadBytes": 0}]},
+            {"measurements": [row | {"occupancyPercent": 101}]},
+        ):
+            self.cli(
+                "profiler correlate",
+                args | patch,
+                writable=False,
+                error="invalid_argument",
+            )
+        report["samples"][-1]["capture_label"] = last[:-1] + "5"
+        with self.assertRaises(ValueError):
+            client["summarize_gpu"](report)
+
     def test_device_counters(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         gpu = {

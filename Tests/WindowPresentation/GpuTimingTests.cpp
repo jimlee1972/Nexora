@@ -207,6 +207,18 @@ void Run() {
           "same-frame consumption was counted as independent transfer");
   // The oldest slot can be collected during drain after a newer readback.
   // Count even unmeasured submissions, exactly once per completed slot.
+  const auto capture = detail::CaptureId();
+  Require(capture && capture != detail::CaptureId() &&
+              detail::CaptureLabel(SurfaceBackend::Dx12, capture, 1) !=
+                  detail::CaptureLabel(SurfaceBackend::Dx12, capture, 2) &&
+              detail::CaptureLabel(SurfaceBackend::Metal, capture, 1) !=
+                  detail::CaptureLabel(SurfaceBackend::Dx12, capture, 1) &&
+              !detail::CaptureLabel(SurfaceBackend::Metal, 0, 1)[0] &&
+              !detail::CaptureLabel(SurfaceBackend::Vulkan, capture, 1)[0] &&
+              std::string_view(
+                  detail::CaptureLabel(SurfaceBackend::Metal, UINT64_MAX, UINT64_MAX).data()) ==
+                  "NX-M-ffffffffffffffff-18446744073709551615",
+          "GPU capture labels lost backend, surface or submission identity");
   SurfaceGpuTiming counted;
   std::uint64_t newestSlot = 3, olderSlot = 1, middleSlot = 2;
   Require(detail::CompleteGpuFrame(counted, newestSlot, GpuTimingSource::VulkanTimestamps, 1.5,

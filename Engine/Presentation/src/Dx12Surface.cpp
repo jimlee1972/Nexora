@@ -397,6 +397,12 @@ public:
 #ifdef NEXORA_HAS_AMD_GPA
     performance_.Begin(frame_, commands_.Get());
 #endif
+    if (captureId_ && timingSequence_ != UINT64_MAX) {
+      const auto label =
+          detail::CaptureLabel(SurfaceBackend::Dx12, captureId_, timingSequence_ + 1);
+      // Legacy ANSI event metadata, readable without a PIX runtime dependency.
+      commands_->BeginEvent(1, label.data(), static_cast<UINT>(std::strlen(label.data()) + 1));
+    }
     graphicsStats_.Begin(commands_.Get(), frame_);
     CompactTextures(meshTime);
     D3D12_RESOURCE_BARRIER b{};
@@ -492,6 +498,8 @@ public:
     commands_->ResourceBarrier(1, &b);
     FinishMaps(visibility_[frame_]);
     graphicsStats_.End(commands_.Get(), frame_);
+    if (captureId_ && timingSequence_ != UINT64_MAX)
+      commands_->EndEvent();
 #ifdef NEXORA_HAS_AMD_GPA
     performance_.EndList();
 #endif
@@ -1684,6 +1692,8 @@ private:
     }
   } graphicsStats_, computeStats_;
   void InitializeGpuTiming() {
+    if (diagnostics_.device.vendorId == 0x8086)
+      captureId_ = detail::CaptureId();
     [[maybe_unused]] bool rangeActive = false;
 #ifdef NEXORA_HAS_NVPERF
     if (diagnostics_.device.vendorId == 0x10de) {
@@ -1791,6 +1801,8 @@ private:
 #ifdef NEXORA_HAS_NVPERF
       nvPerf_.Collect(timing);
 #endif
+      timing.captureLabel =
+          detail::CaptureLabel(SurfaceBackend::Dx12, captureId_, timing.completedSubmission);
       timing.tileProbeRecorded =
           visibility_[slot].replays || visibility_[slot].probeIndex < Visibility::Limit;
       timing.tileMapReplays = visibility_[slot].replays;
@@ -2833,6 +2845,7 @@ private:
   uint32_t width_{}, height_{};
   UINT frames_{}, frame_{};
   PresentMode mode_{};
+  std::uint64_t captureId_{};
   bool gpuTimingEnabled_{};
 #ifdef NEXORA_HAS_NVPERF
   detail::Dx12NvPerf nvPerf_;

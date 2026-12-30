@@ -875,6 +875,41 @@ CONTROL.update(TOOLS)
 for tool_name, (description, schema) in CONTROL.items():
     register(tool_name, description, schema)
 
+CAPTURE_LABEL = {"type": "string", "pattern": "^NX-[IM]-[0-9a-f]{16}-[1-9][0-9]{0,19}$"}
+CAPTURE_BYTES = {"type": "integer", "minimum": 0, "maximum": (1 << 64) - 1}
+register(
+    "profiler_correlate",
+    "Match external Intel GPA or Xcode graphics counters to gpu.capture_labels from one Player capture. Supply normalized per-range measurements only. No files are opened.",
+    obj(
+        {
+            "source": choice("intel_gpa", "xcode"),
+            "labels": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 600,
+                "items": CAPTURE_LABEL,
+            },
+            "measurements": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 600,
+                "items": obj(
+                    {"label": CAPTURE_LABEL},
+                    occupancyPercent=NUMBER,
+                    dramGBps=NUMBER,
+                    dramReadBytes=CAPTURE_BYTES,
+                    dramWriteBytes=CAPTURE_BYTES,
+                    durationNs={
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": (1 << 64) - 1,
+                    },
+                ),
+            },
+        }
+    ),
+)
+
 PLAYER = {"player_capture": 1, "profiler_gpu": 60}
 for tool_name, default_frames in PLAYER.items():
     register(
@@ -1150,6 +1185,74 @@ def extra_fields(verb, args):
 
 def failure(code, message):
     return {"ok": False, "code": code, "message": message}
+
+
+def capture_submissions(labels, backend):
+    marker = {"dx12": "NX-I-", "metal": "NX-M-"}.get(backend)
+    require(marker and labels, "Unsupported GPU capture backend")
+    prefix = None
+    last = 0
+    submissions = {}
+    for label in labels:
+        validate(label, CAPTURE_LABEL, "capture label")
+        key, number = label.rsplit("-", 1)
+        sequence = int(number)
+        require(
+            key.startswith(marker)
+            and int(key[5:], 16) > 0
+            and (prefix is None or key == prefix)
+            and last < sequence < 1 << 64,
+            "Mixed surfaces, duplicate labels or invalid submission order",
+        )
+        prefix = key
+        last = sequence
+        submissions[label] = sequence
+    return submissions
+
+
+def correlate_counters(args):
+    backend = "dx12" if args["source"] == "intel_gpa" else "metal"
+    submissions = capture_submissions(args["labels"], backend)
+    matched = {}
+    for row in args["measurements"]:
+        label = row["label"]
+        require(
+            label in submissions and label not in matched,
+            "Unknown or duplicate GPU measurement",
+        )
+        occupancy = row.get("occupancyPercent")
+        bandwidth = row.get("dramGBps")
+        traffic = ("dramReadBytes", "dramWriteBytes", "durationNs")
+        if any(field in row for field in traffic):
+            require(
+                all(field in row for field in traffic) and bandwidth is None,
+                "Provide DRAM read bytes, write bytes and duration together or one rate",
+            )
+            bandwidth = (row["dramReadBytes"] + row["dramWriteBytes"]) / row[
+                "durationNs"
+            ]
+        require(
+            (occupancy is not None or bandwidth is not None)
+            and (occupancy is None or 0 <= occupancy <= 100)
+            and (bandwidth is None or 0 <= bandwidth <= sys.float_info.max / 1e9),
+            "Invalid external counter values",
+        )
+        matched[label] = {
+            "submission": submissions[label],
+            "capture_label": label,
+            "shader_occupancy_percent": occupancy,
+            "memory_bandwidth_gbps": bandwidth,
+            "rate_from_bytes": "durationNs" in row,
+        }
+    return {
+        "source": args["source"],
+        "backend": backend,
+        "scope": "external_graphics_range",
+        "samples": [matched[label] for label in submissions if label in matched],
+        "unmatched_submissions": [
+            seq for label, seq in submissions.items() if label not in matched
+        ],
+    }
 
 
 def summarize_device_counters(gpu, last):
@@ -1654,6 +1757,18 @@ def summarize_gpu(gpu):
                 and shared <= min(transfer, duration) + 1e-9,
                 "Invalid same-frame GPU copy overlap",
             )
+    gpu.pop("capture_labels", None)
+    if any("capture_label" in sample for sample in gpu["samples"]):
+        labels = [sample.get("capture_label") for sample in gpu["samples"]]
+        submissions = capture_submissions(labels, gpu.get("backend"))
+        require(
+            all(
+                submissions[label] == sample["submission"]
+                for label, sample in zip(labels, gpu["samples"])
+            ),
+            "Capture label does not match GPU submission",
+        )
+        gpu["capture_labels"] = labels
     cycles = gpu.get("render_cycles")
     if cycles is not None:
         stages = ("vertex", "fragment", "render_target")
@@ -4170,6 +4285,13 @@ class Commands:
         _, schema, verb, action = COMMANDS[name]
         try:
             validate(args, schema)
+            if name == "profiler_correlate":
+                return {
+                    "ok": True,
+                    "command": name,
+                    "mode": "read",
+                    "result": correlate_counters(args),
+                }
             if "dryRun" in schema["properties"] and not self.writable:
                 return failure("read_only", "Host did not enable writes")
             if name in CONTROL:

@@ -3,11 +3,40 @@
 #include "Nexora/RHI/GpuTiming.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 
 namespace Nexora::Presentation::detail {
 using nexora::rhi::detail::CompletionWallMilliseconds;
 using nexora::rhi::detail::TimestampMilliseconds;
+
+// Submission numbers restart after device replacement. Give each timed
+// surface its own trace prefix even when created in the same clock tick.
+inline std::uint64_t CaptureId() noexcept {
+  static std::atomic<std::uint64_t> last{};
+  const auto now =
+      static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                     std::chrono::system_clock::now().time_since_epoch())
+                                     .count());
+  auto value = last.load(std::memory_order_relaxed);
+  for (;;) {
+    const auto next = (std::max)(now, value + 1);
+    if (last.compare_exchange_weak(value, next, std::memory_order_relaxed))
+      return next;
+  }
+}
+inline auto CaptureLabel(SurfaceBackend backend, std::uint64_t id,
+                         std::uint64_t submission) noexcept {
+  decltype(SurfaceGpuTiming::captureLabel) label{};
+  if (id && submission && (backend == SurfaceBackend::Metal || backend == SurfaceBackend::Dx12))
+    std::snprintf(label.data(), label.size(), "NX-%c-%016llx-%llu",
+                  backend == SurfaceBackend::Metal ? 'M' : 'I', static_cast<unsigned long long>(id),
+                  static_cast<unsigned long long>(submission));
+  return label;
+}
+
 // Feed every completed slot, even if another slot has already published a newer frame.
 // Each lane must supply absolute starts on the same native clock. Never infer an
 // interval from a CPU submit time or from an inline dispatch on the graphics queue.

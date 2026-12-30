@@ -216,6 +216,8 @@ struct SurfaceGpuTiming final {
   bool localVideoMemoryOnly{};
   std::optional<SurfaceDeviceCounters> deviceCounters{};
   std::optional<SurfaceGraphicsRange> graphicsRange{};
+  // External capture correlation only. Empty if no GPU marker was recorded.
+  std::array<char, 48> captureLabel{};
   bool tileProbeRecorded{};
   std::uint64_t tileMapReplays{}, tileMapSkips{};
 };

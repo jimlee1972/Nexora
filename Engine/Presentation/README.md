@@ -1491,6 +1491,19 @@ Other queues, surfaces and processes can contribute to these readings.
 Missing or ambiguous devices and short captures can leave the sample
 absent. Supported driver and device combinations need native verification.
 
+When GPU timing is enabled, Intel D3D12 records an ANSI event around
+the main graphics list workload and Metal labels the graphics command
+buffer. The labels encode the backend, surface instance and submission.
+Completion publishes the same label in `SurfaceGpuTiming::captureLabel`.
+The surface identifier changes on device recreation and survives resize.
+It is a correlation key, with no authenticity guarantee. Independent
+compute and copy commands are outside this scope. Other adapters leave
+the field empty. External counters remain separate from native samples.
+Native acceptance must check marker visibility in the selected capture
+tool, an out-of-order completion and recreation with a restarted sequence.
+Intel IGCL and Metal common counters do not supply both metrics per
+submission. The marker path requires external measurements.
+
 Metal on macOS 11 or later
 can sample the common statistics set at stage boundaries for the first scene,
 Sprite or UI render pass. It marks the narrower scope and omits compute.

@@ -841,6 +841,37 @@ identifies when Player read the result. CLI and MCP report
 The launcher leaves pipeline statistics unchanged by these samples.
 Short runs and unsupported configurations may return null.
 
+### Correlate external GPU measurements
+
+Timed Intel D3D12 graphics lists and Metal command buffers carry labels
+when recorded. The Player reports `gpu.samples[].capture_label`. CLI and
+MCP collect those labels in `gpu.capture_labels` in submission order.
+Capture the **same run** with Intel GPA or Xcode. If the tool preserves
+the labels and supplies counters for the exact marked range, copy the
+labels into `labels` and normalize the corresponding measurements as
+shown below. The example values are illustrative.
+
+```sh
+python3 -I nexora.py profiler correlate --args '{"source":"xcode","labels":["NX-M-123456789abcdef0-1","NX-M-123456789abcdef0-4"],"measurements":[{"label":"NX-M-123456789abcdef0-4","occupancyPercent":51,"dramReadBytes":4000000,"dramWriteBytes":2000000,"durationNs":300000}]}'
+```
+
+The read-only MCP tool `profiler_correlate` takes the same object.
+Use `intel_gpa` for `NX-I-` labels and `xcode` for `NX-M-` labels.
+Give a shader occupancy percentage, a decimal `dramGBps` rate, or both.
+Instead of a direct rate, supply both DRAM byte counts and the measured
+range duration in nanoseconds. The example yields 20 GB/s for submission
+4 and leaves submission 1 unmatched. Omit unavailable metrics.
+Device-wide utilization, cache traffic, and measurements from a single
+stage of a larger range do not qualify.
+
+The tool checks label identity, order, duplicates and numeric bounds.
+It accepts up to 600 labels from one surface and returns separate
+`external_graphics_range` samples and `unmatched_submissions`. It cannot
+authenticate caller-supplied measurements, open native trace files or
+enable hardware counters. Native Player readings remain unchanged.
+
+### Metal render cycles
+
 Metal can independently report `gpu.render_cycles` for one render pass.
 `highest_cycle_stages` lists all stages tied for the largest nonzero count
 among vertex, fragment and render target. Stage activity can overlap. Use

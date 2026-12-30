@@ -447,6 +447,8 @@ public:
       out << R"({"submission":)" << sample.completedSubmission << R"(,"milliseconds":)";
       const auto &duration = number;
       duration(sample.milliseconds);
+      if (sample.captureLabel[0])
+        out << R"(,"capture_label":")" << sample.captureLabel.data() << '"';
       out << R"(,"tile_probe_recorded":)" << (sample.tileProbeRecorded ? "true" : "false");
       out << R"(,"tile_map_replays":)" << sample.tileMapReplays << R"(,"tile_map_skips":)"
           << sample.tileMapSkips;

@@ -300,6 +300,13 @@ public:
       commands_ = [queue_ commandBuffer];
       if (!commands_)
         return SurfaceStatus::DeviceLost;
+      if (gpuTimingEnabled_ && timingSequence_ != UINT64_MAX) {
+        if (!captureId_)
+          captureId_ = detail::CaptureId();
+        const auto label =
+            detail::CaptureLabel(SurfaceBackend::Metal, captureId_, timingSequence_ + 1);
+        commands_.label = [NSString stringWithUTF8String:label.data()];
+      }
       CompactTextures(meshTime);
       uiRendered_ = sceneDrawn_ = sceneOffscreen_ = sceneComposited_ = false;
       sceneViews_.Reset();
@@ -1328,6 +1335,8 @@ private:
     const auto copyMs = copyMetrics ? std::optional<double>{copyMetrics->total} : std::nullopt;
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], source, measured, skinTimed_[slot],
                                  {compute != nil, computeMs}, {copies.count != 0, copyMs})) {
+      timing.captureLabel =
+          detail::CaptureLabel(SurfaceBackend::Metal, captureId_, timing.completedSubmission);
       if (@available(macOS 11.0, *)) {
         ReadRenderCounters(slot, timing);
         auto &clock = skinQueries_[slot];
@@ -2099,6 +2108,7 @@ private:
   std::thread::id thread_;
   std::uint32_t width_{}, height_{};
   bool gpuTimingEnabled_{};
+  std::uint64_t captureId_{};
   bool srgbUiOutput_{};
   std::mutex extentMutex_;
   std::uint32_t pendingWidth_{}, pendingHeight_{};
