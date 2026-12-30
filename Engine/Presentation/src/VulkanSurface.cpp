@@ -19,6 +19,7 @@
 #include "SurfaceMemory.h"
 #include "TexturePages.h"
 #include "TwoDEffectsProfiling.h"
+#include "VulkanPerformance.h"
 #include "VulkanSceneQueues.h"
 
 #include "ScenePbrVulkanShaders.h"
@@ -322,7 +323,10 @@ public:
                            ((computeTimestampBits_ && selected.compute != selected.graphics) ||
                             (copyTimestampBits_ && selected.copy != selected.graphics));
     const char *clock = nullptr;
-    if ((gpuMemory_.Automatic() || wantClock) &&
+    VkPhysicalDevicePerformanceQueryFeaturesKHR perf{};
+    VkPhysicalDeviceHostQueryResetFeaturesEXT host{};
+    bool profile = false;
+    if ((gpuMemory_.Automatic() || gpuTimingEnabled_) &&
         deviceProperties.apiVersion >= VK_API_VERSION_1_1) {
       std::uint32_t extensionCount{};
       if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &extensionCount, nullptr) ==
@@ -330,6 +334,24 @@ public:
         std::vector<VkExtensionProperties> available(extensionCount);
         if (vkEnumerateDeviceExtensionProperties(physical_, nullptr, &extensionCount,
                                                  available.data()) == VK_SUCCESS) {
+          const auto has = [&](const char *name) {
+            return std::ranges::any_of(available, [&](const auto &ext) {
+              return std::strcmp(ext.extensionName, name) == 0;
+            });
+          };
+          if (gpuTimingEnabled_ && has(VK_KHR_PERFORMANCE_QUERY_EXTENSION_NAME) &&
+              has(VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME)) {
+            VkPhysicalDeviceFeatures2 features{};
+            features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+            features.pNext = &perf;
+            perf.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PERFORMANCE_QUERY_FEATURES_KHR;
+            perf.pNext = &host;
+            host.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES_EXT;
+            vkGetPhysicalDeviceFeatures2(physical_, &features);
+            perf.performanceCounterMultipleQueryPools = VK_FALSE;
+            profile = perf.performanceCounterQueryPools && host.hostQueryReset &&
+                      performance_.Select(instance_, physical_, queueFamily_);
+          }
           if (wantClock)
             clock = nexora::rhi::detail::VulkanClockExtension(available);
           if (gpuMemory_.Automatic())
@@ -341,7 +363,7 @@ public:
     }
     RefreshBudget();
     const auto beforeDevice = gpuMemory_.Usage();
-    const char *deviceExtensions[3] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+    const char *deviceExtensions[5] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
     std::uint32_t enabledCount = 1;
     if (budgetExtension_)
       deviceExtensions[enabledCount++] = VK_EXT_MEMORY_BUDGET_EXTENSION_NAME;
@@ -369,9 +391,20 @@ public:
     deviceCreate.pEnabledFeatures = &enabled;
     deviceCreate.queueCreateInfoCount = familyCount + (infos[familyCount].queueCount ? 1U : 0U);
     deviceCreate.pQueueCreateInfos = infos.data();
+    if (profile) {
+      deviceExtensions[enabledCount++] = VK_KHR_PERFORMANCE_QUERY_EXTENSION_NAME;
+      deviceExtensions[enabledCount++] = VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME;
+      deviceCreate.pNext = &perf;
+    }
     deviceCreate.enabledExtensionCount = enabledCount;
     deviceCreate.ppEnabledExtensionNames = deviceExtensions;
     auto created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
+    if (created != VK_SUCCESS && profile) {
+      profile = false;
+      deviceCreate.pNext = nullptr;
+      deviceCreate.enabledExtensionCount -= 2;
+      created = vkCreateDevice(physical_, &deviceCreate, nullptr, &device_);
+    }
     if (created == VK_ERROR_EXTENSION_NOT_PRESENT && clock) {
       --deviceCreate.enabledExtensionCount;
       clock = nullptr;
@@ -397,6 +430,8 @@ public:
     calibratedTimestamps_ = clock != nullptr;
     if (!Initialized(created, "vkCreateDevice"))
       return;
+    if (profile)
+      performance_.Acquire(device_);
     vkGetDeviceQueue(device_, queueFamily_, 0, &queue_);
     if (enabled.sparseBinding)
       vkGetDeviceQueue(device_, sparseFamily, 0, &sparseQueue_);
@@ -539,8 +574,12 @@ public:
       return SurfaceStatus::DeviceLost;
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    if (frame.performance)
+      performance_.Reset(device_, frame.performance);
     if (vkBeginCommandBuffer(frame.commands, &begin) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
+    if (frame.performance)
+      vkCmdBeginQuery(frame.commands, frame.performance, 0, 0);
     if (frame.timestamps) {
       vkCmdResetQueryPool(frame.commands, frame.timestamps, 0, 4);
       // A transfer-only family cannot reset queries. Prepare the opposite pair on
@@ -1590,6 +1629,8 @@ public:
                           1);
     if (frame.graphicsStats)
       vkCmdEndQuery(frame.commands, frame.graphicsStats, 0);
+    if (frame.performance)
+      vkCmdEndQuery(frame.commands, frame.performance, 0);
     if (vkEndCommandBuffer(frame.commands) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     constexpr VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
@@ -1643,6 +1684,10 @@ public:
       if (!auxiliary(frame.copy, copyQueue_, frame.copied, frame.sparseCopy))
         return SurfaceStatus::DeviceLost;
     }
+    VkPerformanceQuerySubmitInfoKHR pass{};
+    pass.sType = VK_STRUCTURE_TYPE_PERFORMANCE_QUERY_SUBMIT_INFO_KHR;
+    if (frame.performance)
+      submit.pNext = &pass;
     submit.pWaitSemaphores = waits;
     submit.pWaitDstStageMask = stages;
     submit.commandBufferCount = 1;
@@ -1773,6 +1818,7 @@ public:
     if (commandPool_)
       vkDestroyCommandPool(device_, commandPool_, nullptr);
     DestroySkin();
+    performance_.Release(device_);
     if (device_)
       vkDestroyDevice(device_, nullptr);
     if (surface_)
@@ -1874,7 +1920,7 @@ private:
     std::uint32_t copyQuery{};
     VkSemaphore available{};
     VkFence fence{};
-    VkQueryPool timestamps{}, graphicsStats{}, computeStats{};
+    VkQueryPool timestamps{}, graphicsStats{}, computeStats{}, performance{};
     std::uint64_t timingSequence{};
     std::chrono::steady_clock::time_point submittedAt{};
     VkBuffer upload{};
@@ -1934,6 +1980,8 @@ private:
     if (detail::CompleteGpuFrame(timing, frame.timingSequence, timing.source, graphics,
                                  frame.skinDispatched, {frame.computing, compute},
                                  {frame.copying, copy})) {
+      if (frame.performance)
+        performance_.Read(device_, frame.performance, timing);
       // Results are ordered by the set bits in VkQueryPipelineStatisticFlagBits.
       std::array<std::uint64_t, 3> counters{};
       if (frame.graphicsStats &&
@@ -3342,6 +3390,8 @@ private:
       // A failed drain during device loss does not establish completion.
       if (frame.timingSequence && vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
         CollectGpuTiming(frame);
+      if (frame.performance)
+        vkDestroyQueryPool(device_, frame.performance, nullptr);
       if (frame.graphicsStats)
         vkDestroyQueryPool(device_, frame.graphicsStats, nullptr);
       if (frame.computeStats)
@@ -3613,6 +3663,7 @@ private:
       }
       auxiliary(copyPool_, slot.copied, slot.copy);
       auxiliary(computePool_, slot.computed, slot.compute);
+      slot.performance = performance_.Create(device_);
       if (pipelineStats_) {
         VkQueryPoolCreateInfo query{};
         query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
@@ -3652,6 +3703,7 @@ private:
   std::uint32_t width_{}, height_{}, queueFamily_{}, imageIndex_{}, frame_{};
   ColorSpace requestedColorSpace_{};
   PresentMode requestedPresentMode_{};
+  detail::VulkanPerformance performance_;
   bool gpuTimingEnabled_{}, pipelineStats_{};
   bool captureRequested_{}, captureAvailable_{};
   bool srgbUiOutput_{};

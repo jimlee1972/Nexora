@@ -798,7 +798,12 @@ Metal. It reports vertex, fragment and optional compute shader invocations.
 The launcher derives `fragments_per_vertex` for nonzero vertex counts.
 Use like-for-like views and resolutions to investigate changes in shader work.
 Neither wave occupancy nor physical memory bandwidth can be inferred from
-invocations. Their fields remain null without a vendor counter source.
+invocations. A separate `gpu.hardware_counters` sample from Vulkan can
+populate `shader_occupancy_percent` and `memory_bandwidth_gbps` (decimal
+GB/s). It must match the newest completed submission. Its scope is the
+graphics command buffer, excluding work submitted to independent queues.
+Hardware counters can be available without pipeline statistics. Unsupported
+metrics remain null. Zero denotes a measurement.
 
 Metal can independently report `gpu.render_cycles` for one render pass.
 `highest_cycle_stages` lists all stages tied for the largest nonzero count

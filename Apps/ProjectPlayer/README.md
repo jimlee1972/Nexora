@@ -174,7 +174,9 @@ executable code from a tool call. Native acceptance remains pending.
 The most recent completed submission can include native pipeline statistics.
 The Player preserves the render pass or whole-frame scope and reports absent
 measurements as null. Metal can also expose per-pass stage cycles when
-invocation counts are unavailable. Native backend verification is pending.
+invocation counts are unavailable. Vulkan can report graphics command buffer occupancy
+and DRAM throughput when supported by driver counters. Native backend
+verification is pending.
 
 Build with `NEXORA_ENABLE_PROJECT_PLAYER_NATIVE`. Both `--run-package` and
 `--run-game-package` accept `--gpu-profile` and `--capture-frame` with an explicit

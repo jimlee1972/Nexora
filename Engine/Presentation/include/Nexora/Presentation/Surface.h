@@ -195,6 +195,7 @@ struct SurfaceGpuTiming final {
   SurfaceGpuFrameCounts completedFrames{};
   std::optional<SurfacePipelineStatistics> pipelineStatistics{};
   std::optional<SurfaceRenderCycles> renderCycles{};
+  std::optional<double> shaderOccupancyPercent{}, memoryBandwidthGBps{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

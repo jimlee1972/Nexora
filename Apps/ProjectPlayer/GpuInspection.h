@@ -228,6 +228,22 @@ public:
     const auto &name = observed.device.name;
     const std::string device(name.begin(), std::find(name.begin(), name.end(), '\0'));
     WriteString(out, device);
+    const auto number = [&](std::optional<double> value) {
+      if (value)
+        out << *value;
+      else
+        out << "null";
+    };
+    out << R"(,"hardware_counters":)";
+    if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps) {
+      out << R"({"source":"VK_KHR_performance_query","scope":"graphics_command_buffer","submission":)"
+          << drained.completedSubmission << R"(,"shader_occupancy_percent":)";
+      number(drained.shaderOccupancyPercent);
+      out << R"(,"memory_bandwidth_gbps":)";
+      number(drained.memoryBandwidthGBps);
+      out << '}';
+    } else
+      out << "null";
     out << R"(,"pipeline_statistics":)";
     if (const auto &stats = drained.pipelineStatistics) {
       out << R"({"submission":)" << drained.completedSubmission << R"(,"scope":")"
@@ -374,12 +390,7 @@ public:
         out << ',';
       comma = true;
       out << R"({"submission":)" << sample.completedSubmission << R"(,"milliseconds":)";
-      const auto duration = [&](std::optional<double> value) {
-        if (value)
-          out << *value;
-        else
-          out << "null";
-      };
+      const auto &duration = number;
       duration(sample.milliseconds);
       out << R"(,"skin_dispatched":)" << (sample.skinDispatched ? "true" : "false")
           << R"(,"skin_ms":)";

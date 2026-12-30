@@ -1360,7 +1360,17 @@ With GPU timing enabled, optional pipeline queries report raw vertex and
 fragment invocations for the newest completed frame. D3D12 and Vulkan
 include inline compute and add independent dispatches after the graphics
 fence signals. A missing secondary result suppresses the compute count.
-Vulkan requires the pipeline statistics feature. Metal on macOS 11 or later
+Vulkan requires the pipeline statistics feature for invocation counts.
+Independently, when GPU timing is enabled, the Vulkan surface probes
+`VK_KHR_performance_query` and `VK_EXT_host_query_reset`. It accepts
+recognized occupancy percentages and DRAM byte rates on the graphics
+family, keeping only counters that fit one pass. Occupancy takes priority
+if both counters together would require replay. The device requests a
+profiling lock with zero timeout and releases it after command pool
+destruction. A busy lock, unsupported units or failed optional setup
+leave those readings absent. Each frame slot resets its pool after fence
+completion and reads the result without an extra wait.
+Metal on macOS 11 or later
 can sample the common statistics set at stage boundaries for the first scene,
 Sprite or UI render pass. It marks the narrower scope and omits compute.
 The independent stage utilization counter set supplies vertex, fragment

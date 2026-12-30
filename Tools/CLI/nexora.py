@@ -1520,6 +1520,37 @@ def summarize_gpu(gpu):
         cycles["highest_cycle_stages"] = [
             k for k in stages if peak and cycles[k] == peak
         ]
+    hardware = gpu.get("hardware_counters")
+    occupancy = bandwidth = None
+    if hardware is not None:
+        require(
+            isinstance(hardware, dict)
+            and gpu.get("backend") == "vulkan"
+            and hardware.get("source") == "VK_KHR_performance_query"
+            and hardware.get("scope") == "graphics_command_buffer"
+            and type(hardware.get("submission")) is int
+            and 0 < hardware["submission"] == last
+            and "shader_occupancy_percent" in hardware
+            and "memory_bandwidth_gbps" in hardware,
+            "Invalid GPU hardware counter source",
+        )
+        occupancy = hardware["shader_occupancy_percent"]
+        bandwidth = hardware["memory_bandwidth_gbps"]
+        require(
+            (occupancy is not None or bandwidth is not None)
+            and (
+                occupancy is None
+                or (type(occupancy) in (int, float) and 0 <= occupancy <= 100)
+            )
+            and (
+                bandwidth is None
+                or (
+                    type(bandwidth) in (int, float)
+                    and 0 <= bandwidth <= sys.float_info.max / 1e9
+                )
+            ),
+            "Invalid GPU hardware counter values",
+        )
     stats = gpu.get("pipeline_statistics")
     if stats is not None:
         require(
@@ -1543,9 +1574,13 @@ def summarize_gpu(gpu):
         stats["fragments_per_vertex"] = (
             stats["fragment_invocations"] / vertices if vertices else None
         )
-        # Pipeline query counts never establish wave occupancy or DRAM throughput.
-        stats["shader_occupancy_percent"] = None
-        stats["memory_bandwidth_gbps"] = None
+        # These values come only from a separate, matched graphics queue sample.
+        require(
+            hardware is None or stats["scope"] == "frame",
+            "Incompatible GPU counter scopes",
+        )
+        stats["shader_occupancy_percent"] = occupancy
+        stats["memory_bandwidth_gbps"] = bandwidth
     if "completed_frames" in gpu:
         counts = gpu["completed_frames"]
         observed = {

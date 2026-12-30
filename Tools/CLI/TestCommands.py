@@ -313,6 +313,45 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, pipeline_statistics=partial))
         self.assertIsNone(partial["fragments_per_vertex"])
 
+    def test_hardware_counters(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        hardware = {
+            "source": "VK_KHR_performance_query",
+            "scope": "graphics_command_buffer",
+            "submission": 3,
+            "shader_occupancy_percent": 0,
+            "memory_bandwidth_gbps": 125.5,
+        }
+        gpu = {
+            "samples": [{"submission": 3, "milliseconds": 1.0}],
+            "last_submission": 3,
+            "backend": "vulkan",
+        }
+        stats = {
+            "scope": "frame",
+            "submission": 3,
+            "vertex_invocations": 0,
+            "fragment_invocations": 0,
+            "compute_invocations": None,
+        }
+        summarize(dict(gpu, hardware_counters=hardware, pipeline_statistics=stats))
+        self.assertEqual(stats["shader_occupancy_percent"], 0)
+        self.assertEqual(stats["memory_bandwidth_gbps"], 125.5)
+        summarize(
+            dict(gpu, hardware_counters=hardware | {"shader_occupancy_percent": None})
+        )
+        for patch in (
+            {"source": "unknown"},
+            {"submission": 2},
+            {"scope": "frame"},
+            {"shader_occupancy_percent": 101},
+            {"shader_occupancy_percent": False},
+            {"memory_bandwidth_gbps": float("inf")},
+            {"shader_occupancy_percent": None, "memory_bandwidth_gbps": None},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, hardware_counters=hardware | patch))
+
     def test_render_cycles(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         gpu = {
