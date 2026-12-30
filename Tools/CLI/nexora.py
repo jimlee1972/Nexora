@@ -931,6 +931,12 @@ for tool_name, default_frames in PLAYER.items():
             },
         ),
     )
+PLAYER["profiler_metal_trace"] = 60
+register(
+    "profiler_metal_trace",
+    "Capture the final Metal frame as a GPU trace in the configured directory. Opens a window and writes a new trace. Requires macOS and Metal capture support.",
+    obj({}, frames={"type": "integer", "minimum": 1, "maximum": 600, "default": 60}),
+)
 LIVE = {
     "runtime_start": "runtime_step",
     "runtime_status": "runtime_step",
@@ -4017,7 +4023,17 @@ class Player:
         replay=None,
         require_module_state=False,
         session_file=None,
+        metal_trace_directory=None,
     ):
+        self.trace_directory = (
+            Path(metal_trace_directory).resolve(strict=True)
+            if metal_trace_directory
+            else None
+        )
+        require(
+            not self.trace_directory or self.trace_directory.is_dir(),
+            "Expected an existing Metal trace directory",
+        )
         self.require_module_state = require_module_state
         self.replay = ReplayFile(replay) if replay else None
         self.session = SessionFile(session_file) if session_file else None
@@ -4068,7 +4084,8 @@ class Player:
 
     def call(self, name, args):
         frames = args.get("frames", PLAYER[name])
-        backend = args.get("backend", "automatic")
+        trace = name == "profiler_metal_trace"
+        backend = "metal" if trace else args.get("backend", "automatic")
         capture = name == "player_capture"
         command = [
             str(self.executable),
@@ -4078,9 +4095,18 @@ class Player:
             f"--backend={backend}",
             "--capture-frame" if capture else "--gpu-profile",
         ]
+        output = None
         try:
+            if trace:
+                require(self.trace_directory is not None, "Missing trace directory")
+                output = (
+                    Path(tempfile.mkdtemp(prefix="nexora-", dir=self.trace_directory))
+                    / "frame.gputrace"
+                )
+                command.append(f"--metal-trace={output}")
             proc = subprocess.run(
                 command,
+                env={**os.environ, "MTL_CAPTURE_ENABLED": "1"} if trace else None,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 cwd=self.executable.parent,
@@ -4124,6 +4150,27 @@ class Player:
                 "Invalid GPU report",
             )
             summarize_gpu(gpu)
+            if output:
+                submission = gpu.get("metal_trace_submission")
+                require(
+                    type(submission) is int
+                    and submission == gpu["last_submission"]
+                    and gpu.get("capture_labels")
+                    and gpu["samples"][-1]["submission"] == submission
+                    and not output.is_symlink()
+                    and (
+                        (output.is_file() and output.stat().st_size > 0)
+                        or (output.is_dir() and any(output.iterdir()))
+                    ),
+                    "Incomplete Metal capture",
+                )
+                report["metal_trace"] = {
+                    "path": str(output.relative_to(self.trace_directory)),
+                    "submission": submission,
+                    "capture_label": gpu["capture_labels"][-1],
+                }
+            else:
+                require("metal_trace_submission" not in gpu, "Unexpected Metal trace")
             if capture:
                 image = report["capture"]
                 require(
@@ -4150,6 +4197,12 @@ class Player:
             AttributeError,
         ):
             return failure("player_protocol", "Invalid native Player report")
+        finally:
+            if output:
+                try:
+                    output.parent.rmdir()  # Only an empty, newly allocated directory.
+                except OSError:
+                    pass
 
 
 class Commands:
@@ -4262,6 +4315,8 @@ class Commands:
                 continue
             if name in PLAYER and (not self.player or not self.player.package):
                 continue
+            if name == "profiler_metal_trace" and (not self.player.trace_directory):
+                continue
             if self.writable or not writes:
                 yield {
                     "name": name,
@@ -4306,6 +4361,11 @@ class Commands:
                     return failure(
                         "player_disabled",
                         "Configure --player and --package or --game-package at launch",
+                    )
+                if name == "profiler_metal_trace" and (not self.player.trace_directory):
+                    return failure(
+                        "trace_disabled",
+                        "Configure --metal-trace-directory at launch",
                     )
                 return self.player.call(name, args)
             writes = "dryRun" in schema["properties"]
@@ -4546,6 +4606,11 @@ def main():
         "--player", type=Path, help="Trusted native NexoraProjectPlayer executable"
     )
     parser.add_argument(
+        "--metal-trace-directory",
+        type=Path,
+        help="Existing trusted directory for new Metal traces",
+    )
+    parser.add_argument(
         "--gameplay-module",
         type=Path,
         help="Trusted V3 module for controlled Player only",
@@ -4601,6 +4666,10 @@ def main():
         )
         package = options.package or options.game_package
         require(
+            not options.metal_trace_directory or (options.player and package),
+            "Metal trace output needs --player and a package",
+        )
+        require(
             options.player
             or not (
                 package
@@ -4623,6 +4692,7 @@ def main():
                 options.replay_file,
                 options.require_module_state,
                 options.session_file,
+                options.metal_trace_directory,
             )
             if options.player
             else None

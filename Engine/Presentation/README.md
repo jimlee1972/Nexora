@@ -1504,6 +1504,18 @@ tool, an out-of-order completion and recreation with a restarted sequence.
 Intel IGCL and Metal common counters do not supply both metrics per
 submission. The marker path requires external measurements.
 
+On macOS 10.15 or later, `RenderSurface::StartMetalTrace` requests
+a GPU trace document from `MTLCaptureManager` on the surface device.
+Call it on the owner thread between timed frames with an absolute UTF-8
+path ending in `.gputrace`. The destination must be absent. The surface
+rejects concurrent capture and stops its own recording during drain,
+including error cleanup. Other backends return `Unsupported`. Device
+capture includes compute, copy and other work on the same device.
+The [Player launcher](../../Tools/CLI/README.md#capture-a-metal-gpu-trace)
+limits capture to the final frame attempt and verifies output after drain.
+Native acceptance must open the document in Xcode, locate the reported
+graphics label and verify an existing recording is left alone.
+
 Metal on macOS 11 or later
 can sample the common statistics set at stage boundaries for the first scene,
 Sprite or UI render pass. It marks the narrower scope and omits compute.

@@ -190,6 +190,38 @@ public:
     dirty_ = true;
     return width && height ? SurfaceStatus::Ready : SurfaceStatus::ZeroExtent;
   }
+  SurfaceStatus StartMetalTrace(std::string_view path) override {
+    @autoreleasepool {
+      if (thread_ != std::this_thread::get_id())
+        return SurfaceStatus::WrongThread;
+      if (!valid_ || destroyed_ || !device_)
+        return SurfaceStatus::SurfaceLost;
+      if (commands_ || tracing_ || !gpuTimingEnabled_ || !path.starts_with("/") ||
+          !path.ends_with(".gputrace") || path.find('\0') != std::string_view::npos)
+        return SurfaceStatus::InvalidDescriptor;
+      if (@available(macOS 10.15, *)) {
+        auto manager = [MTLCaptureManager sharedCaptureManager];
+        if (manager.isCapturing ||
+            ![manager supportsDestination:MTLCaptureDestinationGPUTraceDocument])
+          return SurfaceStatus::Unsupported;
+        NSString *file = [[NSString alloc] initWithBytes:path.data()
+                                                  length:path.size()
+                                                encoding:NSUTF8StringEncoding];
+        if (!file || [[NSFileManager defaultManager] fileExistsAtPath:file])
+          return SurfaceStatus::InvalidDescriptor;
+        auto descriptor = [MTLCaptureDescriptor new];
+        descriptor.captureObject = device_;
+        descriptor.destination = MTLCaptureDestinationGPUTraceDocument;
+        descriptor.outputURL = [NSURL fileURLWithPath:file];
+        NSError *error = nil;
+        if (![manager startCaptureWithDescriptor:descriptor error:&error])
+          return SurfaceStatus::Unsupported;
+        tracing_ = true;
+        return SurfaceStatus::Ready;
+      }
+      return SurfaceStatus::Unsupported;
+    }
+  }
   SurfaceStatus Acquire() override {
     @autoreleasepool {
       if (thread_ != std::this_thread::get_id())
@@ -1124,6 +1156,11 @@ public:
       computeReady_ = nil;
       valid_ = false;
       const bool drained = DrainFrames();
+      if (tracing_) {
+        if (@available(macOS 10.15, *))
+          [[MTLCaptureManager sharedCaptureManager] stopCapture];
+        tracing_ = false;
+      }
       ResetTwoDLinearFrames();
       twoDLinearPipeline_ = twoDLinearInstancePipeline_ = twoDLinearCompositePipeline_ =
           twoDBloomPipeline_ = nil;
@@ -2108,6 +2145,7 @@ private:
   std::thread::id thread_;
   std::uint32_t width_{}, height_{};
   bool gpuTimingEnabled_{};
+  bool tracing_{};
   std::uint64_t captureId_{};
   bool srgbUiOutput_{};
   std::mutex extentMutex_;

@@ -186,6 +186,12 @@ memory rates or SM occupancy and DRAM utilization in `gpu.device_counters`.
 These readings can include other processes and span multiple submissions.
 For Intel D3D12 and Metal, use the retained graphics submission labels to
 [correlate external GPU measurements](../../Tools/CLI/README.md#correlate-external-gpu-measurements).
+For a native Metal trace, set `MTL_CAPTURE_ENABLED=1` before starting
+the Player and combine `--metal-trace=/absolute/new.gputrace` with
+`--gpu-profile --backend=metal --frames=60`. The output must be new.
+Capture begins before the last frame and ends at device drain. Device
+replacement during capture invalidates the result. Pixel readback and
+interactive control cannot be combined with this option.
 A fresh Player run produces new labels. The tool requires measurements
 from the original capture.
 See [GPU profiling](../../Tools/CLI/README.md#player-screenshots-and-gpu-profiling)

@@ -31,7 +31,8 @@ int Usage() {
                "       NexoraProjectPlayer --run-game-package PACKAGE [native options]\n"
                "       NexoraProjectPlayer --run-package PACKAGE [--frames=N] "
                "[--backend=automatic|vulkan|dx12|metal] [--gameplay-module=PATH] "
-               "[--save-directory=PATH] [--gpu-profile] [--capture-frame] [--control] "
+               "[--save-directory=PATH] [--gpu-profile] [--metal-trace=PATH] [--capture-frame] "
+               "[--control] "
                "[--reload-module=PATH]...\n";
   return 2;
 }
@@ -232,6 +233,10 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
       if (options.gpu_profile)
         return Usage();
       options.gpu_profile = true;
+    } else if (value.size() > 14 && EqualAscii(value.substr(0, 14), "--metal-trace=")) {
+      if (!options.metal_trace.empty())
+        return Usage();
+      options.metal_trace = std::filesystem::absolute(ArgumentPath(argv[index] + 14));
     } else if (EqualAscii(value, "--capture-frame")) {
       if (options.capture_frame)
         return Usage();
@@ -297,6 +302,14 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
         return Usage();
   }
   if (options.control && (has_frames || options.capture_frame || options.gpu_profile))
+    return Usage();
+  if (!options.metal_trace.empty() &&
+      (!options.gpu_profile || options.capture_frame ||
+       options.backend != Nexora::Presentation::SurfaceBackend::Metal ||
+       options.metal_trace.extension() != ".gputrace" ||
+       std::filesystem::symlink_status(options.metal_trace).type() !=
+           std::filesystem::file_type::not_found ||
+       !std::filesystem::is_directory(options.metal_trace.parent_path())))
     return Usage();
   options.gpu_profile |= options.capture_frame;
   if (options.gpu_profile && (!has_frames || options.maximum_frames > 600))

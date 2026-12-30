@@ -4,6 +4,7 @@
 #include "Nexora/Foundation/Types.h"
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <iomanip>
 #include <new>
 #include <optional>
@@ -179,7 +180,32 @@ class GpuInspection final {
     }
   }
 
+  std::optional<unsigned> traceGeneration_;
+
 public:
+  bool StartTrace(Nexora::Presentation::RenderSurface &surface, const PlayerGpuBudget &budget,
+                  const std::filesystem::path &output) {
+    if (output.empty() || traceGeneration_)
+      return true;
+    if (surface.StartMetalTrace(output.string()) != Nexora::Presentation::SurfaceStatus::Ready)
+      return false;
+    traceGeneration_ = budget.Rebuilds();
+    return true;
+  }
+  bool TraceComplete(const std::filesystem::path &output, const PlayerGpuBudget &budget,
+                     const Timing &timing, std::uint64_t expected) const {
+    if (output.empty())
+      return true;
+    if (!traceGeneration_ || *traceGeneration_ != budget.Rebuilds() || !expected ||
+        timing.completedSubmission != expected || !timing.captureLabel[0])
+      return false;
+    std::error_code error;
+    const auto kind = std::filesystem::symlink_status(output, error).type();
+    return !error &&
+           (kind == std::filesystem::file_type::directory ||
+            kind == std::filesystem::file_type::regular) &&
+           !std::filesystem::is_empty(output, error) && !error;
+  }
   template <class Reset>
   Nexora::Presentation::SurfaceStatus Present(Nexora::Presentation::RenderSurface &surface,
                                               PlayerGpuBudget &budget, Reset reset, bool enabled,
@@ -234,6 +260,8 @@ public:
       else
         out << "null";
     };
+    if (traceGeneration_)
+      out << R"(,"metal_trace_submission":)" << drained.completedSubmission;
     out << R"(,"device_counters":)";
     if (const auto &sample = drained.deviceCounters) {
       const bool intel = sample->readGBps.has_value();

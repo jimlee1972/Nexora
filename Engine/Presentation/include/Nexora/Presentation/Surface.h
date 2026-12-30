@@ -16,6 +16,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -990,6 +991,8 @@ public:
   // Waits for submitted GPU work and releases all swapchain resources. Idempotent and render-thread
   // only.
   virtual SurfaceStatus DrainAndDestroy() = 0;
+  // Owner thread, between frames. Capture this device until DrainAndDestroy.
+  virtual SurfaceStatus StartMetalTrace(std::string_view) { return SurfaceStatus::Unsupported; }
 };
 
 [[nodiscard]] NEXORA_PRESENTATION_API std::unique_ptr<ISurface>

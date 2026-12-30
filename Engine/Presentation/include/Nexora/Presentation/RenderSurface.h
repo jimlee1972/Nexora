@@ -64,6 +64,7 @@ public:
   // Pump window events and resize notifications between acquisitions, including while paused.
   [[nodiscard]] SurfaceStatus PumpEvents();
   [[nodiscard]] SurfaceStatus BeginFrame();
+  [[nodiscard]] SurfaceStatus StartMetalTrace(std::string_view absolutePath);
   // Owner thread after DeviceLost. Discard all previous native IDs, including UI caches.
   [[nodiscard]] SurfaceStatus RecreateDevice(bool acquire);
   // Direct Player draws only. Complete the acquired image and retry with the same input batch.

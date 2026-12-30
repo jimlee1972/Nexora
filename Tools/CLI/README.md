@@ -841,6 +841,31 @@ identifies when Player read the result. CLI and MCP report
 The launcher leaves pipeline statistics unchanged by these samples.
 Short runs and unsupported configurations may return null.
 
+### Capture a Metal GPU trace
+
+On macOS 10.15 or later, configure an existing private output directory
+and a trusted native Player with a static or game package.
+
+```sh
+python3 -I nexora.py --player /opt/nexora/NexoraProjectPlayer --game-package /games/Demo.nxgame --metal-trace-directory /private/traces profiler metal_trace --args '{"frames":60}'
+```
+
+The same launch options expose `profiler_metal_trace` to MCP. Setting
+`--metal-trace-directory` authorizes trace writes separately from project
+edits. The tool accepts only `frames` (1–600, default 60). It enables
+Metal capture in the child, requests the Metal backend and starts
+recording immediately before the final frame. Device-wide capture may
+include auxiliary queues and retries. Each invocation creates a new
+subdirectory. The returned `metal_trace.path` is relative to the configured
+directory. `metal_trace.submission` and `metal_trace.capture_label`
+identify the last graphics command buffer in the Player report.
+
+Open the resulting `.gputrace` in Xcode and locate the reported label.
+GPU traces can contain asset data and use substantial disk space.
+A failed capture can leave a partial artifact. The launcher checks the
+output and submission before reporting success. It does not parse Xcode
+documents or verify the counters available during replay.
+
 ### Correlate external GPU measurements
 
 Timed Intel D3D12 graphics lists and Metal command buffers carry labels

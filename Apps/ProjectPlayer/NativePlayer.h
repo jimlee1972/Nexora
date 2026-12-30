@@ -19,6 +19,7 @@ struct NativeOptions final {
   Nexora::Presentation::SurfaceBackend backend{Nexora::Presentation::SurfaceBackend::Automatic};
   std::filesystem::path save_directory;
   std::filesystem::path atlas_directory;
+  std::filesystem::path metal_trace;
   std::filesystem::path
       gameplay_module; // Explicit trusted executable code; never package discovery.
   std::vector<std::filesystem::path> reload_module;
@@ -79,6 +80,11 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
       break;
     if (options.maximum_frames && std::chrono::steady_clock::now() > deadline) {
       std::cerr << "Native ProjectPlayer stalled beyond its bounded run deadline\n";
+      failed = true;
+      break;
+    }
+    if (frames + 1 == options.maximum_frames &&
+        !inspection.StartTrace(surface, gpuBudget, options.metal_trace)) {
       failed = true;
       break;
     }
@@ -243,7 +249,10 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
   if (options.gpu_profile && !failed)
     inspection.Snapshot(surface);
   const auto drained = surface.DrainAndDestroy();
-  if (options.gpu_profile && frames != options.maximum_frames)
+  if (options.gpu_profile &&
+      (frames != options.maximum_frames ||
+       !inspection.TraceComplete(options.metal_trace, gpuBudget, surface.Diagnostics().gpuTiming,
+                                 observed.lastSubmission)))
     failed = true;
   if (drained != SurfaceStatus::Ready || failed || !frames || !observed.presentedFrames ||
       !observed.sceneDrawCalls) {

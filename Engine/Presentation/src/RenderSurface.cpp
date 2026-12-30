@@ -112,6 +112,11 @@ SurfaceStatus RenderSurface::PumpEvents() {
   return SurfaceStatus::Ready;
 }
 
+SurfaceStatus RenderSurface::StartMetalTrace(std::string_view path) {
+  return !state_ || state_->destroyed || !state_->surface ? SurfaceStatus::SurfaceLost
+                                                          : state_->surface->StartMetalTrace(path);
+}
+
 SurfaceStatus RenderSurface::BeginFrame() {
   const auto status = PumpEvents();
   if (status != SurfaceStatus::Ready)

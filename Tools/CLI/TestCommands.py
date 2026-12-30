@@ -10,6 +10,7 @@ import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 HOST = Path(sys.argv.pop(1)).resolve()
 CLIENT = Path(__file__).with_name("nexora.py")
@@ -312,6 +313,63 @@ class Commands(unittest.TestCase):
         }
         summarize(dict(gpu, pipeline_statistics=partial))
         self.assertIsNone(partial["fragments_per_vertex"])
+
+    def test_metal_trace(self):
+        client = runpy.run_path(str(CLIENT))
+        player = client["Player"](HOST, CLIENT, metal_trace_directory=self.root)
+        readonly = client["Commands"](self.root, HOST, False, player)
+        writable = client["Commands"](self.root, HOST, True, player)
+        disabled = client["Commands"](
+            self.root, HOST, True, client["Player"](HOST, CLIENT)
+        )
+        tool = "profiler_metal_trace"
+        self.assertNotIn(tool, {t["name"] for t in disabled.tools()})
+        self.assertEqual(disabled.call(tool, {})["code"], "trace_disabled")
+        self.assertIn(tool, {t["name"] for t in readonly.tools()})
+        self.assertIn(tool, {t["name"] for t in writable.tools()})
+        self.assertEqual(
+            writable.call(tool, {"path": "overwrite.gputrace"})["code"],
+            "invalid_argument",
+        )
+        label = "NX-M-123456789abcdef0-2"
+        report = {
+            "status": "RENDERED_STATIC_VIEW",
+            "native_rendering": True,
+            "gameplay_loaded": False,
+            "drained": True,
+            "delivered_frames": 2,
+            "presented_frames": 2,
+            "software_rasterizer": False,
+            "gpu": {
+                "backend": "metal",
+                "last_submission": 2,
+                "timing_source": "metal-command-buffer",
+                "metal_trace_submission": 2,
+                "samples": [
+                    {"submission": 2, "capture_label": label, "milliseconds": 1}
+                ],
+            },
+        }
+
+        def capture(command, **kwargs):
+            self.assertEqual(kwargs["env"]["MTL_CAPTURE_ENABLED"], "1")
+            self.assertIn("--backend=metal", command)
+            self.assertIn("--gpu-profile", command)
+            output = Path(command[-1].removeprefix("--metal-trace="))
+            self.assertEqual(output.parent.parent, self.root.resolve())
+            output.mkdir()
+            (output / "data").write_bytes(b"fixture")
+            return subprocess.CompletedProcess(command, 0, json.dumps(report).encode())
+
+        with mock.patch.object(subprocess, "run", side_effect=capture):
+            args = {"frames": 2}
+            first = readonly.call(tool, args)["result"]["metal_trace"]
+            second = writable.call(tool, args)["result"]["metal_trace"]
+            self.assertNotEqual(first["path"], second["path"])
+            self.assertEqual(first["capture_label"], label)
+            self.assertTrue((self.root / first["path"] / "data").is_file())
+            report["gpu"]["metal_trace_submission"] = 1
+            self.assertEqual(writable.call(tool, args)["code"], "player_protocol")
 
     def test_external_gpu_ranges(self):
         client = runpy.run_path(str(CLIENT))
