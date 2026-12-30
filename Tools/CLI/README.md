@@ -800,6 +800,14 @@ Use like-for-like views and resolutions to investigate changes in shader work.
 Neither wave occupancy nor physical memory bandwidth can be inferred from
 invocations. Their fields remain null without a vendor counter source.
 
+Metal can independently report `gpu.render_cycles` for one render pass.
+`highest_cycle_stages` lists all stages tied for the largest nonzero count
+among vertex, fragment and render target. Stage activity can overlap. Use
+these counts to choose where to investigate, without adding them as elapsed time.
+Each overlap window reports `graphics_only_ms` and either `compute_only_ms`
+or `copy_only_ms`. Each value subtracts concurrent time from one lane.
+The two windows may differ. Exclusive work alone cannot establish a stall.
+
 `gpu.completed_frames` counts all collected frames on the current device,
 including completions between Player polls. `graphics` is the total. `skin`
 counts frames with a skin dispatch on either queue. `compute` and `copy`

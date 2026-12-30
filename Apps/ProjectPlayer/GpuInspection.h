@@ -241,6 +241,13 @@ public:
       out << '}';
     } else
       out << "null";
+    out << R"(,"render_cycles":)";
+    if (const auto &cycles = drained.renderCycles)
+      out << R"({"submission":)" << drained.completedSubmission
+          << R"(,"scope":"render_pass","vertex":)" << cycles->vertex << R"(,"fragment":)"
+          << cycles->fragment << R"(,"render_target":)" << cycles->renderTarget << '}';
+    else
+      out << "null";
     const auto &completed = drained.completedFrames;
     out << R"(,"completed_frames":{"graphics":)" << completed.graphics << R"(,"graphics_timed":)"
         << completed.graphicsTimed << R"(,"compute":)" << completed.compute

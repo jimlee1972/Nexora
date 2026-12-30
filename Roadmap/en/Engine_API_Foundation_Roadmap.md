@@ -1,6 +1,6 @@
 # Nexora Engine API Foundation Roadmap
 
-Player exposes optional D3D12 and Vulkan frame pipeline statistics and Metal render-pass counters through CLI and MCP. Hardware validation is pending.
+Player exposes optional D3D12 and Vulkan frame pipeline statistics and Metal render-pass counters through CLI and MCP. Metal can report per-pass stage cycles. Queue windows separate exclusive and concurrent time. Hardware validation is pending.
 
 Budgeted sampled texture compaction includes placements up to 16 MiB. Large moves are paced across frames. Native pixel and timing checks are pending.
 

@@ -1191,6 +1191,8 @@ def summarize_gpu(gpu):
             and math.isclose(percent, 100 * (shared / auxiliary), abs_tol=1e-8),
             f"Invalid GPU {queue} overlap",
         )
+        overlap[f"{queue}_only_ms"] = max(0.0, auxiliary - shared)
+        overlap["graphics_only_ms"] = max(0.0, graphics - shared)
         coverage = (
             "window_ms",
             "uncovered_ms",
@@ -1500,6 +1502,24 @@ def summarize_gpu(gpu):
                 and shared <= min(transfer, duration) + 1e-9,
                 "Invalid same-frame GPU copy overlap",
             )
+    cycles = gpu.get("render_cycles")
+    if cycles is not None:
+        stages = ("vertex", "fragment", "render_target")
+        require(
+            isinstance(cycles, dict)
+            and cycles.get("scope") == "render_pass"
+            and type(cycles.get("submission")) is int
+            and 0 < cycles["submission"] == last
+            and all(
+                type(cycles.get(k)) is int and 0 <= cycles[k] < (1 << 64) - 1
+                for k in stages
+            ),
+            "Invalid GPU render stage cycles",
+        )
+        peak = max(cycles[k] for k in stages)
+        cycles["highest_cycle_stages"] = [
+            k for k in stages if peak and cycles[k] == peak
+        ]
     stats = gpu.get("pipeline_statistics")
     if stats is not None:
         require(

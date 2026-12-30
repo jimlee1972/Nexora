@@ -313,6 +313,34 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, pipeline_statistics=partial))
         self.assertIsNone(partial["fragments_per_vertex"])
 
+    def test_render_cycles(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        gpu = {
+            "samples": [{"submission": 3, "milliseconds": 1.0}],
+            "last_submission": 3,
+        }
+        cycles = {
+            "scope": "render_pass",
+            "submission": 3,
+            "vertex": 2,
+            "fragment": 9,
+            "render_target": 9,
+        }
+        summarize(dict(gpu, render_cycles=cycles))
+        self.assertEqual(cycles["highest_cycle_stages"], ["fragment", "render_target"])
+        for change in (
+            {"vertex": True},
+            {"render_target": -1},
+            {"fragment": (1 << 64) - 1},
+            {"submission": 2},
+            {"scope": "frame"},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, render_cycles=cycles | change))
+        silent = cycles | {"vertex": 0, "fragment": 0, "render_target": 0}
+        summarize(dict(gpu, render_cycles=silent))
+        self.assertEqual(silent["highest_cycle_stages"], [])
+
     def test_texture_pages(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         page = {
@@ -523,6 +551,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(gpu["intervals"]["copy_ms"]["mean_ms"], 2)
         self.assertEqual(gpu["intervals"]["copy_overlap_ms"]["mean_ms"], 0)
         self.assertEqual(gpu["copy_overlap"]["concurrent_copy_percent"], 75)
+        self.assertEqual(window["copy_only_ms"], 0.5)
+        self.assertEqual(window["graphics_only_ms"], 4.5)
         for invalid in (
             {"overlap_ms": 3},
             {"concurrent_copy_percent": 0},
@@ -634,6 +664,8 @@ class Commands(unittest.TestCase):
         # Old Player data has no endpoint bounds. Do not infer a shorter
         # interval and manufacture a utilization percentage.
         self.assertNotIn("parallel_percent", gpu["compute_overlap"])
+        self.assertEqual(window["compute_only_ms"], 1.5)
+        self.assertEqual(window["graphics_only_ms"], 8.5)
         coverage = {
             "window_ms": 20,
             "uncovered_ms": 9.5,

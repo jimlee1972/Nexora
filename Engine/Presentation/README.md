@@ -1363,7 +1363,9 @@ fence signals. A missing secondary result suppresses the compute count.
 Vulkan requires the pipeline statistics feature. Metal on macOS 11 or later
 can sample the common statistics set at stage boundaries for the first scene,
 Sprite or UI render pass. It marks the narrower scope and omits compute.
-Missing queries leave the statistics absent. No additional CPU fence wait
+The independent stage utilization counter set supplies vertex, fragment
+and render target cycle deltas for that pass. Invalid or decreasing values
+suppress the entire cycle sample. Missing queries leave the statistics absent. No additional CPU fence wait
 is introduced. Native counter validation is pending.
 
 `SurfaceDescriptor::enableGpuTiming` and the corresponding `RenderSurfaceDescriptor` option default

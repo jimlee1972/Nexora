@@ -1200,28 +1200,38 @@ private:
           sample.tried = true;
           if ([device_ supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) {
             for (id<MTLCounterSet> set in device_.counterSets) {
-              if (![set.name isEqualToString:MTLCommonCounterSetStatistic])
+              const bool cycles = [set.name isEqualToString:MTLCommonCounterSetStageUtilization];
+              if (!cycles && ![set.name isEqualToString:MTLCommonCounterSetStatistic])
                 continue;
               auto desc = [MTLCounterSampleBufferDescriptor new];
               desc.counterSet = set;
               desc.sampleCount = 4;
               desc.storageMode = MTLStorageModeShared;
               NSError *error = nil;
-              sample.buffer = [device_ newCounterSampleBufferWithDescriptor:desc error:&error];
-              break;
+              auto buffer = [device_ newCounterSampleBufferWithDescriptor:desc error:&error];
+              if (cycles)
+                sample.cycles = buffer;
+              else
+                sample.buffer = buffer;
             }
           }
         }
-        if (sample.buffer) {
-          auto slot =
-              pass.sampleBufferAttachments[pass.sampleBufferAttachments[0].sampleBuffer ? 1 : 0];
-          slot.sampleBuffer = sample.buffer;
-          slot.startOfVertexSampleIndex = 0;
-          slot.endOfVertexSampleIndex = 1;
-          slot.startOfFragmentSampleIndex = 2;
-          slot.endOfFragmentSampleIndex = 3;
+        if (sample.buffer || sample.cycles) {
+          const unsigned first = pass.sampleBufferAttachments[0].sampleBuffer ? 1 : 0;
+          unsigned next = first;
+          for (id<MTLCounterSampleBuffer> buffer : {sample.buffer, sample.cycles}) {
+            if (!buffer)
+              continue;
+            auto slot = pass.sampleBufferAttachments[next++];
+            slot.sampleBuffer = buffer;
+            slot.startOfVertexSampleIndex = 0;
+            slot.endOfVertexSampleIndex = 1;
+            slot.startOfFragmentSampleIndex = 2;
+            slot.endOfFragmentSampleIndex = 3;
+          }
           auto encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
-          slot.sampleBuffer = nil;
+          while (next > first)
+            pass.sampleBufferAttachments[--next].sampleBuffer = nil;
           sample.recorded = encoder != nil;
           return encoder;
         }
@@ -1233,6 +1243,21 @@ private:
     if (@available(macOS 11.0, *)) {
       auto &sample = renderCounters_[index];
       if (!sample.recorded || inflight_[index].status != MTLCommandBufferStatusCompleted)
+        return;
+      if (sample.cycles) {
+        NSData *cycles = [sample.cycles resolveCounterRange:NSMakeRange(0, 4)];
+        std::array<MTLCounterResultStageUtilization, 4> values{};
+        if (cycles && cycles.length == sizeof(values)) {
+          std::memcpy(values.data(), cycles.bytes, sizeof(values));
+          const auto v0 = values[0].vertexCycles, v1 = values[1].vertexCycles;
+          const auto f0 = values[2].fragmentCycles, f1 = values[3].fragmentCycles;
+          const auto r0 = values[2].renderTargetCycles, r1 = values[3].renderTargetCycles;
+          if (v1 != MTLCounterErrorValue && f1 != MTLCounterErrorValue &&
+              r1 != MTLCounterErrorValue && v0 <= v1 && f0 <= f1 && r0 <= r1)
+            timing.renderCycles = SurfaceRenderCycles{v1 - v0, f1 - f0, r1 - r0};
+        }
+      }
+      if (!sample.buffer)
         return;
       NSData *data = [sample.buffer resolveCounterRange:NSMakeRange(0, 4)];
       std::array<MTLCounterResultStatistic, 4> values{};
@@ -2152,7 +2177,7 @@ private:
   std::array<CopyTimes, kFrames> copyTimes_{};
   std::array<bool, kFrames> skinTimed_{};
   struct RenderCounters {
-    id<MTLCounterSampleBuffer> buffer = nil;
+    id<MTLCounterSampleBuffer> buffer = nil, cycles = nil;
     bool tried{}, recorded{};
   };
   struct FeedbackSlot {

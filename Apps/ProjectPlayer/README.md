@@ -173,7 +173,8 @@ executable code from a tool call. Native acceptance remains pending.
 
 The most recent completed submission can include native pipeline statistics.
 The Player preserves the render pass or whole-frame scope and reports absent
-measurements as null. Native backend verification is pending.
+measurements as null. Metal can also expose per-pass stage cycles when
+invocation counts are unavailable. Native backend verification is pending.
 
 Build with `NEXORA_ENABLE_PROJECT_PLAYER_NATIVE`. Both `--run-package` and
 `--run-game-package` accept `--gpu-profile` and `--capture-frame` with an explicit

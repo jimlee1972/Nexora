@@ -178,6 +178,9 @@ struct SurfacePipelineStatistics final {
   std::optional<std::uint64_t> computeInvocations{};
   bool singleRenderPass{};
 };
+struct SurfaceRenderCycles final {
+  std::uint64_t vertex{}, fragment{}, renderTarget{};
+};
 struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
@@ -191,6 +194,7 @@ struct SurfaceGpuTiming final {
   std::optional<SurfaceCopyOverlap> copyOverlap{};
   SurfaceGpuFrameCounts completedFrames{};
   std::optional<SurfacePipelineStatistics> pipelineStatistics{};
+  std::optional<SurfaceRenderCycles> renderCycles{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

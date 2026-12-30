@@ -226,13 +226,14 @@ void Run() {
               counts.copy == 2 && counts.copyTimed == 1 && counts.skin == 2,
           "lost or double counted GPU frame completions");
   counted.pipelineStatistics.emplace();
+  counted.renderCycles.emplace();
   std::uint64_t inlineSlot = 4;
   Require(detail::CompleteGpuFrame(counted, inlineSlot, GpuTimingSource::VulkanTimestamps, 0, true,
                                    {}, {}) &&
               !counted.computeSubmitted && !counted.copySubmitted && !counted.pipelineStatistics &&
-              counted.completedFrames.graphics == 4 && counted.completedFrames.graphicsTimed == 2 &&
-              counted.completedFrames.skin == 3 && counted.completedFrames.compute == 2 &&
-              counted.completedFrames.copy == 2,
+              !counted.renderCycles && counted.completedFrames.graphics == 4 &&
+              counted.completedFrames.graphicsTimed == 2 && counted.completedFrames.skin == 3 &&
+              counted.completedFrames.compute == 2 && counted.completedFrames.copy == 2,
           "inline skin replaced cumulative queue counters");
   SurfaceGpuTiming timing;
   detail::PublishGpuTiming(timing, GpuTimingSource::VulkanTimestamps, 2, 1.25);
