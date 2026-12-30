@@ -2,6 +2,8 @@
 
 Box2D 在獨立世界重播有上限的操作紀錄，重建接觸與休眠狀態。舊版及超出上限的存檔保留邏輯還原。原生連續模擬驗收待辦。
 
+Player 最多動態管理三層稀疏 Mip，預取相鄰圖塊時不擴大 Heap。Metal 依已完成的 GPU 圖塊回饋選擇驅逐對象，擴容時在 GPU 內複製保留區域。原生驗收待辦。
+
 [Player 圖集快取](../../Apps/TwoDPlayer/README.md#indexed-streaming) 可在暖機時預載尚未顯示的 Sprite、遮罩與自發光區域，隨鏡頭移動重用稀疏圖塊，並在必要時改用完整貼圖。邏輯用量與實體配置分開回報。原生像素與記憶體壓力驗收待辦。
 
 [主程式 Player 存檔](../../Engine/TwoD/README.md#main-player-checkpoints) 在連續存檔時保留動態 Sprite 狀態，還原時核對實際繪圖綁定。

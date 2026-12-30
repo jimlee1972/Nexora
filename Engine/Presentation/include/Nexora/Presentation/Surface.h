@@ -50,6 +50,9 @@ struct SparseAtlasDiagnostics final {
   std::uint64_t copyQueueBatches{}, copyQueueBytes{};
   // Successful sparse admissions after dropping optional spare pages.
   std::uint64_t reserveReductions{};
+  // Dynamic pages above level zero and payload kept on the GPU during replacement.
+  std::uint64_t multiLevelAtlases{}, secondaryTiles{}, deviceCopyBytes{};
+  std::uint64_t predictedTiles{}, feedbackSamples{}, feedbackHotTiles{};
 };
 
 struct SurfaceMemoryUsage final {

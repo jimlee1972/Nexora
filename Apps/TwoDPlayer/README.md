@@ -343,7 +343,10 @@ frames can patch disjoint regions of a resident ID without another file read. `s
 logical admission counter. `sparse_uploaded_bytes` counts payload recorded
 for sparse transfers, including later tile updates. The report separates
 resident source and backing bytes, recycled tiles, in-place extensions,
-replacement heaps and dense fallbacks. Hardware verification is pending.
+replacement heaps and dense fallbacks.
+[Residency counters](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages)
+separate secondary mip tiles, predicted uploads, Metal tile feedback and
+device copies during heap replacement. TwoDPlayer prefixes each field with `sparse_`. Hardware verification is pending.
 
 ## Compressed Atlas companions
 

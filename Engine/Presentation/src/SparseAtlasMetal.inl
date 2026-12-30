@@ -3,6 +3,34 @@
 detail::SparseAtlasCache sparseAtlases_;
 id sparseRead_ = nil;
 std::uint64_t lastSparseRead_{};
+void RecordSparseFeedback() API_AVAILABLE(macos(11.0), ios(13.0), tvos(13.0)) {
+  auto tag = sparseAtlases_.NextFeedback(diagnostics_.acquiredFrames);
+  auto it = uiTextureMetadata_.find(tag.id);
+  if (it == uiTextureMetadata_.end() || !it->second.sparseParent || tag.columns * tag.rows > 4096)
+    return;
+  auto &slot = feedback_[frame_];
+  if (!slot.buffer)
+    slot.buffer = NewBuffer(4096 * sizeof(unsigned), MTLResourceStorageModeShared);
+  if (!slot.buffer)
+    return;
+  auto blit = [commands_ blitCommandEncoder];
+  if (!blit)
+    return;
+  if ([(id)blit respondsToSelector:@selector
+                (getTextureAccessCounters:
+                                   region:mipLevel:slice:resetCounters:countersBuffer
+                                         :countersBufferOffset:)]) {
+    [blit getTextureAccessCounters:it->second.sparseParent
+                            region:MTLRegionMake2D(0, 0, tag.columns, tag.rows)
+                          mipLevel:tag.level
+                             slice:0
+                     resetCounters:true
+                    countersBuffer:slot.buffer
+              countersBufferOffset:0];
+    slot.tag = tag;
+  }
+  [blit endEncoding];
+}
 bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {
   return sparseAtlases_.Prepare(
       draw, diagnostics_.acquiredFrames, uiTextures_,
@@ -43,9 +71,7 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
   const auto tile =
       [device_ sparseTileSizeWithTextureType:MTLTextureType2D pixelFormat:format sampleCount:1];
   const auto page = device_.sparseTileSizeInBytes;
-  if (!page || tile.width > 65536 || tile.height > 65536 ||
-      (!atlas.replacement &&
-       !atlas.Begin(draw, static_cast<unsigned>(tile.width), static_cast<unsigned>(tile.height))))
+  if (!page || !tile.width || !tile.height || tile.width > 65536 || tile.height > 65536)
     return false;
   MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
                                                                                   width:item.width
@@ -68,8 +94,16 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
     auto layout = [probe newTextureWithDescriptor:desc];
     if (!layout || !layout.firstMipmapInTail)
       return 0;
+    if (!atlas.replacement &&
+        !atlas.Begin(
+            draw, static_cast<unsigned>(tile.width), static_cast<unsigned>(tile.height),
+            static_cast<unsigned>((std::min)(NSUInteger(levels), layout.firstMipmapInTail))))
+      return 0;
+    if (atlas.tiledLevels > layout.firstMipmapInTail)
+      return 0;
     auto bytes = page * atlas.pages.capacity;
-    for (unsigned level = 1; level < levels && level < layout.firstMipmapInTail; ++level) {
+    for (unsigned level = atlas.tiledLevels; level < levels && level < layout.firstMipmapInTail;
+         ++level) {
       const auto w = std::max(1U, item.width >> level), h = std::max(1U, item.height >> level);
       bytes += page * ((w + tile.width - 1) / tile.width) * ((h + tile.height - 1) / tile.height);
     }
@@ -95,7 +129,7 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
     auto &old = uiTextures_.at(item.textureId);
     auto &metadata = uiTextureMetadata_.at(item.textureId);
     retiredTextures_[frame_].reserve(retiredTextures_[frame_].size() + 1);
-    if (!CopySparseAtlas(atlas, parent))
+    if (!metadata.sparseParent || !CopySparseAtlas(atlas, parent, metadata.sparseParent))
       return false;
     retiredTextures_[frame_].push_back(old);
     old = view;
@@ -124,7 +158,8 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
   ++diagnostics_.nativeUiTextureUploads;
   return true;
 }
-bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
+bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture,
+                     id<MTLTexture> previous = nil)
     API_AVAILABLE(macos(11.0), ios(13.0), tvos(13.0)) {
   const auto bytes = atlas.Copies(256, 256, [](const auto &) {});
   auto staging = NewBuffer(bytes, MTLResourceStorageModeShared);
@@ -133,7 +168,7 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
   if (!staging || !ready || !batch || !texture)
     return false;
   atlas.Write(staging.contents, 256, 256);
-  const bool wait = !atlas.live.empty() && lastSparseRead_;
+  const bool wait = (previous || !atlas.live.empty()) && lastSparseRead_;
   const bool pendingRead =
       gpuTimingEnabled_ && wait && [sparseRead_ signaledValue] < lastSparseRead_;
   if (wait)
@@ -148,7 +183,7 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
         [unmap updateTextureMapping:texture
                                mode:MTLSparseTextureMappingModeUnmap
                              region:MTLRegionMake2D(patch.release.x / w, patch.release.y / h, 1, 1)
-                           mipLevel:0
+                           mipLevel:patch.releaseLevel
                               slice:0];
     [unmap endEncoding];
   }
@@ -178,6 +213,19 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, id<MTLTexture> texture)
     return false;
   atlas.Copies(256, 256, [&](const auto &copy) {
     const auto box = copy.box;
+    if (copy.onDevice) {
+      const auto origin = MTLOriginMake(box.x, box.y, 0);
+      [blit copyFromTexture:previous
+                sourceSlice:0
+                sourceLevel:copy.level
+               sourceOrigin:origin
+                 sourceSize:MTLSizeMake(box.width, box.height, 1)
+                  toTexture:texture
+           destinationSlice:0
+           destinationLevel:copy.level
+          destinationOrigin:origin];
+      return;
+    }
     [blit copyFromBuffer:staging
                sourceOffset:copy.offset
           sourceBytesPerRow:copy.pitch

@@ -432,6 +432,27 @@ class Commands(unittest.TestCase):
         self.assertEqual(atlas["source_minus_backing_bytes"], 3932160)
         self.assertNotIn("graphics_queue_batches", atlas)
         summarize(dict(gpu, sparse_atlas=atlas | {"reserve_reductions": 2}))
+        layered = atlas | {
+            "multi_level_atlases": 1,
+            "secondary_tiles": 2,
+            "device_copy_bytes": 65536,
+            "replacements": 1,
+            "predicted_tiles": 1,
+            "feedback_samples": 3,
+            "feedback_hot_tiles": 2,
+        }
+        summarize(dict(gpu, sparse_atlas=layered))
+        self.assertEqual(layered["host_staged_bytes"], 327680)
+        for invalid in (
+            {"secondary_tiles": 5},
+            {"multi_level_atlases": 0},
+            {"device_copy_bytes": 400000},
+            {"feedback_samples": 0},
+            {"predicted_tiles": True},
+            {"predicted_tiles": 7},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, sparse_atlas=layered | invalid))
         for batches, payload in ((0, 0), (1, 131072), (3, 393216)):
             routed = atlas | {
                 "copy_queue_batches": batches,

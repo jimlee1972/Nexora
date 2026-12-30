@@ -334,7 +334,11 @@ public:
         << R"(,"uploaded_bytes":)" << sparse.uploadedBytes << R"(,"dense_fallbacks":)"
         << sparse.denseFallbacks << R"(,"copy_queue_batches":)" << sparse.copyQueueBatches
         << R"(,"copy_queue_bytes":)" << sparse.copyQueueBytes << R"(,"reserve_reductions":)"
-        << sparse.reserveReductions << '}';
+        << sparse.reserveReductions << R"(,"multi_level_atlases":)" << sparse.multiLevelAtlases
+        << R"(,"secondary_tiles":)" << sparse.secondaryTiles << R"(,"device_copy_bytes":)"
+        << sparse.deviceCopyBytes << R"(,"predicted_tiles":)" << sparse.predictedTiles
+        << R"(,"feedback_samples":)" << sparse.feedbackSamples << R"(,"feedback_hot_tiles":)"
+        << sparse.feedbackHotTiles << '}';
     out << R"(,"mesh_heap":)";
     if (!memory_ || !geometry.available)
       out << "null";

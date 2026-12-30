@@ -1332,6 +1332,32 @@ def summarize_gpu(gpu):
             "Sparse atlas accounting mismatch",
         )
         sparse["source_minus_backing_bytes"] = source - backing
+        residency = (
+            "multi_level_atlases",
+            "secondary_tiles",
+            "device_copy_bytes",
+            "predicted_tiles",
+            "feedback_samples",
+            "feedback_hot_tiles",
+        )
+        if any(field in sparse for field in residency):
+            require(
+                all(
+                    type(sparse.get(field)) is int and 0 <= sparse[field] < 2**64
+                    for field in residency
+                )
+                and sparse["multi_level_atlases"] <= active
+                and sparse["secondary_tiles"] <= sparse["mapped_tiles"]
+                and (not sparse["secondary_tiles"] or sparse["multi_level_atlases"])
+                and sparse["device_copy_bytes"] <= sparse["uploaded_bytes"]
+                and (not sparse["device_copy_bytes"] or sparse["replacements"])
+                and sparse["predicted_tiles"] <= sparse["uploaded_tiles"]
+                and sparse["feedback_hot_tiles"] <= 256 * sparse["feedback_samples"],
+                "Sparse residency accounting mismatch",
+            )
+            sparse["host_staged_bytes"] = (
+                sparse["uploaded_bytes"] - sparse["device_copy_bytes"]
+            )
         if "reserve_reductions" in sparse:
             require(
                 type(sparse["reserve_reductions"]) is int

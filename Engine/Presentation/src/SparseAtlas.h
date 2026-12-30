@@ -5,6 +5,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <optional>
 
 namespace Nexora::Presentation::detail {
 // The source pixels can disappear as soon as the upload returns. Own one
@@ -20,34 +21,105 @@ struct SparseAtlas {
   bool exactFirst{};
   bool replacement{}, independentCopy{};
   std::uint64_t GrowthBytes() const { return (plannedCapacity - pages.capacity) * pageBytes; }
-  std::vector<Region> live;
-  std::vector<Upload::TilePatch> patches;
+  static constexpr unsigned MaxTiledLevels = 3;
+  unsigned tiledLevels{1};
+  struct Tile {
+    Region region{};
+    unsigned level{};
+    bool operator==(const Tile &) const = default;
+  };
+  struct Patch {
+    unsigned page{};
+    Region region{}, release{};
+    unsigned level{}, releaseLevel{};
+    bool onDevice{};
+  };
+  std::array<unsigned, 256> heat{};
+  std::array<std::uint64_t, 256> boundFrame{};
+  std::array<Region, MaxTiledLevels> prior{}, last{}, current{};
+  unsigned predicted{};
+  std::uint64_t generation{}, sampleFrame{};
+  std::vector<Tile> live;
+  std::vector<Patch> patches;
+
+  // Filtering a BC chain can touch two adjacent levels. Bound the normalized
+  // UVs independently on each actual (possibly odd) extent, including borders.
+  struct Footprint {
+    std::array<std::optional<Tiles>, MaxTiledLevels> levels{};
+    std::array<Region, MaxTiledLevels> previous{};
+    unsigned count{};
+    explicit Footprint(const SparseAtlas &atlas) {
+      for (unsigned i = 0; i < atlas.tiledLevels; ++i)
+        levels[i].emplace((std::max)(1U, atlas.source.width >> i),
+                          (std::max)(1U, atlas.source.height >> i), atlas.pages);
+    }
+    unsigned Count() const { return count; }
+    void Add(unsigned level, Region box) {
+      if (previous[level] == box)
+        return;
+      auto &tiles = *levels[level];
+      count -= tiles.Count();
+      tiles.Add(box);
+      count += tiles.Count();
+      previous[level] = box;
+    }
+    std::vector<Patch> Missing(std::span<const Tile> live, unsigned capacity,
+                               std::span<const unsigned> heat = {}) const {
+      std::vector<Patch> result;
+      std::size_t next = live.size(), victim{};
+      std::array<unsigned, 256> victims{};
+      unsigned available{};
+      if (count + next > capacity) {
+        for (unsigned i = 0; i < live.size(); ++i)
+          if (!levels[live[i].level]->Contains(live[i].region))
+            victims[available++] = i;
+        if (!heat.empty())
+          std::sort(victims.begin(), victims.begin() + available, [&](unsigned a, unsigned b) {
+            return heat[a] != heat[b] ? heat[a] < heat[b] : a < b;
+          });
+      }
+      for (unsigned level = 0; level < levels.size() && levels[level]; ++level) {
+        const auto &tiles = *levels[level];
+        for (const auto &entry : tiles.Missing({}, tiles.Count(), 256, true)) {
+          if (std::ranges::find(live, Tile{entry.region, level}) != live.end())
+            continue;
+          if (next < capacity) {
+            result.push_back({static_cast<unsigned>(++next), entry.region, {}, level, 0});
+            continue;
+          }
+          // Never reuse a page needed later in this batch, even across mips.
+          if (victim == available)
+            throw std::logic_error("sparse atlas capacity invariant");
+          const auto index = victims[victim++];
+          const auto old = live[index];
+          result.push_back({index + 1, entry.region, old.region, level, old.level});
+        }
+      }
+      return result;
+    }
+  };
   std::uint64_t backingBytes{}, lastUpdate{};
   // Backend-specific offset of the base pages within the backing allocation.
   std::uint64_t pageOffset{}, pageBytes{};
 
   // The rasterizer interpolates within each triangle. Unioning the entire
   // command's bounding box would also load every tile between distant quads.
-  bool Collect(const TwoDLinearDrawData &draw, Tiles &wanted) const {
+  bool Collect(const TwoDLinearDrawData &draw, Footprint &wanted) const {
     const auto key = source.textureId;
     if (draw.lighting && draw.lighting->styles.size() != draw.world.commands.size())
       return false;
     std::size_t work = 1000000;
-    Region previous{};
     // All three samplers clamp to edge. SampledTiles adds the filtering
     // border after this step, then snaps outward to the native tile grid.
     const auto texel = [](float value, unsigned size) {
       return (std::min)(static_cast<unsigned>(std::clamp(value, 0.f, 1.f) * size), size - 1);
     };
     const auto add = [&](float u0, float v0, float u1, float v1) {
-      const auto x = texel((std::min)(u0, u1), source.width);
-      const auto y = texel((std::min)(v0, v1), source.height);
-      const auto right = texel((std::max)(u0, u1), source.width);
-      const auto bottom = texel((std::max)(v0, v1), source.height);
-      Region box{x, y, right - x + 1, bottom - y + 1};
-      if (previous != box) {
-        wanted.Add(box);
-        previous = box;
+      for (unsigned i = 0; i < tiledLevels; ++i) {
+        const auto w = (std::max)(1U, source.width >> i), h = (std::max)(1U, source.height >> i);
+        const auto x = texel((std::min)(u0, u1), w), y = texel((std::min)(v0, v1), h);
+        const auto right = texel((std::max)(u0, u1), w), bottom = texel((std::max)(v0, v1), h);
+        wanted.Add(i, {x, y, right - x + 1, bottom - y + 1});
       }
       return wanted.Count() <= limit;
     };
@@ -148,15 +220,71 @@ struct SparseAtlas {
     return true;
   }
 
-  bool Begin(const TwoDLinearDrawData &draw, unsigned tileWidth, unsigned tileHeight) {
+  void Observe(const Footprint &wanted) {
+    current = {};
+    for (unsigned i = 0; i < tiledLevels; ++i)
+      if (wanted.levels[i]->Count() == 1)
+        current[i] = wanted.levels[i]->Bounds();
+  }
+  void Remember() {
+    prior = last;
+    last = current;
+  }
+  // Speculation may use spare pages, but never grow a heap or displace a hot tile.
+  void Predict(Footprint &wanted) {
+    unsigned spare = pages.capacity - static_cast<unsigned>(live.size());
+    for (unsigned j = 0; j < live.size(); ++j)
+      if (!heat[j] && !wanted.levels[live[j].level]->Contains(live[j].region))
+        ++spare;
+    for (unsigned i = 0; i < tiledLevels && wanted.count < pages.capacity; ++i) {
+      auto a = prior[i], b = last[i], c = current[i];
+      if (a.Full() || b.Full() || c.Full())
+        continue;
+      auto dx = int(c.x) - int(b.x), dy = int(c.y) - int(b.y);
+      if ((!dx && !dy) || std::abs(dx) > int(pages.width) || std::abs(dy) > int(pages.height) ||
+          dx != int(b.x) - int(a.x) || dy != int(b.y) - int(a.y))
+        continue;
+      unsigned x = c.x + dx, y = c.y + dy, w = source.width >> i, h = source.height >> i;
+      if (x >= w || y >= h)
+        continue;
+      Region box{x, y, (std::min)(pages.width, w - x), (std::min)(pages.height, h - y)};
+      if (std::ranges::find(live, Tile{box, i}) != live.end())
+        continue;
+      if (!predicted) {
+        auto required = wanted.Missing(live, pages.capacity, heat).size();
+        if (required >= spare)
+          return;
+        spare -= static_cast<unsigned>(required);
+      }
+      wanted.levels[i]->Keep({&box, 1});
+      ++wanted.count;
+      ++predicted;
+      if (!--spare)
+        return;
+    }
+  }
+  bool Begin(const TwoDLinearDrawData &draw, unsigned tileWidth, unsigned tileHeight,
+             unsigned tail = 1) {
     if (!tileWidth || !tileHeight || tileWidth > 65536 || tileHeight > 65536 ||
         (source.blockBytes && (tileWidth % 4 || tileHeight % 4)))
       return false;
-    const auto total = ((source.width + tileWidth - 1) / tileWidth) *
-                       ((source.height + tileHeight - 1) / tileHeight);
+    unsigned total{};
+    tiledLevels = 0;
+    const auto levels = (std::min)({MaxTiledLevels, tail, source.ValidLevels()});
+    while (tiledLevels < levels) {
+      auto w = (std::max)(1U, source.width >> tiledLevels),
+           h = (std::max)(1U, source.height >> tiledLevels);
+      const auto tiles = ((w + tileWidth - 1) / tileWidth) * ((h + tileHeight - 1) / tileHeight);
+      if (tiles < 4)
+        break;
+      total += tiles;
+      ++tiledLevels;
+    }
+    if (!tiledLevels)
+      return false;
     limit = (std::min)(256U, total - total / 4);
     pages = {tileWidth, tileHeight, limit};
-    Tiles wanted(source.width, source.height, pages);
+    Footprint wanted(*this);
     if (total < 4 || !Collect(draw, wanted))
       return false;
     if (!wanted.Count()) {
@@ -170,17 +298,18 @@ struct SparseAtlas {
           !Collect({*prefetch, {}, {}, lighting}, wanted) || !wanted.Count())
         return false;
     }
+    Observe(wanted);
     requiredCapacity = wanted.Count();
     plannedCapacity = pages.capacity =
         exactFirst ? requiredCapacity : (std::min)(limit, (std::max)(4U, 2 * requiredCapacity));
     pixels.assign(source.pixels.begin(), source.pixels.end());
     source.pixels = pixels;
     live.reserve(pages.capacity);
-    patches = wanted.Missing(live, pages.capacity, 256, true);
+    patches = wanted.Missing(live, pages.capacity);
     return true;
   }
   bool Plan(const TwoDLinearDrawData &draw, bool exact = false) {
-    Tiles wanted(source.width, source.height, pages);
+    Footprint wanted(*this);
     if (!Collect(draw, wanted))
       return false;
     requiredCapacity = wanted.Count();
@@ -199,7 +328,11 @@ struct SparseAtlas {
                             : (std::min)(maximum, (std::max)(requiredCapacity, 2 * pages.capacity));
       live.reserve(plannedCapacity);
     }
-    patches = wanted.Missing(live, plannedCapacity, 256, true);
+    Observe(wanted);
+    predicted = 0;
+    if (!exact && plannedCapacity == pages.capacity)
+      Predict(wanted);
+    patches = wanted.Missing(live, plannedCapacity, heat);
     return true;
   }
 
@@ -212,10 +345,15 @@ struct SparseAtlas {
     next.limit = limit;
     next.plannedCapacity = plannedCapacity;
     next.replacement = true;
-    Tiles wanted(source.width, source.height, next.pages);
+    next.tiledLevels = tiledLevels;
+    Footprint wanted(next);
     if (Collect(draw, wanted) && wanted.Count() <= plannedCapacity) {
+      next.Observe(wanted);
+      next.last = last;
       next.live.reserve(plannedCapacity);
-      next.patches = wanted.Missing({}, plannedCapacity, 256, true);
+      next.patches = wanted.Missing({}, plannedCapacity);
+      for (auto &patch : next.patches)
+        patch.onDevice = std::ranges::find(live, Tile{patch.region, patch.level}) != live.end();
     }
     return next;
   }
@@ -225,8 +363,9 @@ struct SparseAtlas {
     unsigned level{}, rows{}, rowBytes{}, pitch{};
     std::size_t offset{}, sourceOffset{};
     unsigned sourcePitch{};
+    bool onDevice{};
   };
-  // Only transfer changed base tiles. Every coarser level is permanently
+  // Only transfer changed tiles. Every level outside the tiled prefix is permanently
   // mapped and copied once, even when the hardware stores it outside a tail.
   template <class Visit>
   std::size_t Copies(unsigned placement, unsigned alignment, Visit visit) const {
@@ -236,31 +375,40 @@ struct SparseAtlas {
     const auto align = [](std::size_t n, unsigned multiple) {
       return (n + multiple - 1) / multiple * multiple;
     };
-    const auto append = [&](unsigned level, Region box, std::size_t start, unsigned srcPitch) {
+    const auto append = [&](unsigned level, Region box, std::size_t start, unsigned srcPitch,
+                            bool onDevice) {
       const auto rows = (box.height + block - 1) / block,
                  row = ((box.width + block - 1) / block) * unit;
       const auto pitch = static_cast<unsigned>(align(row, alignment));
-      bytes = align(bytes, placement);
+      if (!onDevice)
+        bytes = align(bytes, placement);
       visit(Copy{box, level, rows, row, pitch, bytes,
-                 start + std::size_t(box.y / block) * srcPitch + box.x / block * unit, srcPitch});
-      bytes += std::size_t(pitch) * rows;
+                 start + std::size_t(box.y / block) * srcPitch + box.x / block * unit, srcPitch,
+                 onDevice});
+      if (!onDevice)
+        bytes += std::size_t(pitch) * rows;
     };
-    for (const auto &patch : patches)
-      append(0, patch.region, 0, source.rowPitch);
-    if (live.empty()) {
-      auto w = source.width, h = source.height;
-      std::size_t offset{};
-      for (unsigned level = 1, levels = source.ValidLevels(); level < levels; ++level) {
-        offset += AtlasLevelBytes(w, h, source.blockBytes);
-        w = (std::max)(1U, w / 2);
-        h = (std::max)(1U, h / 2);
-        append(level, {0, 0, w, h}, offset, (w + block - 1) / block * unit);
-      }
+    auto w = source.width, h = source.height;
+    std::size_t offset{};
+    const unsigned end = live.empty() ? source.ValidLevels() : tiledLevels;
+    for (unsigned level = 0; level < end; ++level) {
+      const auto srcPitch = (w + block - 1) / block * unit;
+      if (level < tiledLevels) {
+        for (const auto &patch : patches)
+          if (patch.level == level)
+            append(level, patch.region, offset, srcPitch, patch.onDevice);
+      } else
+        append(level, {0, 0, w, h}, offset, srcPitch, replacement);
+      offset += AtlasLevelBytes(w, h, source.blockBytes);
+      w = (std::max)(1U, w / 2);
+      h = (std::max)(1U, h / 2);
     }
     return bytes;
   }
   void Write(void *buffer, unsigned placement, unsigned alignment) const {
     Copies(placement, alignment, [&](const Copy &item) {
+      if (item.onDevice)
+        return;
       for (unsigned row = 0; row < item.rows; ++row)
         std::memcpy(static_cast<std::byte *>(buffer) + item.offset + row * item.pitch,
                     source.pixels.data() + item.sourceOffset + row * item.sourcePitch,
@@ -268,6 +416,13 @@ struct SparseAtlas {
     });
   }
   void Commit(SparseAtlasDiagnostics &stats, std::uint64_t frame) {
+    std::uint64_t reused{};
+    const auto staged = Copies(1, 1, [&](const Copy &item) {
+      if (item.onDevice)
+        reused += std::uint64_t(item.rowBytes) * item.rows;
+    });
+    const auto bytes = staged + reused;
+    stats.deviceCopyBytes += reused;
     if (replacement) {
       ++stats.replacements;
       replacement = false;
@@ -280,19 +435,24 @@ struct SparseAtlas {
       backingBytes += GrowthBytes();
       pages.capacity = plannedCapacity;
     }
-    const auto bytes = Copies(1, 1, [](const Copy &) {});
     stats.uploadedBytes += bytes;
     if (independentCopy) {
       ++stats.copyQueueBatches;
       stats.copyQueueBytes += bytes;
       independentCopy = false;
     }
+    if (live.empty())
+      generation = stats.creations + stats.replacements;
+    Remember();
+    stats.predictedTiles += predicted;
     stats.uploadedTiles += patches.size();
     for (const auto &patch : patches) {
+      heat[patch.page - 1] = 0;
+      boundFrame[patch.page - 1] = frame;
       if (patch.release.Full())
-        live.push_back(patch.region);
+        live.push_back({patch.region, patch.level});
       else {
-        live[patch.page - 1] = patch.region;
+        live[patch.page - 1] = {patch.region, patch.level};
         ++stats.recycledTiles;
       }
     }
@@ -307,6 +467,56 @@ class SparseAtlasCache {
   SparseAtlasDiagnostics stats_{};
 
 public:
+  struct Feedback {
+    std::uint64_t id{}, generation{}, frame{};
+    unsigned level{}, columns{}, rows{};
+  };
+
+private:
+  std::uint64_t cursor_{};
+  unsigned mipCursor_{};
+
+public:
+  Feedback NextFeedback(std::uint64_t frame) {
+    if (atlases_.empty())
+      return {};
+    auto it = atlases_.upper_bound(cursor_);
+    if (it == atlases_.end()) {
+      it = atlases_.begin();
+      ++mipCursor_;
+    }
+    cursor_ = it->first;
+    auto &a = it->second;
+    unsigned i = mipCursor_ % a.tiledLevels;
+    return {cursor_,
+            a.generation,
+            frame,
+            i,
+            ((a.source.width >> i) + a.pages.width - 1) / a.pages.width,
+            ((a.source.height >> i) + a.pages.height - 1) / a.pages.height};
+  }
+  void ApplyFeedback(Feedback tag, std::span<const unsigned> counters) {
+    auto it = atlases_.find(tag.id);
+    if (it == atlases_.end())
+      return;
+    auto &a = it->second;
+    if (tag.generation != a.generation || tag.frame <= a.sampleFrame ||
+        tag.level >= a.tiledLevels ||
+        tag.columns != ((a.source.width >> tag.level) + a.pages.width - 1) / a.pages.width ||
+        tag.rows != ((a.source.height >> tag.level) + a.pages.height - 1) / a.pages.height ||
+        counters.size() != std::size_t(tag.columns) * tag.rows)
+      return;
+    ++stats_.feedbackSamples;
+    a.sampleFrame = tag.frame;
+    for (unsigned i = 0; i < a.live.size(); ++i) {
+      auto tile = a.live[i];
+      if (tile.level != tag.level || tag.frame < a.boundFrame[i])
+        continue;
+      a.heat[i] =
+          counters[tile.region.y / a.pages.height * tag.columns + tile.region.x / a.pages.width];
+      stats_.feedbackHotTiles += a.heat[i] != 0;
+    }
+  }
   void Configure(bool enabled, bool supported) {
     stats_.enabled = enabled;
     stats_.supported = enabled && supported;
@@ -321,6 +531,11 @@ public:
       result.backingBytes += atlas.backingBytes;
       result.mappedTiles += atlas.live.size();
       result.capacityTiles += atlas.pages.capacity;
+      if (atlas.tiledLevels > 1) {
+        ++result.multiLevelAtlases;
+        for (const auto &tile : atlas.live)
+          result.secondaryTiles += tile.level != 0;
+      }
     }
     return result;
   }
@@ -347,11 +562,20 @@ public:
       auto &atlas = it->second;
       ++it;
       if (atlas.Plan(draw)) {
-        if (atlas.patches.empty())
+        if (atlas.patches.empty()) {
+          atlas.Remember();
           continue;
+        }
         // Never submit overlapping sparse binds for a retried recording.
         if (atlas.lastUpdate != frame) {
           bool submitted = patch(atlas);
+          if (!submitted && atlas.predicted && atlas.Plan(draw, true)) {
+            if (atlas.patches.empty()) {
+              atlas.Remember();
+              continue;
+            }
+            submitted = patch(atlas);
+          }
           // A failed callback has submitted no mapping. Re-plan from the
           // published tiles so the smaller heap can recycle different pages.
           if (!submitted && atlas.requiredCapacity > atlas.pages.capacity &&

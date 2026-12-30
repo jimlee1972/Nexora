@@ -102,11 +102,12 @@ bool AllocateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &d
     if (!metadata) {
       auto tile = format.imageGranularity;
       if (color || format.aspectMask != VK_IMAGE_ASPECT_COLOR_BIT || !range.imageMipTailFirstLod ||
-          tile.depth != 1 || !atlas.Begin(draw, tile.width, tile.height))
+          tile.depth != 1 ||
+          !atlas.Begin(draw, tile.width, tile.height, range.imageMipTailFirstLod))
         return false;
       color = true;
-      for (unsigned level = 1; level < next.mipLevels && level < range.imageMipTailFirstLod;
-           ++level) {
+      for (unsigned level = atlas.tiledLevels;
+           level < next.mipLevels && level < range.imageMipTailFirstLod; ++level) {
         const auto w = std::max(1U, next.width >> level), h = std::max(1U, next.height >> level);
         bindings.tiles.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, level, 0},
                                   {0, 0, 0},
@@ -154,8 +155,8 @@ bool CopySparseAtlas(Frame &frame, detail::SparseAtlas &atlas, UiTexture &textur
   if (!frame.sparseReady || frame.sparseBindings.size() >= 64)
     return false;
   bindings.image = texture.image;
-  const auto append = [&](auto box, VkDeviceMemory memory, VkDeviceSize offset) {
-    bindings.tiles.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0},
+  const auto append = [&](auto box, unsigned level, VkDeviceMemory memory, VkDeviceSize offset) {
+    bindings.tiles.push_back({{VK_IMAGE_ASPECT_COLOR_BIT, level, 0},
                               {static_cast<int>(box.x), static_cast<int>(box.y), 0},
                               {box.width, box.height, 1},
                               memory,
@@ -164,7 +165,7 @@ bool CopySparseAtlas(Frame &frame, detail::SparseAtlas &atlas, UiTexture &textur
   };
   for (const auto &patch : atlas.patches)
     if (!patch.release.Full())
-      append(patch.release, VK_NULL_HANDLE, 0);
+      append(patch.release, patch.releaseLevel, VK_NULL_HANDLE, 0);
   bindings.tiles.reserve(bindings.tiles.size() + atlas.patches.size());
   if (atlas.GrowthBytes())
     texture.extensions.reserve(texture.extensions.size() + 1);
@@ -210,22 +211,24 @@ bool CopySparseAtlas(Frame &frame, detail::SparseAtlas &atlas, UiTexture &textur
       backing = block.memory;
       local = page - block.first;
     }
-    append(patch.region, backing, local * atlas.pageBytes);
+    append(patch.region, patch.level, backing, local * atlas.pageBytes);
   }
   frame.sparseBindings.push_back(std::move(bindings));
   frame.retiredBuffers.push_back(staging);
   frame.retiredBufferMemory.push_back(memory);
-  // Coarser mips always copy in full. Check every base tile before selecting
+  // The fixed tail copies in full. Check every dynamic tile before selecting
   // the batch recorder. BindSparseAtlases orders both paths after old readers.
-  const bool copy = frame.copy &&
-                    std::ranges::all_of(atlas.patches,
-                                        [&](const auto &patch) {
-                                          const auto &box = patch.region;
-                                          return transferGrid_.Allows(
-                                              texture.width, texture.height, box.x, box.y,
-                                              box.width, box.height, atlas.source.blockBytes != 0);
-                                        }) &&
-                    BeginTextureCopy(frame);
+  const bool copy =
+      frame.copy &&
+      std::ranges::all_of(atlas.patches,
+                          [&](const auto &patch) {
+                            const auto &box = patch.region;
+                            return transferGrid_.Allows(
+                                (std::max)(1U, texture.width >> patch.level),
+                                (std::max)(1U, texture.height >> patch.level), box.x, box.y,
+                                box.width, box.height, atlas.source.blockBytes != 0);
+                          }) &&
+      BeginTextureCopy(frame);
   frame.sparseCopy |= copy;
   const auto commands = copy ? frame.copy : frame.commands;
   VkImageMemoryBarrier barrier{};
@@ -238,7 +241,7 @@ bool CopySparseAtlas(Frame &frame, detail::SparseAtlas &atlas, UiTexture &textur
   barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
   barrier.image = texture.image;
   barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0,
-                              atlas.live.empty() ? texture.mipLevels : 1U, 0, 1};
+                              atlas.live.empty() ? texture.mipLevels : atlas.tiledLevels, 0, 1};
   vkCmdPipelineBarrier(
       commands, copy ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
       VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);

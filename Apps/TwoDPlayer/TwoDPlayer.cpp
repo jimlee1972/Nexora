@@ -1490,6 +1490,12 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"sparse_extensions\":" + std::to_string(gpu.sparseAtlases.extensions) +
         ",\"sparse_replacements\":" + std::to_string(gpu.sparseAtlases.replacements) +
         ",\"sparse_uploaded_bytes\":" + std::to_string(gpu.sparseAtlases.uploadedBytes) +
+        ",\"sparse_multi_level_atlases\":" + std::to_string(gpu.sparseAtlases.multiLevelAtlases) +
+        ",\"sparse_secondary_tiles\":" + std::to_string(gpu.sparseAtlases.secondaryTiles) +
+        ",\"sparse_device_copy_bytes\":" + std::to_string(gpu.sparseAtlases.deviceCopyBytes) +
+        ",\"sparse_predicted_tiles\":" + std::to_string(gpu.sparseAtlases.predictedTiles) +
+        ",\"sparse_feedback_samples\":" + std::to_string(gpu.sparseAtlases.feedbackSamples) +
+        ",\"sparse_feedback_hot_tiles\":" + std::to_string(gpu.sparseAtlases.feedbackHotTiles) +
         ",\"sparse_recycled_tiles\":" + std::to_string(gpu.sparseAtlases.recycledTiles) +
         ",\"sparse_dense_fallbacks\":" + std::to_string(gpu.sparseAtlases.denseFallbacks) +
         ",\"stream_evictions\":" + std::to_string(atlasEvictions) +

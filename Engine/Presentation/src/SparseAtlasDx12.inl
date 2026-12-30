@@ -47,16 +47,27 @@ bool CreateSparseAtlas(detail::SparseAtlas &atlas, const TwoDLinearDrawData &dra
   if (FAILED(device_->CreateReservedResource(&desc, D3D12_RESOURCE_STATE_COMMON, nullptr,
                                              IID_PPV_ARGS(&next.resource))))
     return false;
-  UINT count = 1, total{};
+  UINT count = (std::min)(static_cast<UINT>(desc.MipLevels), detail::SparseAtlas::MaxTiledLevels),
+       total{};
   D3D12_TILE_SHAPE shape{};
   D3D12_PACKED_MIP_INFO packed{};
-  D3D12_SUBRESOURCE_TILING base{};
-  device_->GetResourceTiling(next.resource.Get(), &total, &packed, &shape, &count, 0, &base);
-  const UINT baseCount = base.WidthInTiles * base.HeightInTiles;
-  if (!packed.NumStandardMips || !count || !baseCount || baseCount > total ||
-      !atlas.Begin(draw, shape.WidthInTexels, shape.HeightInTexels))
+  std::array<D3D12_SUBRESOURCE_TILING, detail::SparseAtlas::MaxTiledLevels> layouts{};
+  device_->GetResourceTiling(next.resource.Get(), &total, &packed, &shape, &count, 0,
+                             layouts.data());
+  if (!count || !atlas.Begin(draw, shape.WidthInTexels, shape.HeightInTexels,
+                             (std::min)(count, static_cast<UINT>(packed.NumStandardMips))))
     return false;
-  atlas.pageOffset = total - baseCount;
+  UINT dynamicPages{};
+  for (unsigned level = 0; level < atlas.tiledLevels; ++level) {
+    const auto &layout = layouts[level];
+    if (layout.StartTileIndexInOverallResource != dynamicPages || !layout.WidthInTiles ||
+        !layout.HeightInTiles || layout.DepthInTiles != 1)
+      return false;
+    dynamicPages += layout.WidthInTiles * layout.HeightInTiles;
+  }
+  if (dynamicPages > total)
+    return false;
+  atlas.pageOffset = total - dynamicPages;
   atlas.pageBytes = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT;
   atlas.backingBytes = (atlas.pageOffset + atlas.pages.capacity) * atlas.pageBytes;
   if (atlas.backingBytes >= item.pixels.size())
@@ -138,14 +149,14 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, const UiTexture &texture) {
   std::array<D3D12_TILED_RESOURCE_COORDINATE, 256> release{}, bind{};
   std::array<UINT, 256> offsets{}, counts{};
   UINT releases{}, bindings{};
-  const auto coord = [&](auto region) {
+  const auto coord = [&](auto region, unsigned level) {
     return D3D12_TILED_RESOURCE_COORDINATE{region.x / atlas.pages.width,
-                                           region.y / atlas.pages.height, 0, 0};
+                                           region.y / atlas.pages.height, 0, level};
   };
   for (const auto &patch : atlas.patches) {
     if (!patch.release.Full())
-      release[releases++] = coord(patch.release);
-    bind[bindings] = coord(patch.region);
+      release[releases++] = coord(patch.release, patch.releaseLevel);
+    bind[bindings] = coord(patch.region, patch.level);
     counts[bindings] = 1;
     const auto page = static_cast<UINT>(atlas.pageOffset) + patch.page - 1;
     auto *block = texture.sparseHeap;
@@ -161,7 +172,7 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, const UiTexture &texture) {
   auto *prepare = useCopy && !atlas.live.empty() ? sparsePrepare_.Get() : commands_.Get();
   auto *transfer = useCopy ? copyCommands_.Get() : commands_.Get();
   if (atlas.live.empty() && atlas.pageOffset) {
-    const D3D12_TILED_RESOURCE_COORDINATE first{0, 0, 0, 1};
+    const D3D12_TILED_RESOURCE_COORDINATE first{0, 0, 0, atlas.tiledLevels};
     const UINT count = static_cast<UINT>(atlas.pageOffset), offset = 0;
     const D3D12_TILE_REGION_SIZE tail{count, FALSE, 0, 0, 0};
     queue_->UpdateTileMappings(resource, 1, &first, &tail, texture.sparseHeap->heap.Get(), 1,

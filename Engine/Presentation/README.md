@@ -77,13 +77,19 @@ including any emission Atlas ID and transform. Only this span and the vertex,
 index, command and instance spans are read, only for otherwise unused
 candidates. The surface neither records these commands nor follows nested
 prefetch pointers. All data must remain valid until the draw returns.
-Every coarser mip stays mapped. A moving window first fills free pages, then
-recycles pages outside the full requested footprint. The surface stages the
-missing tiles together. It skips transfers for a covered window.
+The planner tiles up to three levels starting at the finest selected mip.
+It stops before the hardware tail or the first level with fewer than four
+tiles. All remaining levels stay mapped. Each tiled level uses its own
+extent and filter border. A moving window fills free pages, then recycles
+pages outside the full requested footprint across all levels.
+
+Two equal single-tile steps predict one further tile per moving level.
+Predictions use spare or cold pages within current capacity. A failed
+speculative transfer retries with visible coverage alone.
 
 A sparse image must save physical bytes against the selected source. It
 starts with room for twice its first tile demand or four pages, limited to
-256 pages and the finest mip's tile count minus one quarter rounded down.
+256 pages and the combined dynamic tile count minus one quarter rounded down.
 If creation or growth fails before committing a mapping, the cache retries
 once with exactly the filtered footprint when that reduces capacity. It
 reselects evictions from the still-published pages. The same rule applies
@@ -108,7 +114,12 @@ before recording an incomplete draw.
 - Metal requires the sparse APIs, Apple family 6 or later and shared events.
   A separate command buffer encodes mapping changes and blits before commit.
   After the fixed heap fills, a larger sparse parent and view can replace it
-  at the same logical ID. Older devices keep the existing dense path.
+  at the same logical ID. Blits copy retained tiles and fixed mips directly
+  from the old parent after prior reads. Only missing pages use staging.
+  With tile access counters the surface samples one atlas level per frame
+  in rotation, up to 4096 counters. Completed samples guide eviction.
+  Replaced parents and rebound pages discard stale results. D3D12 and
+  Vulkan use geometry and motion alone. Older Metal devices stay dense.
 
 `SparseAtlasDiagnostics` reports active backing and source bytes separately
 from lifetime recorded transfers. See [CLI counters](../../Tools/CLI/README.md#gpu-intervals-and-mesh-pages).

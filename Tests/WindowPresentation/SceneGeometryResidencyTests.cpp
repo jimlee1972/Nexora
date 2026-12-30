@@ -180,6 +180,8 @@ void CheckSparseAtlas() {
         },
         [&](SparseAtlas &atlas) {
           Require(atlas.patches.size() == 2, "unexpected tile transfer");
+          for (auto patch : atlas.patches)
+            Require(patch.release.Full() || patch.page != 1, "evicted GPU-hot tile");
           auto n = atlas.Copies(512, 256, [](const auto &) {});
           std::vector<std::byte> staging(n);
           atlas.Write(staging.data(), 512, 256);
@@ -195,6 +197,17 @@ void CheckSparseAtlas() {
         });
   };
   Require(prepare(1) && cache.Active(), "sparse atlas creation failed");
+  auto tag = cache.NextFeedback(1);
+  std::array<unsigned, 64> hits{};
+  hits[0] = 3;
+  cache.ApplyFeedback(tag, std::span(hits).first(63));
+  auto stale = tag;
+  ++stale.generation;
+  cache.ApplyFeedback(stale, hits);
+  cache.ApplyFeedback(tag, hits);
+  cache.ApplyFeedback(tag, hits);
+  Require(cache.Diagnostics().feedbackSamples == 1 && cache.Diagnostics().feedbackHotTiles == 1,
+          "invalid or duplicate GPU feedback accepted");
   std::fill(pixels.begin(), pixels.end(), std::byte{});
   draw.world.textureUploads = {};
   Require(prepare(2) && transfers == 0, "unchanged windows caused a new transfer");
@@ -263,6 +276,25 @@ void CheckSparseAtlas() {
   quads[0].uv[2] = 1;
   quads[0].uv[3] = 1;
   Require(!warm.Plan(draw), "excessive coverage did not select dense fallback");
+  draw.overlay = {};
+  place(0);
+  SparseAtlas moving;
+  moving.source = upload;
+  SparseAtlasDiagnostics motion{};
+  Require(moving.Begin(draw, 128, 128), "moving window creation failed");
+  moving.Commit(motion, 1);
+  place(1);
+  Require(moving.Plan(draw) && moving.patches.size() == 1, "premature speculation");
+  moving.Commit(motion, 2);
+  place(2);
+  Require(moving.Plan(draw) && moving.patches.size() == 2 && moving.predicted == 1 &&
+              moving.Plan(draw, true) && moving.patches.size() == 1 && !moving.predicted &&
+              moving.Plan(draw),
+          "prediction did not yield to exact retry");
+  moving.Commit(motion, 3);
+  place(3);
+  Require(motion.predictedTiles == 1 && moving.Plan(draw, true) && moving.patches.empty(),
+          "predicted tile not available");
   for (unsigned block : {8U, 16U}) {
     constexpr unsigned w = 1025, h = 1023;
     std::size_t size{};
@@ -302,6 +334,33 @@ void CheckSparseAtlas() {
     atlas.Commit(stats, 1);
     Require(atlas.Plan(draw) && atlas.patches.empty() && !atlas.Copies(1, 1, [](const auto &) {}),
             "compressed tail copied twice");
+    SparseAtlas layered;
+    layered.source = atlas.source;
+    Require(layered.Begin(draw, 128, 128, 3) && layered.tiledLevels == 3 &&
+                layered.patches.size() == 4,
+            "missing multi-level edge coverage");
+    layered.Commit(stats, 2);
+    auto clone = layered.Replacement(draw);
+    Require(clone.patches.size() == 4 && clone.Copies(1, 1,
+                                                      [](const auto &copy) {
+                                                        Require(copy.onDevice,
+                                                                "retained level staged twice");
+                                                      }) == 0,
+            "replacement staged a resident tile");
+    clone.Commit(stats, 3);
+    Require(stats.deviceCopyBytes > 0, "device transfer not charged");
+    place(0);
+    Require(layered.Plan(draw) && layered.patches.size() == 3, "missing secondary pages");
+    unsigned mask{};
+    layered.Copies(1, 1, [&](const auto &copy) {
+      Require(copy.level < 3, "fixed mip copied twice");
+      std::size_t offset{};
+      for (unsigned i = 0; i < copy.level; ++i)
+        offset += AtlasLevelBytes(w >> i, h >> i, block);
+      Require(copy.sourceOffset == offset, "wrong BC level offset");
+      mask |= 1U << copy.level;
+    });
+    Require(mask == 7, "incomplete mip transfer");
   }
 }
 void CheckTexturePages() {

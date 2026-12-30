@@ -296,6 +296,7 @@ public:
       if (!drawable_)
         return SurfaceStatus::OutOfDate;
       renderCounters_[frame_].recorded = false;
+      feedback_[frame_].tag = {};
       commands_ = [queue_ commandBuffer];
       if (!commands_)
         return SurfaceStatus::DeviceLost;
@@ -385,8 +386,10 @@ public:
         }
       }
       if (@available(macOS 11.0, iOS 13.0, tvOS 13.0, *)) {
-        if (sparseRead_ && sparseAtlases_.Active())
+        if (sparseRead_ && sparseAtlases_.Active()) {
+          RecordSparseFeedback();
           SignalAuxiliary(commands_, sparseRead_, ++lastSparseRead_);
+        }
       }
       [commands_ presentDrawable:drawable_];
       [commands_ commit];
@@ -1156,6 +1159,7 @@ public:
       environmentSampler_ = shadowSampler_ = nil;
       layer_ = nil;
       renderCounters_ = {};
+      feedback_ = {};
       [lastCompute_ waitUntilCompleted];
       lastCompute_ = nil;
       computeQueue_ = nil;
@@ -1242,6 +1246,13 @@ private:
     }
   }
   void CollectGpuTiming(std::size_t slot) noexcept {
+    auto &sample = feedback_[slot];
+    if (sample.tag.id && inflight_[slot].status == MTLCommandBufferStatusCompleted) {
+      sparseAtlases_.ApplyFeedback(sample.tag,
+                                   {static_cast<const unsigned *>(sample.buffer.contents),
+                                    sample.tag.columns * sample.tag.rows});
+      sample.tag = {};
+    }
     if (!timingSequences_[slot] || inflight_[slot].status != MTLCommandBufferStatusCompleted)
       return;
     std::optional<double> measured, graphicsStart, computeStart, computeMs;
@@ -2144,6 +2155,11 @@ private:
     id<MTLCounterSampleBuffer> buffer = nil;
     bool tried{}, recorded{};
   };
+  struct FeedbackSlot {
+    id<MTLBuffer> buffer = nil;
+    detail::SparseAtlasCache::Feedback tag{};
+  };
+  std::array<FeedbackSlot, kFrames> feedback_{};
   std::array<RenderCounters, kFrames> renderCounters_{};
   std::array<TwoDLinearFrame, kFrames> skinQueries_{};
   std::array<id<MTLCommandBuffer>, kFrames> inflight_{};

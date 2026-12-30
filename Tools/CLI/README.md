@@ -876,6 +876,14 @@ is already included in its update. These counters measure routing alone.
 When present, `reserve_reductions` counts successful creations, extensions
 and replacements that needed a retry without optional spare tiles.
 Extensions preserve the native image. A replacement preserves only the Sprite ID.
+
+When present, `multi_level_atlases` and `secondary_tiles` describe current
+residency below the finest selected level. `predicted_tiles` counts speculative
+uploads. Metal reports `device_copy_bytes` reused during heap replacement.
+CLI and MCP subtract those bytes from `uploaded_bytes` to derive
+`host_staged_bytes`. `feedback_samples` counts completed Metal tile maps
+accepted by the cache. `feedback_hot_tiles` sums accessed resident tiles
+across those samples. Zero samples provide no evidence of GPU inactivity.
 A fallback counts selection of the dense path even if its admission later fails.
 
 ### Compare live GPU allocations
