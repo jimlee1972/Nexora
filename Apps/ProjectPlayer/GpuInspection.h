@@ -364,7 +364,11 @@ public:
         << sparse.feedbackHotTiles << R"(,"visibility_samples":)" << sparse.visibilitySamples
         << R"(,"visible_draws":)" << sparse.visibleDraws << R"(,"tile_probes":)"
         << sparse.tileProbes << R"(,"tile_probe_hits":)" << sparse.tileProbeHits
-        << R"(,"tile_maps":)" << sparse.tileMaps << R"(,"map_tiles":)" << sparse.mapTiles;
+        << R"(,"tile_maps":)" << sparse.tileMaps << R"(,"map_tiles":)" << sparse.mapTiles
+        << R"(,"feedback_frames":)" << sparse.feedbackFrames << R"(,"complete_feedback_frames":)"
+        << sparse.completeFeedbackFrames << R"(,"frame_maps":)" << sparse.frameMaps
+        << R"(,"feedback_replays":)" << sparse.feedbackReplays << R"(,"feedback_skips":)"
+        << sparse.feedbackSkips;
     const auto byMip = [&](const auto &values) {
       out << '[' << values[0] << ',' << values[1] << ',' << values[2] << ']';
     };
@@ -406,6 +410,8 @@ public:
       const auto &duration = number;
       duration(sample.milliseconds);
       out << R"(,"tile_probe_recorded":)" << (sample.tileProbeRecorded ? "true" : "false");
+      out << R"(,"tile_map_replays":)" << sample.tileMapReplays << R"(,"tile_map_skips":)"
+          << sample.tileMapSkips;
       out << R"(,"skin_dispatched":)" << (sample.skinDispatched ? "true" : "false")
           << R"(,"skin_ms":)";
       duration(sample.skinMilliseconds);

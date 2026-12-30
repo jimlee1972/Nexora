@@ -129,7 +129,7 @@ A nonzero sample count warms the conservative filtered footprint of that
 draw across tiled mips. This includes all instances of a visible batch,
 even if only one instance contributes.
 
-When the optional tile pipeline is available, one draw per frame can be
+With GPU timing off and the tile pipeline available, one draw per frame can be
 replayed with color writes disabled. Selection rotates over tracked draws
 and candidate pages. The fragment shader queries the sampler's LOD at
 the clamped base UV or the scaled and translated emission UV. Each mask
@@ -145,8 +145,17 @@ tile order. A fenced frame slot owns its storage. D3D12 clears the UAV
 from an upload buffer and copies it into a readback buffer. Vulkan resets
 a coherent storage buffer before submission and makes shader writes
 visible to the host before signaling the frame fence. The CPU consumes
-only the selected draw's candidate pages that still have the original
-binding. The map covers one source of one draw per frame.
+only candidate pages that still have the original binding.
+
+With GPU timing enabled, both backends attempt a replay for every sparse
+source in each UI and linear world draw, including draws beyond the
+occlusion query limit. Replays for the same atlas generation and role
+share a bitmap. Atomic OR combines repeated draws and mask layers.
+Each frame slot can hold 192 maps (288 KiB per bitmap buffer). Normal
+playback uses one map (1.5 KiB). When sources are skipped, the cache
+keeps conservative draw visibility alongside positive map results.
+A complete frame covers the eligible replay inputs. The shader estimates
+filtered footprints and cannot report actual hardware memory accesses.
 
 If the base grid exceeds 4096 tiles, storage allocation fails or the
 map pipeline is unavailable, the single-tile query still works. A failed

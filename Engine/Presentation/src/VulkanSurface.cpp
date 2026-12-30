@@ -1523,10 +1523,9 @@ public:
         vkCmdDrawIndexed(frame.commands, command.elementCount, 1, command.indexOffset,
                          command.vertexOffset, 0);
       }
-      if (tracked) {
+      if (tracked)
         EndVisibility(frame);
-        ProbeTile(frame, command, false);
-      }
+      ProbeTile(frame, drawData, command, false, tracked);
       ++diagnostics_.nativeUiDrawCalls;
     }
     vkCmdEndRenderPass(frame.commands);
@@ -1643,7 +1642,7 @@ public:
     if (frame.timestamps)
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                           1);
-    if (frame.visibility.mapRecorded) {
+    if (frame.visibility.mapRecorded || frame.visibility.mapCount) {
       VkMemoryBarrier host{VK_STRUCTURE_TYPE_MEMORY_BARRIER, nullptr, VK_ACCESS_SHADER_WRITE_BIT,
                            VK_ACCESS_HOST_READ_BIT};
       vkCmdPipelineBarrier(frame.commands, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
@@ -1991,11 +1990,11 @@ private:
   }
   void CollectGpuTiming(Frame &frame) noexcept {
     auto &batch = frame.visibility;
-    if (batch.submitted && batch.count) {
+    if (batch.submitted) {
       std::array<std::uint64_t, Visibility::Limit> values{};
-      if (vkGetQueryPoolResults(device_, frame.visibilityPool, 0, batch.count, sizeof(values),
-                                values.data(), sizeof(values[0]),
-                                VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+      if (batch.count && vkGetQueryPoolResults(device_, frame.visibilityPool, 0, batch.count,
+                                               sizeof(values), values.data(), sizeof(values[0]),
+                                               VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
         Visibility::TileMap map{};
         void *data{};
         const bool mapped = batch.mapRecorded && vkMapMemory(device_, frame.tileMemory, 0,
@@ -2007,6 +2006,13 @@ private:
         sparseAtlases_.ApplyVisibility(batch, std::span(values).first(batch.count),
                                        mapped ? &map : nullptr);
       }
+      void *maps{};
+      const auto size = batch.mapCount * sizeof(Visibility::TileMap);
+      if (size && vkMapMemory(device_, frame.tileMemory, 0, size, 0, &maps) == VK_SUCCESS) {
+        sparseAtlases_.ApplyFrameMaps(batch, maps, size);
+        vkUnmapMemory(device_, frame.tileMemory);
+      } else
+        sparseAtlases_.ApplyFrameMaps(batch, nullptr, 0);
       batch.submitted = false;
     }
     if (!frame.timingSequence)
@@ -2040,7 +2046,10 @@ private:
     if (detail::CompleteGpuFrame(timing, frame.timingSequence, timing.source, graphics,
                                  frame.skinDispatched, {frame.computing, compute},
                                  {frame.copying, copy})) {
-      timing.tileProbeRecorded = frame.visibility.probeIndex < Visibility::Limit;
+      timing.tileProbeRecorded =
+          frame.visibility.replays || frame.visibility.probeIndex < Visibility::Limit;
+      timing.tileMapReplays = frame.visibility.replays;
+      timing.tileMapSkips = frame.visibility.skipped;
       if (frame.performance)
         performance_.Read(device_, frame.performance, timing);
       // Results are ordered by the set bits in VkQueryPipelineStatisticFlagBits.

@@ -233,7 +233,10 @@ separate secondary mip tiles, predicted uploads, Metal tile feedback and
 device copies during heap replacement. D3D12 and Vulkan also report accepted
 visibility queries and draws with nonzero coverage. Separate counters report
 accepted mip probes and positive results. The report counts GPU tile
-maps and the candidate pages each map contributes to those totals. The source breakdown separates
+maps and the candidate pages each map contributes to those totals.
+With GPU timing enabled, feedback counters track sparse draw sources
+replayed or skipped and frames with complete bitmap coverage. Replays
+contribute to measured GPU work. The source breakdown separates
 base textures, emission textures and masks even when they share an atlas.
 `copy_queue_batches` and `copy_queue_bytes` count the subset encoded on
 independent Copy, excluding tile, staging and row padding.

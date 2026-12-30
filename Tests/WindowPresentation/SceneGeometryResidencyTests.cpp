@@ -98,6 +98,34 @@ void CheckSparseLayers() {
     mask->layers[0].parameters[2] = 0;
     Require(cache.Diagnostics().probesBySource == std::array<std::uint64_t, 3>{0, 1, 2},
             "wrong probe source totals");
+    using Visibility = SparseAtlasCache::Visibility;
+    Visibility profile{};
+    unsigned issued{};
+    for (unsigned i = 0; i < 20; ++i)
+      cache.MapDraw(profile, 4, draw.world, command, &style, true,
+                    [&](unsigned index, std::uint64_t id, const Visibility::Constants &constants) {
+                      Require(id == 45 && index == (issued % 3 == 0 ? 0U : 1U) &&
+                                  constants.FitsMap(),
+                              "unstable frame map slot");
+                      ++issued;
+                      return true;
+                    });
+    Require(profile.mapCount == 2 && issued == 60 && profile.replays == 60 && !profile.skipped,
+            "profile stopped at the visibility query cap or skipped an atlas role");
+    std::array<Visibility::TileMap, 2> maps{};
+    maps[0][1] = 1U << 14;
+    maps[1][0] = 1U | (1U << 31);
+    profile.submitted = true;
+    cache.ApplyFrameMaps(profile, maps.data(), sizeof(maps));
+    const auto totals = cache.Diagnostics();
+    Require(totals.feedbackFrames == 1 && totals.completeFeedbackFrames == 1 &&
+                totals.frameMaps == 2 && totals.mapTiles == 3 && totals.tileProbeHits == 6 &&
+                totals.feedbackReplays == 60,
+            "frame feedback lost a mask or double-counted repeated draws");
+    cache.ApplyFrameMaps(profile, maps.data(), sizeof(maps) - 1);
+    Require(cache.Diagnostics().completeFeedbackFrames == 1 &&
+                cache.Diagnostics().feedbackFrames == 2 && cache.Diagnostics().frameMaps == 2,
+            "short readback marked complete");
   }
   // The only reference to this Atlas during warmup comes from emission.
   auto hiddenCommand = command;

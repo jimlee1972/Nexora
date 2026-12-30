@@ -874,10 +874,10 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
       diagnostics_.spriteGpuInstances += c.instanceCount;
     } else
       vkCmdDrawIndexed(frame.commands, c.elementCount, 1, c.indexOffset, c.vertexOffset, 0);
-    if (tracked) {
+    if (tracked)
       EndVisibility(frame);
-      ProbeTile(frame, c, true);
-    }
+    ProbeTile(frame, data.world, c, true, tracked,
+              data.lighting ? &data.lighting->styles[commandIndex - 1] : nullptr);
     ++f.pending.work[1];
     if (transform.emission[3] > 0)
       ++diagnostics_.twoDEmissionDraws;

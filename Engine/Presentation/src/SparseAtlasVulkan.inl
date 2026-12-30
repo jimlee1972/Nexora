@@ -49,7 +49,7 @@ void DestroyTileStorage(Frame &frame) {
   frame.tileMemory = VK_NULL_HANDLE;
 }
 bool PrepareTileStorage(Frame &frame) {
-  constexpr auto size = sizeof(Visibility::TileMap);
+  const auto size = Visibility::Bytes(gpuTimingEnabled_);
   if (frame.tileSet) {
     void *data{};
     if (vkMapMemory(device_, frame.tileMemory, 0, size, 0, &data) != VK_SUCCESS)
@@ -131,7 +131,45 @@ void DestroyTilePipelines(unsigned first) {
     vkDestroyPipelineLayout(device_, layout, nullptr);
   layout = VK_NULL_HANDLE;
 }
-void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
+void ReplayAtlas(Frame &frame, const UiDrawCommand &command) {
+  if (command.instanceCount)
+    vkCmdDraw(frame.commands, 6, command.instanceCount, 0, command.firstInstance);
+  else
+    vkCmdDrawIndexed(frame.commands, command.elementCount, 1, command.indexOffset,
+                     command.vertexOffset, 0);
+}
+void ProbeTile(Frame &frame, const UiDrawData &data, const UiDrawCommand &command, bool world,
+               bool tracked, const TwoDLightingStyle *style = nullptr) {
+  auto &batch = frame.visibility;
+  if (gpuTimingEnabled_) {
+    auto map = mapPipelines_[(world ? 2 : 0) + (command.instanceCount ? 1 : 0)];
+    sparseAtlases_.MapDraw(
+        batch, diagnostics_.acquiredFrames, data, command, style, false,
+        [&](unsigned index, std::uint64_t id, Visibility::Constants params) {
+          if (!map)
+            return false;
+          if (!batch.replays && !PrepareTileStorage(frame)) {
+            batch.storageFailed = true;
+            return false;
+          }
+          const auto layout = mapLayouts_[world];
+          vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1,
+                                  &uiTextures_.at(id).descriptor, 0, nullptr);
+          vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 3, 1,
+                                  &frame.tileSet, 0, nullptr);
+          vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, map);
+          params.rectangle[0] = static_cast<float>(index);
+          vkCmdPushConstants(frame.commands, layout,
+                             VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 16,
+                             sizeof(params), &params);
+          ReplayAtlas(frame, command);
+          return true;
+        });
+    if (batch.replays)
+      return;
+  }
+  if (!tracked)
+    return;
   auto pipeline = tilePipelines_[(world ? 2 : 0) + (command.instanceCount ? 1 : 0)];
   if (!pipeline)
     return;
@@ -144,7 +182,8 @@ void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
                             world ? twoDLinearLayout_ : uiPipelineLayout_, 0, 1,
                             &uiTextures_.at(id).descriptor, 0, nullptr);
   const auto mapped = mapPipelines_[(world ? 2 : 0) + (command.instanceCount ? 1 : 0)];
-  if (mapped && constants->FitsMap() && PrepareTileStorage(frame)) {
+  if (!gpuTimingEnabled_ && mapped && constants->FitsMap() && PrepareTileStorage(frame)) {
+    constants->rectangle[0] = 0;
     vkCmdBindDescriptorSets(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, mapLayouts_[world], 3,
                             1, &frame.tileSet, 0, nullptr);
     frame.visibility.mapRecorded = true;
@@ -155,11 +194,7 @@ void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
                      VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 16,
                      sizeof(*constants), &*constants);
   vkCmdBeginQuery(frame.commands, frame.visibilityPool, frame.visibility.probeIndex, 0);
-  if (command.instanceCount)
-    vkCmdDraw(frame.commands, 6, command.instanceCount, 0, command.firstInstance);
-  else
-    vkCmdDrawIndexed(frame.commands, command.elementCount, 1, command.indexOffset,
-                     command.vertexOffset, 0);
+  ReplayAtlas(frame, command);
   EndVisibility(frame);
 }
 bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {

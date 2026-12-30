@@ -120,10 +120,12 @@ bool SparseAtlasPixels(Surface &surface, unsigned width, unsigned height,
         return false;
     }
     const auto &stats = observed.sparseAtlases;
-    if (stats.tileProbeHits > stats.tileProbes || stats.tileMaps > stats.visibilitySamples ||
+    if (stats.tileProbeHits > stats.tileProbes || stats.frameMaps > stats.tileMaps ||
+        stats.tileMaps - stats.frameMaps > stats.visibilitySamples ||
         stats.mapTiles < stats.tileMaps || stats.mapTiles > 256 * stats.tileMaps ||
         stats.mapTiles > stats.tileProbes ||
-        stats.tileProbes - stats.mapTiles > stats.visibilitySamples - stats.tileMaps ||
+        stats.tileProbes - stats.mapTiles >
+            stats.visibilitySamples - (stats.tileMaps - stats.frameMaps) ||
         (stats.tileProbes > before.sparseAtlases.tileProbes &&
          stats.tileProbeHits == before.sparseAtlases.tileProbeHits))
       return false;

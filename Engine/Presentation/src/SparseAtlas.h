@@ -36,7 +36,7 @@ struct SparseAtlas {
     bool onDevice{};
   };
   std::array<unsigned, 256> heat{};
-  std::array<std::uint64_t, 256> boundFrame{}, visibilityFrame{};
+  std::array<std::uint64_t, 256> boundFrame{}, visibilityFrame{}, mapFrame{};
   std::array<Region, MaxTiledLevels> prior{}, last{}, current{};
   unsigned predicted{};
   std::uint64_t generation{}, sampleFrame{};
@@ -505,17 +505,24 @@ public:
       unsigned layer{};
       std::array<float, 4> emissionUv{};
     };
+    // The surface admits up to 64 atlases. Repeated draws share a bitmap
+    // per atlas generation and role. Mask layers OR into the mask bitmap.
+    static constexpr unsigned MapLimit = 64 * 3;
+    std::array<Draw, MapLimit> maps{};
+    unsigned mapCount{}, replays{}, skipped{};
+    bool storageFailed{};
+    static constexpr std::size_t Bytes(bool profile) {
+      return sizeof(TileMap) * (profile ? MapLimit : 1);
+    }
     std::array<Draw, Limit> draws{};
     unsigned count{};
     bool submitted{};
   };
-  bool Track(Visibility &batch, std::uint64_t frame, UiDrawData data, const UiDrawCommand &command,
-             const TwoDLightingStyle *style = nullptr) {
-    if (batch.count >= Visibility::Limit - (batch.probeIndex == Visibility::Limit ? 1U : 0U) ||
-        atlases_.empty())
-      return false;
+
+private:
+  unsigned Sources(const UiDrawCommand &command, const TwoDLightingStyle *style,
+                   std::array<Visibility::Source, 2 + kMaximumSpriteMaskLayers> &sources) const {
     using Role = SparseAtlas::Role;
-    std::array<Visibility::Source, 2 + kMaximumSpriteMaskLayers> sources{};
     unsigned count{};
     const auto add = [&](std::uint64_t id, Role role, unsigned layer = 0) {
       if (atlases_.contains(id))
@@ -526,23 +533,15 @@ public:
       add(style->emissionTexture, Role::Emission);
     if (auto *mask = command.spriteMask.get(); mask && mask->interaction) {
       if (mask->count > kMaximumSpriteMaskLayers)
-        return false;
+        return 0;
       for (unsigned i = 0; i < mask->count; ++i)
         add(mask->textures[i], Role::Mask, i);
     }
-    if (!count)
-      return false;
-    // Change roles after a complete sweep, so two draws with two sources
-    // each cannot permanently alias the same draw/role pairing.
-    if (frame != probeFrame_) {
-      if (++probeTarget_ >= probeDraws_) {
-        probeTarget_ = 0;
-        if (probeDraws_)
-          ++probeRound_;
-      }
-      probeFrame_ = frame;
-    }
-    const auto source = sources[probeRound_ % count];
+    return count;
+  }
+  bool Capture(Visibility::Draw &draw, Visibility::Source source, std::uint64_t frame,
+               UiDrawData data, const UiDrawCommand &command,
+               const TwoDLightingStyle *style) const {
     auto &atlas = atlases_.at(source.id);
     SparseAtlas::Footprint wanted(atlas);
     data.commands = {&command, 1};
@@ -553,7 +552,6 @@ public:
                        source.layer) ||
         !wanted.Count())
       return false;
-    auto &draw = batch.draws[batch.count];
     draw = {source.id, atlas.generation, frame, {}, source.role, source.layer};
     if (style)
       draw.emissionUv = style->emissionUv;
@@ -564,27 +562,12 @@ public:
     }
     if (draw.pages.none())
       return false;
-    ++batch.count;
-    probeDraws_ = batch.count - (batch.probeIndex != Visibility::Limit);
     return true;
   }
-  // Rotate through the prior frame's draws and each atlas's physical pages.
-  // The extra query immediately follows its source. The submitted draw and
-  // the probe share the same vertex data, bounds, sampler and scissor.
-  std::optional<Visibility::Constants> Probe(Visibility &batch, const UiDrawCommand &command,
-                                             bool dx12 = false) {
-    if (!batch.count || batch.count >= Visibility::Limit || batch.probeIndex != Visibility::Limit)
-      return {};
-    const auto &draw = batch.draws[batch.count - 1];
-    if (batch.count - 1 != probeTarget_)
-      return {};
-    auto it = atlases_.find(draw.id);
-    if (it == atlases_.end() || it->second.generation != draw.generation)
-      return {};
-    auto &a = it->second;
+  static std::optional<Visibility::Constants> Parameters(const SparseAtlas &a,
+                                                         const Visibility::Draw &draw,
+                                                         const UiDrawCommand &command, bool dx12) {
     using Role = SparseAtlas::Role;
-    auto &cursor =
-        a.nextProbe[draw.role == Role::Mask ? 2 + draw.layer : static_cast<unsigned>(draw.role)];
     Visibility::Constants constants{};
     constants.bounds = command.sampleBounds;
     constants.grid = {a.source.width, a.source.height, a.pages.width, a.pages.height};
@@ -609,6 +592,92 @@ public:
     } else if (command.textureId != draw.id)
       return {};
     constants.row[3] = static_cast<float>(draw.role);
+    constants.extent[3] = float(nearest);
+    return constants;
+  }
+
+public:
+  template <class Record>
+  void MapDraw(Visibility &batch, std::uint64_t frame, const UiDrawData &data,
+               const UiDrawCommand &command, const TwoDLightingStyle *style, bool dx12,
+               Record record) {
+    if (atlases_.empty())
+      return;
+    std::array<Visibility::Source, 2 + kMaximumSpriteMaskLayers> sources{};
+    const auto count = Sources(command, style, sources);
+    for (unsigned k = 0; k < count; ++k) {
+      Visibility::Draw draw{};
+      if (batch.storageFailed || !Capture(draw, sources[k], frame, data, command, style)) {
+        ++batch.skipped;
+        continue;
+      }
+      auto constants = Parameters(atlases_.at(draw.id), draw, command, dx12);
+      unsigned index{};
+      while (index < batch.mapCount) {
+        const auto &old = batch.maps[index];
+        if (old.id == draw.id && old.generation == draw.generation && old.role == draw.role)
+          break;
+        ++index;
+      }
+      if (index == Visibility::MapLimit || !constants || !constants->FitsMap() ||
+          !record(index, draw.id, *constants)) {
+        ++batch.skipped;
+        continue;
+      }
+      if (index == batch.mapCount)
+        batch.maps[batch.mapCount++] = draw;
+      else
+        batch.maps[index].pages |= draw.pages;
+      ++batch.replays;
+    }
+  }
+  bool Track(Visibility &batch, std::uint64_t frame, UiDrawData data, const UiDrawCommand &command,
+             const TwoDLightingStyle *style = nullptr) {
+    if (batch.count >= Visibility::Limit - (batch.probeIndex == Visibility::Limit ? 1U : 0U) ||
+        atlases_.empty())
+      return false;
+    std::array<Visibility::Source, 2 + kMaximumSpriteMaskLayers> sources{};
+    const auto count = Sources(command, style, sources);
+    if (!count)
+      return false;
+    // Change roles after a complete sweep, so two draws with two sources
+    // each cannot permanently alias the same draw/role pairing.
+    if (frame != probeFrame_) {
+      if (++probeTarget_ >= probeDraws_) {
+        probeTarget_ = 0;
+        if (probeDraws_)
+          ++probeRound_;
+      }
+      probeFrame_ = frame;
+    }
+    const auto source = sources[probeRound_ % count];
+    if (!Capture(batch.draws[batch.count], source, frame, data, command, style))
+      return false;
+    ++batch.count;
+    probeDraws_ = batch.count - (batch.probeIndex != Visibility::Limit);
+    return true;
+  }
+  // Rotate through the prior frame's draws and each atlas's physical pages.
+  // The extra query immediately follows its source. The submitted draw and
+  // the probe share the same vertex data, bounds, sampler and scissor.
+  std::optional<Visibility::Constants> Probe(Visibility &batch, const UiDrawCommand &command,
+                                             bool dx12 = false) {
+    if (!batch.count || batch.count >= Visibility::Limit || batch.probeIndex != Visibility::Limit)
+      return {};
+    const auto &draw = batch.draws[batch.count - 1];
+    if (batch.count - 1 != probeTarget_)
+      return {};
+    auto it = atlases_.find(draw.id);
+    if (it == atlases_.end() || it->second.generation != draw.generation)
+      return {};
+    auto &a = it->second;
+    using Role = SparseAtlas::Role;
+    auto &cursor =
+        a.nextProbe[draw.role == Role::Mask ? 2 + draw.layer : static_cast<unsigned>(draw.role)];
+    auto parameters = Parameters(a, draw, command, dx12);
+    if (!parameters)
+      return {};
+    auto &constants = *parameters;
     for (unsigned k = 0; k < a.live.size(); ++k) {
       const auto i = static_cast<unsigned>((cursor + k) % a.live.size());
       if (!draw.pages[i])
@@ -620,7 +689,7 @@ public:
       constants.rectangle = {float(box.x), float(box.y), float(box.x + box.width),
                              float(box.y + box.height)};
       constants.extent = {float(a.source.width >> level), float(a.source.height >> level),
-                          float(level), float(nearest)};
+                          float(level), constants.extent[3]};
       return constants;
     }
     return {};
@@ -633,49 +702,89 @@ public:
       if (j == batch.probeIndex)
         continue;
       const auto &draw = batch.draws[j];
-      auto it = atlases_.find(draw.id);
-      if (it == atlases_.end() || it->second.generation != draw.generation)
-        continue;
-      auto &a = it->second;
-      bool applied = false;
       const bool selected = j + 1 == batch.probeIndex && batch.probeIndex < batch.count;
-      const bool mapped = selected && batch.mapRecorded && map;
-      for (unsigned i = 0; i < a.live.size(); ++i) {
-        if (!draw.pages[i] || draw.frame < a.boundFrame[i] || draw.frame < a.visibilityFrame[i])
-          continue;
-        if (draw.frame > a.visibilityFrame[i])
-          a.heat[i] = 0;
-        a.visibilityFrame[i] = draw.frame;
-        if (mapped || (selected && !batch.mapRecorded && i == batch.probePage)) {
-          bool hit = values[batch.probeIndex] != 0;
-          if (mapped) {
-            const auto &[region, level] = a.live[i];
-            const unsigned columns =
-                ((a.source.width >> level) + a.pages.width - 1) / a.pages.width;
-            const auto bit = level * Visibility::PlaneBits + region.y / a.pages.height * columns +
-                             region.x / a.pages.width;
-            if (bit >= map->size() * 32)
-              continue;
-            hit = ((*map)[bit / 32] & (1U << (bit % 32))) != 0;
-            ++stats_.mapTiles;
-          }
-          ++stats_.tileProbes;
-          ++stats_.probesBySource[static_cast<unsigned>(draw.role)];
-          stats_.tileProbeHits += hit;
-          ++stats_.probesByMip[a.live[i].level];
-          stats_.hitsByMip[a.live[i].level] += hit;
-          a.heat[i] |= hit;
-        } else
-          a.heat[i] |= values[j] != 0;
-        applied = true;
-      }
-      if (applied) {
-        ++stats_.visibilitySamples;
-        stats_.tileMaps += mapped;
-        stats_.visibleDraws += values[j] != 0;
-      }
+      std::optional<bool> single;
+      if (selected && !batch.mapRecorded)
+        single = values[batch.probeIndex] != 0;
+      ApplyDraw(draw, values[j] != 0, batch.probePage, single,
+                selected && batch.mapRecorded ? map : nullptr, false);
     }
   }
+  void ApplyFrameMaps(const Visibility &batch, const void *bytes, std::size_t size) {
+    if (!batch.submitted || batch.mapCount > Visibility::MapLimit ||
+        (!batch.skipped && !batch.replays))
+      return;
+    ++stats_.feedbackFrames;
+    stats_.feedbackReplays += batch.replays;
+    stats_.feedbackSkips += batch.skipped;
+    bool complete = !batch.skipped && batch.mapCount && bytes &&
+                    size >= batch.mapCount * sizeof(Visibility::TileMap);
+    if (bytes && size >= batch.mapCount * sizeof(Visibility::TileMap)) {
+      for (unsigned i = 0; i < batch.mapCount; ++i) {
+        Visibility::TileMap bits{};
+        std::memcpy(bits.data(), static_cast<const std::byte *>(bytes) + i * sizeof(bits),
+                    sizeof(bits));
+        if (!ApplyDraw(batch.maps[i], false, 0, {}, &bits, true, batch.skipped != 0))
+          complete = false;
+      }
+    }
+    stats_.completeFeedbackFrames += complete;
+  }
+
+private:
+  bool ApplyDraw(const Visibility::Draw &draw, bool visible, unsigned page,
+                 std::optional<bool> single, const Visibility::TileMap *map, bool full,
+                 bool preserveVisibility = false) {
+    const bool mapped = map != nullptr;
+    auto it = atlases_.find(draw.id);
+    if (it == atlases_.end() || it->second.generation != draw.generation)
+      return false;
+    auto &a = it->second;
+    unsigned applied{};
+    for (unsigned i = 0; i < a.live.size(); ++i) {
+      if (!draw.pages[i] || draw.frame < a.boundFrame[i] || draw.frame < a.visibilityFrame[i])
+        continue;
+      if (draw.frame > a.visibilityFrame[i] ||
+          (full && !preserveVisibility && draw.frame > a.mapFrame[i]))
+        a.heat[i] = 0;
+      a.visibilityFrame[i] = draw.frame;
+      if (full)
+        a.mapFrame[i] = draw.frame;
+      if (mapped || (single && i == page)) {
+        bool hit = single.value_or(false);
+        if (mapped) {
+          const auto &[region, level] = a.live[i];
+          const unsigned columns = ((a.source.width >> level) + a.pages.width - 1) / a.pages.width;
+          const auto bit = level * Visibility::PlaneBits + region.y / a.pages.height * columns +
+                           region.x / a.pages.width;
+          if (bit >= map->size() * 32)
+            continue;
+          hit = ((*map)[bit / 32] & (1U << (bit % 32))) != 0;
+          ++stats_.mapTiles;
+        }
+        ++stats_.tileProbes;
+        ++stats_.probesBySource[static_cast<unsigned>(draw.role)];
+        stats_.tileProbeHits += hit;
+        ++stats_.probesByMip[a.live[i].level];
+        stats_.hitsByMip[a.live[i].level] += hit;
+        a.heat[i] |= hit;
+      } else
+        a.heat[i] |= visible;
+      ++applied;
+    }
+    if (applied) {
+      if (!full) {
+        ++stats_.visibilitySamples;
+        stats_.visibleDraws += visible;
+      }
+      stats_.tileMaps += mapped;
+      stats_.frameMaps += full;
+    }
+
+    return applied && applied == draw.pages.count();
+  }
+
+public:
   struct Feedback {
     std::uint64_t id{}, generation{}, frame{};
     unsigned level{}, columns{}, rows{};

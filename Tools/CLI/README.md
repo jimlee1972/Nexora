@@ -908,11 +908,20 @@ the selected mip chain. `probes_by_source` splits accepted probes into
 `base`, `emission` and `mask`. Their sum must equal `tile_probes`.
 Masks always use mip zero. New Players count accepted GPU bitmaps in
 `tile_maps` and their evaluated pages in `map_tiles`. One bitmap covers
-1 to 256 live candidates of one sampled draw. `tile_probes` counts
+1 to 256 live candidates. During normal playback it covers one source
+of one draw. GPU profiling attempts all sparse UI and linear world
+sources and merges candidates by atlas generation and role per frame. `tile_probes` counts
 pages, so it can exceed `visibility_samples`. Subtract `map_tiles` from
 `tile_probes` to count single-tile results.
-A miss describes only the chosen draw,
-source and tile.
+The cumulative `frame_maps` subset of `tile_maps` counts accepted
+profiling maps. `feedback_frames` counts processed frames with sparse
+replay attempts. `complete_feedback_frames` requires every source to
+be recorded and every candidate to survive readback and binding checks.
+CLI and MCP derive `incomplete_feedback_frames` from the difference.
+`feedback_replays` and `feedback_skips` count recorded and skipped
+draw sources. Each retained sample exposes `tile_map_replays` and
+`tile_map_skips` for that submission. Shader footprints estimate
+coverage. They do not measure hardware texture traffic.
 `tile_probe_recorded` flags each retained GPU sample that includes an
 extra draw with color writes disabled. `gpu.tile_probe_submissions` sums
 these flags. Replays affect timings and pipeline counters even when a

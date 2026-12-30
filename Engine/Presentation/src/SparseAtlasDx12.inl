@@ -17,7 +17,7 @@ bool PrepareTileStorage() {
   auto &slot = tileStorage_[frame_];
   if (slot.bits)
     return true;
-  constexpr auto size = sizeof(Visibility::TileMap);
+  const auto size = Visibility::Bytes(gpuTimingEnabled_);
   if (!tileZeros_) {
     std::size_t capacity{};
     ComPtr<ID3D12Resource> zeros;
@@ -124,12 +124,62 @@ void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned in
   mapPipelines_[index].Reset();
   (void)device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&mapPipelines_[index]));
 }
-void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
+void ReplayAtlas(const UiDrawCommand &command) {
+  if (command.instanceCount)
+    commands_->DrawInstanced(6, command.instanceCount, 0, command.firstInstance);
+  else
+    commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
+                                    command.vertexOffset, 0);
+}
+void FinishMaps(const Visibility &batch) {
+  if (!batch.mapCount)
+    return;
+  auto &storage = tileStorage_[frame_];
+  TileTransition(D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE);
+  commands_->CopyBufferRegion(storage.readback.Get(), 0, storage.bits.Get(), 0,
+                              batch.mapCount * sizeof(Visibility::TileMap));
+  TileTransition(D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_COPY_DEST);
+}
+void ProbeTile(const UiDrawData &data, const UiDrawCommand &command, bool world, bool nearest,
+               bool tracked, const TwoDLightingStyle *style = nullptr) {
+  auto &batch = visibility_[frame_];
+  if (gpuTimingEnabled_) {
+    auto *map = mapPipelines_[(world ? 4 : 0) + (command.instanceCount ? 2 : 0) + nearest].Get();
+    sparseAtlases_.MapDraw(
+        batch, diagnostics_.acquiredFrames, data, command, style, true,
+        [&](unsigned index, std::uint64_t id, const Visibility::Constants &params) {
+          if (!map)
+            return false;
+          auto &slot = tileStorage_[frame_];
+          if (!batch.replays) {
+            if (!PrepareTileStorage()) {
+              batch.storageFailed = true;
+              return false;
+            }
+            commands_->CopyBufferRegion(slot.bits.Get(), 0, tileZeros_.Get(), 0,
+                                        Visibility::Bytes(true));
+            TileTransition(D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+          }
+          auto descriptor = uiDescriptors_->GetGPUDescriptorHandleForHeapStart();
+          descriptor.ptr += UINT64(uiTextures_.at(id).descriptor) * uiDescriptorIncrement_;
+          commands_->SetGraphicsRootDescriptorTable(1, descriptor);
+          commands_->SetGraphicsRootUnorderedAccessView(world ? 9 : 4,
+                                                        slot.bits->GetGPUVirtualAddress() +
+                                                            index * sizeof(Visibility::TileMap));
+          commands_->SetPipelineState(map);
+          commands_->SetGraphicsRoot32BitConstants(0, sizeof(params) / 4, &params, 4);
+          ReplayAtlas(command);
+          return true;
+        });
+    if (batch.replays)
+      return;
+  }
+  if (!tracked)
+    return;
   auto *pipeline =
       tilePipelines_[(world ? 4 : 0) + (command.instanceCount ? 2 : 0) + nearest].Get();
   if (!pipeline)
     return;
-  auto &batch = visibility_[frame_];
   auto constants = sparseAtlases_.Probe(batch, command, true);
   if (!constants)
     return;
@@ -141,7 +191,7 @@ void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
   }
   auto *mapped = mapPipelines_[(world ? 4 : 0) + (command.instanceCount ? 2 : 0) + nearest].Get();
   auto &storage = tileStorage_[frame_];
-  if (mapped && constants->FitsMap() && PrepareTileStorage()) {
+  if (!gpuTimingEnabled_ && mapped && constants->FitsMap() && PrepareTileStorage()) {
     commands_->CopyBufferRegion(storage.bits.Get(), 0, tileZeros_.Get(), 0,
                                 sizeof(Visibility::TileMap));
     TileTransition(D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -154,11 +204,7 @@ void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
   commands_->SetGraphicsRoot32BitConstants(0, sizeof(*constants) / 4, &*constants, 4);
   commands_->BeginQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
                         frame_ * Visibility::Limit + batch.probeIndex);
-  if (command.instanceCount)
-    commands_->DrawInstanced(6, command.instanceCount, 0, command.firstInstance);
-  else
-    commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
-                                    command.vertexOffset, 0);
+  ReplayAtlas(command);
   EndVisibility();
   if (batch.mapRecorded) {
     TileTransition(D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -183,12 +229,12 @@ void EndVisibility() {
 }
 void ReadVisibility(UINT slot) {
   auto &batch = visibility_[slot];
-  if (!batch.submitted || !batch.count)
+  if (!batch.submitted)
     return;
   const SIZE_T offset = slot * Visibility::Limit * sizeof(std::uint64_t);
   D3D12_RANGE range{offset, offset + batch.count * sizeof(std::uint64_t)};
   void *data{};
-  if (SUCCEEDED(visibilityData_->Map(0, &range, &data))) {
+  if (batch.count && SUCCEEDED(visibilityData_->Map(0, &range, &data))) {
     Visibility::TileMap map{};
     void *bits{};
     D3D12_RANGE bytes{0, sizeof(map)};
@@ -205,6 +251,14 @@ void ReadVisibility(UINT slot) {
     D3D12_RANGE none{};
     visibilityData_->Unmap(0, &none);
   }
+  D3D12_RANGE used{0, batch.mapCount * sizeof(Visibility::TileMap)};
+  void *maps{};
+  if (batch.mapCount && SUCCEEDED(tileStorage_[slot].readback->Map(0, &used, &maps))) {
+    sparseAtlases_.ApplyFrameMaps(batch, maps, used.End);
+    D3D12_RANGE empty{};
+    tileStorage_[slot].readback->Unmap(0, &empty);
+  } else
+    sparseAtlases_.ApplyFrameMaps(batch, nullptr, 0);
   batch.submitted = false;
 }
 bool sparseCopy_{}, preparingSparse_{};

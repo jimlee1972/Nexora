@@ -1368,6 +1368,34 @@ def summarize_gpu(gpu):
                 and (not sparse["visibility_samples"] or sparse["creations"]),
                 "Invalid sparse draw visibility",
             )
+        frame_fields = (
+            "feedback_frames",
+            "complete_feedback_frames",
+            "frame_maps",
+            "feedback_replays",
+            "feedback_skips",
+        )
+        frame_maps = 0
+        if any(key in sparse for key in frame_fields):
+            require(
+                all(
+                    type(sparse.get(key)) is int and 0 <= sparse[key] < 1 << 64
+                    for key in frame_fields
+                )
+                and "tile_maps" in sparse,
+                "Invalid frame feedback counters",
+            )
+            frames, complete, frame_maps, replays, skipped = (
+                sparse[key] for key in frame_fields
+            )
+            require(
+                complete <= frames <= replays + skipped
+                and complete <= frame_maps <= min(192 * frames, replays)
+                and (not skipped or complete < frames)
+                and (frames or not replays),
+                "Inconsistent frame feedback coverage",
+            )
+            sparse["incomplete_feedback_frames"] = frames - complete
         if any(
             k in sparse
             for k in ("tile_probes", "tile_probe_hits", "tile_maps", "map_tiles")
@@ -1379,7 +1407,7 @@ def summarize_gpu(gpu):
                 and type(maps) is int
                 and type(mapped) is int
                 and 0 <= maps <= mapped <= min(256 * maps, (1 << 64) - 1)
-                and maps <= sparse.get("visibility_samples", -1),
+                and 0 <= maps - frame_maps <= sparse.get("visibility_samples", -1),
                 "Invalid sparse tile map coverage",
             )
             require(
@@ -1388,7 +1416,7 @@ def summarize_gpu(gpu):
                 and 0 <= sparse["tile_probe_hits"] <= sparse["tile_probes"] < 1 << 64
                 and 0
                 <= sparse["tile_probes"] - mapped
-                <= sparse["visibility_samples"] - maps,
+                <= sparse["visibility_samples"] - (maps - frame_maps),
                 "Invalid sparse mip tile feedback",
             )
         if "probes_by_mip" in sparse or "hits_by_mip" in sparse:
@@ -1513,6 +1541,15 @@ def summarize_gpu(gpu):
         replay = sample.get("tile_probe_recorded", False)
         require(type(replay) is bool, "Invalid tile probe flag")
         gpu["tile_probe_submissions"] += int(replay)
+        if "tile_map_replays" in sample or "tile_map_skips" in sample:
+            require(
+                all(
+                    type(sample.get(key)) is int and 0 <= sample[key] < 1 << 64
+                    for key in ("tile_map_replays", "tile_map_skips")
+                )
+                and (replay or not sample["tile_map_replays"]),
+                "Invalid per-submission sparse feedback",
+            )
         submitted = sample.get("compute_submitted", False)
         require(
             type(submitted) is bool and (submitted or sample.get("compute_ms") is None),

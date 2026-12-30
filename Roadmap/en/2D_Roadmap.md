@@ -2,7 +2,7 @@
 
 Bounded Box2D operation history reconstructs contact and sleep state in a separate world. Legacy or over-limit snapshots keep logical restore. Native continuation checks are pending.
 
-Player plans up to three sparse mip levels and predicts adjacent tiles without enlarging the heap. D3D12 and Vulkan use draw visibility and an optional GPU bitmap of the filtered mip footprint of one draw per frame to prioritize sparse pages. A single-tile query remains available as fallback. Probes rotate across base, emission and mask textures. Masks request only level zero. Metal uses completed GPU tile feedback for eviction and copies retained regions on the device during heap growth. Native acceptance is pending.
+Player plans up to three sparse mip levels and predicts adjacent tiles without enlarging the heap. D3D12 and Vulkan use draw visibility and optional GPU mip footprint maps to prioritize sparse pages. Normal playback samples one draw per frame. GPU profiling attempts every sparse UI and linear world source and reports incomplete frames. A single-tile query remains available as fallback. Probes rotate across base, emission and mask textures. Masks request only level zero. Metal uses completed GPU tile feedback for eviction and copies retained regions on the device during heap growth. Native acceptance is pending.
 
 The [Player Atlas cache](../../Apps/TwoDPlayer/README.md#indexed-streaming) can prefetch hidden Sprite, mask and emission regions during warmup, recycle sparse tiles as the camera moves and fall back to full uploads. Logical and physical counts are reported separately. Native pixels and pressure tests are pending.
 

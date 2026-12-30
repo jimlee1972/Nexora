@@ -17,7 +17,8 @@ layout(push_constant) uniform Probe {
 layout(set=3,binding=0,std430) buffer TileHits { uint words[]; } hits;
 
 void markTile(uint level, uint columns, uvec2 tile) {
-    uint bit = level * 4096u + tile.y * columns + tile.x;
+    // The map variant reuses rectangle.x for the atlas/role slot.
+    uint bit = (uint(probe.rectangle.x) * 3u + level) * 4096u + tile.y * columns + tile.x;
     atomicOr(hits.words[bit >> 5u], 1u << (bit & 31u));
 }
 

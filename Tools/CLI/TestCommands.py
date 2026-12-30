@@ -541,6 +541,25 @@ class Commands(unittest.TestCase):
             "map_tiles": 4,
         }
         summarize(dict(gpu, sparse_atlas=mapped))
+        profile = mapped | {
+            "feedback_frames": 2,
+            "complete_feedback_frames": 1,
+            "frame_maps": 3,
+            "feedback_replays": 60,
+            "feedback_skips": 1,
+            "tile_maps": 3,
+            "map_tiles": 5,
+        }
+        summarize(dict(gpu, sparse_atlas=profile))
+        self.assertEqual(profile["incomplete_feedback_frames"], 1)
+        for change in (
+            {"complete_feedback_frames": 2},
+            {"feedback_replays": 2},
+            {"frame_maps": 4},
+            {"feedback_skips": True},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, sparse_atlas=profile | change))
         for change in (
             {"tile_maps": False},
             {"tile_maps": 0},

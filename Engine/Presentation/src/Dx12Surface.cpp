@@ -478,6 +478,7 @@ public:
     b.Transition = {buffers_[frame_].Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                     D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT};
     commands_->ResourceBarrier(1, &b);
+    FinishMaps(visibility_[frame_]);
     graphicsStats_.End(commands_.Get(), frame_);
     if (visibility_[frame_].count) {
       const auto first = frame_ * Visibility::Limit;
@@ -700,10 +701,9 @@ public:
         commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
                                         command.vertexOffset, 0);
       }
-      if (tracked) {
+      if (tracked)
         EndVisibility();
-        ProbeTile(command, false, nearest);
-      }
+      ProbeTile(drawData, command, false, nearest, tracked);
       ++diagnostics_.nativeUiDrawCalls;
     }
     uiDrawn_ = true;
@@ -1709,7 +1709,10 @@ private:
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
                                  skinTimed_[slot], {computeTimed_[slot], compute.ms},
                                  {copyTimed_[slot], copy.ms})) {
-      timing.tileProbeRecorded = visibility_[slot].probeIndex < Visibility::Limit;
+      timing.tileProbeRecorded =
+          visibility_[slot].replays || visibility_[slot].probeIndex < Visibility::Limit;
+      timing.tileMapReplays = visibility_[slot].replays;
+      timing.tileMapSkips = visibility_[slot].skipped;
       if (auto g = graphicsStats_.Read(slot)) {
         SurfacePipelineStatistics counters{g->VSInvocations, g->PSInvocations, g->CSInvocations};
         if (computeTimed_[slot]) {
