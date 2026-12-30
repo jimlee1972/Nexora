@@ -1,5 +1,7 @@
 # Nexora Window 與 Native Presentation Roadmap
 
+Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 Metal 單一渲染通道計數器。硬體驗收待辦。
+
 取樣貼圖自動整理涵蓋最大 16 MiB 的配置，並依大小間隔多幀安排大型搬移。原生像素與耗時驗收待辦。
 
 Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-intervals) 支援繪圖、運算與複製佇列使用不同位寬的計數器，兩組比較各自處理回繞。跨幀複製重疊量測會保留批次空檔並扣除 Metal 可辨識的相依等待。兩組比較也會回報整段 GPU 時間內各佇列的涵蓋率及並行占比。各裝置會分別統計每條佇列已完成及可計時的幀數，較晚回收的舊幀也會列入。測試案例涵蓋回繞、延遲完成、重複回收與時鐘中斷，原生執行待驗收。

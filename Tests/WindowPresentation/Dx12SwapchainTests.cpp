@@ -124,6 +124,10 @@ void Run(PresentMode mode, std::uint8_t slots) {
                   timing.skinDispatched == skin && timing.computeSubmitted == skin &&
                   (skin || !timing.computeMilliseconds),
               "DX12 skin queue submission flags did not follow the captured frame");
+      if (const auto &c = timing.pipelineStatistics)
+        Require(!c->singleRenderPass && c->vertexInvocations &&
+                    (!c->computeInvocations || !skin || *c->computeInvocations > 0),
+                "pipeline counts do not match the scene draw");
       if (timing.computeOverlap)
         Require(timing.computeOverlap->overlapMilliseconds == 0,
                 "DX12 serialized readbacks credited graphics waiting for its own skin");

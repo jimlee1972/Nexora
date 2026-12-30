@@ -492,7 +492,7 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
       pass.colorAttachments[i].clearColor = MTLClearColorMake(0, 0, 0, 1);
     }
     AttachTwoDRenderTiming(pass, f, 2, 3);
-    auto encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
+    auto encoder = ProfiledRenderPass(pass);
     if (!encoder)
       return SurfaceStatus::DeviceLost;
     SampleTwoDRenderTiming(encoder, f, 2);

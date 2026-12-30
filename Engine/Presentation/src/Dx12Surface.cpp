@@ -381,6 +381,7 @@ public:
       return SurfaceStatus::DeviceLost;
     if (gpuQueries_ && gpuReadback_)
       commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
+    graphicsStats_.Begin(commands_.Get(), frame_);
     CompactTextures(meshTime);
     D3D12_RESOURCE_BARRIER b{};
     b.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -473,6 +474,7 @@ public:
     b.Transition = {buffers_[frame_].Get(), D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
                     D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT};
     commands_->ResourceBarrier(1, &b);
+    graphicsStats_.End(commands_.Get(), frame_);
     if (gpuQueries_ && gpuReadback_) {
       commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_ + 1);
       commands_->ResolveQueryData(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_, 2,
@@ -505,6 +507,7 @@ public:
                                            2, computeReadback_.Get(),
                                            first * sizeof(std::uint64_t));
       }
+      computeStats_.End(computeCommands_.Get(), frame_);
       if (FAILED(computeCommands_->Close()))
         return SurfaceStatus::DeviceLost;
       ID3D12CommandList *batch = computeCommands_.Get();
@@ -1396,6 +1399,8 @@ public:
       root.Reset();
     twoDShadowPipeline_.Reset();
     meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
+    graphicsStats_ = {};
+    computeStats_ = {};
     gpuQueries_.Reset();
     gpuReadback_.Reset();
     copyQueries_.Reset();
@@ -1556,14 +1561,17 @@ private:
     computeFence_ = std::move(fence);
     computeAllocators_ = std::move(allocators);
     computeCommands_ = std::move(commands);
+    if (gpuTimingEnabled_)
+      CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_PIPELINE_STATISTICS, frames_, computeStats_.heap,
+                         computeStats_.data);
     if (!gpuTimingEnabled_ || FAILED(computeQueue_->GetTimestampFrequency(&computeFrequency_)) ||
         !computeFrequency_)
       return;
-    CreateTimestampStorage(D3D12_QUERY_HEAP_TYPE_TIMESTAMP, 4 * frames_, computeQueries_,
-                           computeReadback_);
+    CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_TIMESTAMP, 4 * frames_, computeQueries_,
+                       computeReadback_);
   }
-  void CreateTimestampStorage(D3D12_QUERY_HEAP_TYPE type, UINT count,
-                              ComPtr<ID3D12QueryHeap> &queries, ComPtr<ID3D12Resource> &readback) {
+  void CreateQueryStorage(D3D12_QUERY_HEAP_TYPE type, UINT count, ComPtr<ID3D12QueryHeap> &queries,
+                          ComPtr<ID3D12Resource> &readback) {
     D3D12_QUERY_HEAP_DESC query{};
     query.Type = type;
     query.Count = count;
@@ -1571,7 +1579,9 @@ private:
     heap.Type = D3D12_HEAP_TYPE_READBACK;
     D3D12_RESOURCE_DESC resource{};
     resource.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-    resource.Width = count * sizeof(std::uint64_t);
+    resource.Width = count * (type == D3D12_QUERY_HEAP_TYPE_PIPELINE_STATISTICS
+                                  ? sizeof(D3D12_QUERY_DATA_PIPELINE_STATISTICS)
+                                  : sizeof(std::uint64_t));
     resource.Height = resource.DepthOrArraySize = resource.MipLevels = 1;
     resource.SampleDesc.Count = 1;
     resource.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
@@ -1582,11 +1592,40 @@ private:
       readback.Reset();
     }
   }
+  struct StatisticsQueries {
+    using Counters = D3D12_QUERY_DATA_PIPELINE_STATISTICS;
+    ComPtr<ID3D12QueryHeap> heap;
+    ComPtr<ID3D12Resource> data;
+    void Begin(ID3D12GraphicsCommandList *list, UINT index) {
+      if (heap)
+        list->BeginQuery(heap.Get(), D3D12_QUERY_TYPE_PIPELINE_STATISTICS, index);
+    }
+    void End(ID3D12GraphicsCommandList *list, UINT index) {
+      if (!heap)
+        return;
+      list->EndQuery(heap.Get(), D3D12_QUERY_TYPE_PIPELINE_STATISTICS, index);
+      list->ResolveQueryData(heap.Get(), D3D12_QUERY_TYPE_PIPELINE_STATISTICS, index, 1, data.Get(),
+                             index * sizeof(Counters));
+    }
+    std::optional<Counters> Read(UINT index) const noexcept {
+      const SIZE_T offset = index * sizeof(Counters);
+      const D3D12_RANGE range{offset, offset + sizeof(Counters)}, none{};
+      void *mapped = nullptr;
+      if (!data || FAILED(data->Map(0, &range, &mapped)))
+        return {};
+      Counters values{};
+      std::memcpy(&values, static_cast<const std::byte *>(mapped) + offset, sizeof(values));
+      data->Unmap(0, &none);
+      return values;
+    }
+  } graphicsStats_, computeStats_;
   void InitializeGpuTiming() {
+    CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_PIPELINE_STATISTICS, frames_, graphicsStats_.heap,
+                       graphicsStats_.data);
     if (FAILED(queue_->GetTimestampFrequency(&timestampFrequency_)) || !timestampFrequency_)
       return;
     diagnostics_.gpuTiming.source = GpuTimingSource::Dx12Timestamps;
-    CreateTimestampStorage(D3D12_QUERY_HEAP_TYPE_TIMESTAMP, 4 * frames_, gpuQueries_, gpuReadback_);
+    CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_TIMESTAMP, 4 * frames_, gpuQueries_, gpuReadback_);
     D3D12_FEATURE_DATA_D3D12_OPTIONS3 options{};
     if (!gpuQueries_ || !copyQueue_ ||
         FAILED(device_->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS3, &options,
@@ -1594,8 +1633,8 @@ private:
         !options.CopyQueueTimestampQueriesSupported ||
         FAILED(copyQueue_->GetTimestampFrequency(&copyFrequency_)) || !copyFrequency_)
       return;
-    CreateTimestampStorage(D3D12_QUERY_HEAP_TYPE_COPY_QUEUE_TIMESTAMP, 2 * frames_, copyQueries_,
-                           copyReadback_);
+    CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_COPY_QUEUE_TIMESTAMP, 2 * frames_, copyQueries_,
+                       copyReadback_);
   }
   void CollectGpuTiming(UINT slot) noexcept {
     if (!timingSequences_[slot] || !fence_ || !fenceValues_[slot])
@@ -1642,6 +1681,17 @@ private:
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
                                  skinTimed_[slot], {computeTimed_[slot], compute.ms},
                                  {copyTimed_[slot], copy.ms})) {
+      if (auto g = graphicsStats_.Read(slot)) {
+        SurfacePipelineStatistics counters{g->VSInvocations, g->PSInvocations, g->CSInvocations};
+        if (computeTimed_[slot]) {
+          if (auto c = computeStats_.Read(slot);
+              c && c->CSInvocations <= UINT64_MAX - g->CSInvocations)
+            counters.computeInvocations = g->CSInvocations + c->CSInvocations;
+          else
+            counters.computeInvocations.reset();
+        }
+        timing.pipelineStatistics = counters;
+      }
       if (timing.skinDispatched)
         timing.skinMilliseconds =
             (computeTimed_[slot] ? read(computeReadback_.Get(), frames_ + slot, computeFrequency_)
@@ -2229,6 +2279,7 @@ private:
       if (FAILED(allocator->Reset()) || FAILED(computeCommands_->Reset(allocator, nullptr)))
         return false;
       computing_ = true;
+      computeStats_.Begin(computeCommands_.Get(), frame_);
       if (computeQueries_)
         computeCommands_->EndQuery(computeQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
     }

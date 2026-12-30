@@ -1345,6 +1345,16 @@ DX12／Vulkan 的 PBR 提交共用完整掃描，Lambert 維持原有獨立檢�
 
 ## Optional completed GPU timing
 
+With GPU timing enabled, optional pipeline queries report raw vertex and
+fragment invocations for the newest completed frame. D3D12 and Vulkan
+include inline compute and add independent dispatches after the graphics
+fence signals. A missing secondary result suppresses the compute count.
+Vulkan requires the pipeline statistics feature. Metal on macOS 11 or later
+can sample the common statistics set at stage boundaries for the first scene,
+Sprite or UI render pass. It marks the narrower scope and omits compute.
+Missing queries leave the statistics absent. No additional CPU fence wait
+is introduced. Native counter validation is pending.
+
 `SurfaceDescriptor::enableGpuTiming` and the corresponding `RenderSurfaceDescriptor` option default
 to false. Default surfaces allocate no timestamp query/readback resources and record no timing
 commands or completion stream. The Editor opts in; native Showcase/player consumers retain their

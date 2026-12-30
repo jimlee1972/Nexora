@@ -225,10 +225,11 @@ void Run() {
               counts.graphicsTimed == 1 && counts.compute == 2 && counts.computeTimed == 1 &&
               counts.copy == 2 && counts.copyTimed == 1 && counts.skin == 2,
           "lost or double counted GPU frame completions");
+  counted.pipelineStatistics.emplace();
   std::uint64_t inlineSlot = 4;
   Require(detail::CompleteGpuFrame(counted, inlineSlot, GpuTimingSource::VulkanTimestamps, 0, true,
                                    {}, {}) &&
-              !counted.computeSubmitted && !counted.copySubmitted &&
+              !counted.computeSubmitted && !counted.copySubmitted && !counted.pipelineStatistics &&
               counted.completedFrames.graphics == 4 && counted.completedFrames.graphicsTimed == 2 &&
               counted.completedFrames.skin == 3 && counted.completedFrames.compute == 2 &&
               counted.completedFrames.copy == 2,

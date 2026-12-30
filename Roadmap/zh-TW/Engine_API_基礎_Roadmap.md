@@ -1,5 +1,7 @@
 # Nexora Engine API 基礎 Roadmap
 
+Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 Metal 單一渲染通道計數器。硬體驗收待辦。
+
 取樣貼圖自動整理涵蓋最大 16 MiB 的配置，並依大小間隔多幀安排大型搬移。原生像素與耗時驗收待辦。
 
 本機 crash/game log 持久化與原生 gameplay callback 捕捉見 [Crash Logging Delivery](Crash_Logging_Delivery_Plan.md)。平台與實體主機 gate 仍分開驗收，此 supporting slice 不代表本 roadmap 的整體里程碑完成。

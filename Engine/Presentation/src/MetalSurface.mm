@@ -295,6 +295,7 @@ public:
       drawable_ = [layer_ nextDrawable];
       if (!drawable_)
         return SurfaceStatus::OutOfDate;
+      renderCounters_[frame_].recorded = false;
       commands_ = [queue_ commandBuffer];
       if (!commands_)
         return SurfaceStatus::DeviceLost;
@@ -468,7 +469,7 @@ public:
           sceneDrawn_ && !scenePlan.sampled ? MTLLoadActionLoad : MTLLoadActionClear;
       pass.colorAttachments[0].storeAction = MTLStoreActionStore;
       pass.colorAttachments[0].clearColor = MTLClearColorMake(0.04, 0.08, 0.16, 1.0);
-      id<MTLRenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
+      id<MTLRenderCommandEncoder> encoder = ProfiledRenderPass(pass);
       if (!encoder)
         return SurfaceStatus::DeviceLost;
       [encoder setRenderPipelineState:uiPipeline_];
@@ -781,7 +782,7 @@ public:
       pass.depthAttachment.loadAction = MTLLoadActionClear;
       pass.depthAttachment.storeAction = refraction ? MTLStoreActionStore : MTLStoreActionDontCare;
       pass.depthAttachment.clearDepth = 1;
-      id<MTLRenderCommandEncoder> encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
+      id<MTLRenderCommandEncoder> encoder = ProfiledRenderPass(pass);
       if (!encoder)
         return SurfaceStatus::DeviceLost;
       const auto configureEncoder = [&] {
@@ -1154,6 +1155,7 @@ public:
       uiTextureMetadata_.clear();
       environmentSampler_ = shadowSampler_ = nil;
       layer_ = nil;
+      renderCounters_ = {};
       [lastCompute_ waitUntilCompleted];
       lastCompute_ = nil;
       computeQueue_ = nil;
@@ -1183,6 +1185,61 @@ private:
           event.signaledValue = value;
       }
     }];
+  }
+  // The first scene, Sprite or UI encoder contributes one render-pass sample.
+  // Timestamp attachments, if present, remain in slot zero.
+  id<MTLRenderCommandEncoder> ProfiledRenderPass(MTLRenderPassDescriptor *pass) {
+    if (@available(macOS 11.0, *)) {
+      auto &sample = renderCounters_[frame_];
+      if (gpuTimingEnabled_ && !sample.recorded) {
+        if (!sample.tried) {
+          sample.tried = true;
+          if ([device_ supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) {
+            for (id<MTLCounterSet> set in device_.counterSets) {
+              if (![set.name isEqualToString:MTLCommonCounterSetStatistic])
+                continue;
+              auto desc = [MTLCounterSampleBufferDescriptor new];
+              desc.counterSet = set;
+              desc.sampleCount = 4;
+              desc.storageMode = MTLStorageModeShared;
+              NSError *error = nil;
+              sample.buffer = [device_ newCounterSampleBufferWithDescriptor:desc error:&error];
+              break;
+            }
+          }
+        }
+        if (sample.buffer) {
+          auto slot =
+              pass.sampleBufferAttachments[pass.sampleBufferAttachments[0].sampleBuffer ? 1 : 0];
+          slot.sampleBuffer = sample.buffer;
+          slot.startOfVertexSampleIndex = 0;
+          slot.endOfVertexSampleIndex = 1;
+          slot.startOfFragmentSampleIndex = 2;
+          slot.endOfFragmentSampleIndex = 3;
+          auto encoder = [commands_ renderCommandEncoderWithDescriptor:pass];
+          slot.sampleBuffer = nil;
+          sample.recorded = encoder != nil;
+          return encoder;
+        }
+      }
+    }
+    return [commands_ renderCommandEncoderWithDescriptor:pass];
+  }
+  void ReadRenderCounters(std::size_t index, SurfaceGpuTiming &timing) noexcept {
+    if (@available(macOS 11.0, *)) {
+      auto &sample = renderCounters_[index];
+      if (!sample.recorded || inflight_[index].status != MTLCommandBufferStatusCompleted)
+        return;
+      NSData *data = [sample.buffer resolveCounterRange:NSMakeRange(0, 4)];
+      std::array<MTLCounterResultStatistic, 4> values{};
+      if (!data || data.length != sizeof(values))
+        return;
+      std::memcpy(values.data(), data.bytes, sizeof(values));
+      const auto v0 = values[0].vertexInvocations, v1 = values[1].vertexInvocations;
+      const auto f0 = values[2].fragmentInvocations, f1 = values[3].fragmentInvocations;
+      if (v1 != MTLCounterErrorValue && f1 != MTLCounterErrorValue && v0 <= v1 && f0 <= f1)
+        timing.pipelineStatistics = SurfacePipelineStatistics{v1 - v0, f1 - f0, {}, true};
+    }
   }
   void CollectGpuTiming(std::size_t slot) noexcept {
     if (!timingSequences_[slot] || inflight_[slot].status != MTLCommandBufferStatusCompleted)
@@ -1236,6 +1293,7 @@ private:
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], source, measured, skinTimed_[slot],
                                  {compute != nil, computeMs}, {copies.count != 0, copyMs})) {
       if (@available(macOS 11.0, *)) {
+        ReadRenderCounters(slot, timing);
         auto &clock = skinQueries_[slot];
         if (timing.skinDispatched && clock.effectsQueries &&
             (compute ? compute : inflight_[slot]).status == MTLCommandBufferStatusCompleted) {
@@ -2082,6 +2140,11 @@ private:
   };
   std::array<CopyTimes, kFrames> copyTimes_{};
   std::array<bool, kFrames> skinTimed_{};
+  struct RenderCounters {
+    id<MTLCounterSampleBuffer> buffer = nil;
+    bool tried{}, recorded{};
+  };
+  std::array<RenderCounters, kFrames> renderCounters_{};
   std::array<TwoDLinearFrame, kFrames> skinQueries_{};
   std::array<id<MTLCommandBuffer>, kFrames> inflight_{};
   std::array<id<MTLBuffer>, kFrames> uiUploads_{};

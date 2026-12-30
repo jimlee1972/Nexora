@@ -1,5 +1,7 @@
 # V2 Advanced Graphics Capability Plan
 
+Player exposes optional D3D12 and Vulkan frame pipeline statistics and Metal render-pass counters through CLI and MCP. Hardware validation is pending.
+
 ### Exported navigation capacities: compile repair pending (2026-12-04)
 
 Source8a6e7984/full47340060855 Windows mimalloc145065621334 fails before CTest with MSVC

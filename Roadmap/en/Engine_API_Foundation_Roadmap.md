@@ -1,5 +1,7 @@
 # Nexora Engine API Foundation Roadmap
 
+Player exposes optional D3D12 and Vulkan frame pipeline statistics and Metal render-pass counters through CLI and MCP. Hardware validation is pending.
+
 Budgeted sampled texture compaction includes placements up to 16 MiB. Large moves are paced across frames. Native pixel and timing checks are pending.
 
 Local crash/game-log persistence is tracked in [Crash Logging Delivery](Crash_Logging_Delivery_Plan.md). It includes native gameplay callback capture and keeps platform/physical-host gates separate; it does not complete this roadmap’s broader milestones.

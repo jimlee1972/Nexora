@@ -1,5 +1,7 @@
 # Nexora Window and Native Presentation Roadmap
 
+Player exposes optional D3D12 and Vulkan frame pipeline statistics and Metal render-pass counters through CLI and MCP. Hardware validation is pending.
+
 Budgeted sampled texture compaction includes placements up to 16 MiB. Large moves are paced across frames. Native pixel and timing checks are pending.
 
 Vulkan [queue timing](../../Engine/Presentation/README.md#queue-and-compute-intervals) supports mixed widths and independent wrap tracking for graphics/compute and graphics/copy. Rolling copy coverage retains gaps and trims measured Metal dependencies. Both comparisons also report per-lane and parallel coverage over the full GPU interval. Per-device totals count completed frames with and without measured lane durations even when a newer slot was collected first. Tests cover wrap, late completion, repeated drain and clock discontinuity. Native execution remains pending.

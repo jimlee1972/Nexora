@@ -228,6 +228,19 @@ public:
     const auto &name = observed.device.name;
     const std::string device(name.begin(), std::find(name.begin(), name.end(), '\0'));
     WriteString(out, device);
+    out << R"(,"pipeline_statistics":)";
+    if (const auto &stats = drained.pipelineStatistics) {
+      out << R"({"submission":)" << drained.completedSubmission << R"(,"scope":")"
+          << (stats->singleRenderPass ? "render_pass" : "frame") << R"(","vertex_invocations":)"
+          << stats->vertexInvocations << R"(,"fragment_invocations":)" << stats->fragmentInvocations
+          << R"(,"compute_invocations":)";
+      if (stats->computeInvocations)
+        out << *stats->computeInvocations;
+      else
+        out << "null";
+      out << '}';
+    } else
+      out << "null";
     const auto &completed = drained.completedFrames;
     out << R"(,"completed_frames":{"graphics":)" << completed.graphics << R"(,"graphics_timed":)"
         << completed.graphicsTimed << R"(,"compute":)" << completed.compute

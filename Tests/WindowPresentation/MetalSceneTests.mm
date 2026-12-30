@@ -260,6 +260,9 @@ int main(int argc, char **argv) {
         if (timing.completedSubmission > beforeSkin) {
           const bool skinned = timing.completedSubmission - beforeSkin <= 3;
           observedSkin |= skinned;
+          if (const auto &c = timing.pipelineStatistics;
+              c && (!c->singleRenderPass || c->computeInvocations))
+            return fail(__LINE__);
           if (timing.skinDispatched != skinned || (timing.computeSubmitted && !skinned) ||
               (timing.computeMilliseconds && !timing.computeSubmitted))
             return fail(__LINE__);

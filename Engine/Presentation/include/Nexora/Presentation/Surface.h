@@ -168,6 +168,13 @@ struct SurfaceGpuFrameCounts final {
 
 // Latest completed native command-buffer interval, not CPU wall time or display latency.
 // Read on the existing render thread. A missing value explicitly denotes unavailable timing.
+// Raw GPU query counts. Absence is different from a measured zero.
+// Metal samples a single render pass, other adapters cover the frame.
+struct SurfacePipelineStatistics final {
+  std::uint64_t vertexInvocations{}, fragmentInvocations{};
+  std::optional<std::uint64_t> computeInvocations{};
+  bool singleRenderPass{};
+};
 struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
@@ -180,6 +187,7 @@ struct SurfaceGpuTiming final {
   std::optional<SurfaceComputeOverlap> computeOverlap{};
   std::optional<SurfaceCopyOverlap> copyOverlap{};
   SurfaceGpuFrameCounts completedFrames{};
+  std::optional<SurfacePipelineStatistics> pipelineStatistics{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

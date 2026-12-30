@@ -278,6 +278,41 @@ class Commands(unittest.TestCase):
         self.assertEqual(stage(file, b"h", data, False)["reusedBytes"], 0)
         self.assertEqual(file.getvalue(), b"h" + data)
 
+    def test_pipeline_statistics(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        sample = {"submission": 3, "milliseconds": 1.0}
+        counters = {
+            "submission": 3,
+            "scope": "frame",
+            "vertex_invocations": 8,
+            "fragment_invocations": 64,
+            "compute_invocations": 0,
+        }
+        gpu = {
+            "last_submission": 3,
+            "samples": [sample],
+            "pipeline_statistics": counters,
+        }
+        summarize(gpu)
+        self.assertEqual(counters["fragments_per_vertex"], 8)
+        self.assertIsNone(counters["shader_occupancy_percent"])
+        for change in (
+            {"submission": 2},
+            {"vertex_invocations": True},
+            {"compute_invocations": -1},
+            {"fragment_invocations": 1 << 64},
+            {"scope": "render_pass"},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, pipeline_statistics=counters | change))
+        partial = counters | {
+            "scope": "render_pass",
+            "compute_invocations": None,
+            "vertex_invocations": 0,
+        }
+        summarize(dict(gpu, pipeline_statistics=partial))
+        self.assertIsNone(partial["fragments_per_vertex"])
+
     def test_texture_pages(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         page = {

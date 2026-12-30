@@ -1474,6 +1474,32 @@ def summarize_gpu(gpu):
                 and shared <= min(transfer, duration) + 1e-9,
                 "Invalid same-frame GPU copy overlap",
             )
+    stats = gpu.get("pipeline_statistics")
+    if stats is not None:
+        require(
+            isinstance(stats, dict)
+            and stats.get("scope") in ("frame", "render_pass")
+            and type(stats.get("submission")) is int
+            and 0 < stats["submission"] == last
+            and "compute_invocations" in stats
+            and (stats["scope"] == "frame" or stats["compute_invocations"] is None),
+            "Invalid GPU statistics scope",
+        )
+        for stage in ("vertex", "fragment", "compute"):
+            value = stats.get(stage + "_invocations")
+            if stage == "compute" and value is None:
+                continue
+            require(
+                type(value) is int and 0 <= value < 1 << 64,
+                "Invalid shader invocation count",
+            )
+        vertices = stats["vertex_invocations"]
+        stats["fragments_per_vertex"] = (
+            stats["fragment_invocations"] / vertices if vertices else None
+        )
+        # Pipeline query counts never establish wave occupancy or DRAM throughput.
+        stats["shader_occupancy_percent"] = None
+        stats["memory_bandwidth_gbps"] = None
     if "completed_frames" in gpu:
         counts = gpu["completed_frames"]
         observed = {

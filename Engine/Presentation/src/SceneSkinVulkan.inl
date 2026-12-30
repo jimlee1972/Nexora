@@ -86,6 +86,10 @@ bool RecordSkin(Frame &frame, VkDeviceSize bytes, VkDeviceSize vertexBytes,
         vkBeginCommandBuffer(frame.compute, &begin) != VK_SUCCESS)
       return false;
     frame.computing = true;
+    if (frame.computeStats) {
+      vkCmdResetQueryPool(frame.compute, frame.computeStats, 0, 1);
+      vkCmdBeginQuery(frame.compute, frame.computeStats, 0, 0);
+    }
     if (frame.timestamps && computeTimestampBits_) {
       vkCmdResetQueryPool(frame.compute, frame.timestamps, 8, 4);
       vkCmdWriteTimestamp(frame.compute, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 8);

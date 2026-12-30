@@ -351,6 +351,8 @@ public:
     deviceCreate.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     VkPhysicalDeviceFeatures supported{}, enabled{};
     vkGetPhysicalDeviceFeatures(physical_, &supported);
+    enabled.pipelineStatisticsQuery = gpuTimingEnabled_ && supported.pipelineStatisticsQuery;
+    pipelineStats_ = enabled.pipelineStatisticsQuery;
     enabled.textureCompressionBC = supported.textureCompressionBC;
     bcTextures_ = enabled.textureCompressionBC;
     if (sparseFamily != UINT32_MAX && supported.sparseBinding && supported.sparseResidencyImage2D) {
@@ -545,6 +547,10 @@ public:
       // graphics for the next use of this fenced slot, even on frames without copies.
       vkCmdResetQueryPool(frame.commands, frame.timestamps, frame.copyQuery == 4 ? 6 : 4, 2);
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, frame.timestamps, 0);
+    }
+    if (frame.graphicsStats) {
+      vkCmdResetQueryPool(frame.commands, frame.graphicsStats, 0, 1);
+      vkCmdBeginQuery(frame.commands, frame.graphicsStats, 0, 0);
     }
     CompactTextures(frame, meshTime);
     VkImageMemoryBarrier toRender{};
@@ -1582,6 +1588,8 @@ public:
     if (frame.timestamps)
       vkCmdWriteTimestamp(frame.commands, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                           1);
+    if (frame.graphicsStats)
+      vkCmdEndQuery(frame.commands, frame.graphicsStats, 0);
     if (vkEndCommandBuffer(frame.commands) != VK_SUCCESS)
       return SurfaceStatus::DeviceLost;
     constexpr VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
@@ -1623,6 +1631,8 @@ public:
       if (frame.timestamps && computeTimestampBits_)
         vkCmdWriteTimestamp(frame.compute, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, frame.timestamps,
                             9);
+      if (frame.computeStats)
+        vkCmdEndQuery(frame.compute, frame.computeStats, 0);
       if (!auxiliary(frame.compute, computeQueue_, frame.computed))
         return SurfaceStatus::DeviceLost;
     }
@@ -1864,7 +1874,7 @@ private:
     std::uint32_t copyQuery{};
     VkSemaphore available{};
     VkFence fence{};
-    VkQueryPool timestamps{};
+    VkQueryPool timestamps{}, graphicsStats{}, computeStats{};
     std::uint64_t timingSequence{};
     std::chrono::steady_clock::time_point submittedAt{};
     VkBuffer upload{};
@@ -1924,6 +1934,26 @@ private:
     if (detail::CompleteGpuFrame(timing, frame.timingSequence, timing.source, graphics,
                                  frame.skinDispatched, {frame.computing, compute},
                                  {frame.copying, copy})) {
+      // Results are ordered by the set bits in VkQueryPipelineStatisticFlagBits.
+      std::array<std::uint64_t, 3> counters{};
+      if (frame.graphicsStats &&
+          vkGetQueryPoolResults(device_, frame.graphicsStats, 0, 1, sizeof(counters),
+                                counters.data(), sizeof(counters),
+                                VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+        SurfacePipelineStatistics sample{counters[0], counters[1], counters[2]};
+        if (frame.computing) {
+          std::uint64_t auxiliary{};
+          if (frame.computeStats &&
+              vkGetQueryPoolResults(device_, frame.computeStats, 0, 1, sizeof(auxiliary),
+                                    &auxiliary, sizeof(auxiliary),
+                                    VK_QUERY_RESULT_64_BIT) == VK_SUCCESS &&
+              auxiliary <= UINT64_MAX - counters[2])
+            sample.computeInvocations = counters[2] + auxiliary;
+          else
+            sample.computeInvocations.reset();
+        }
+        timing.pipelineStatistics = sample;
+      }
       if (frame.skinDispatched)
         timing.skinMilliseconds =
             frame.computing ? read(10, computeTimestampBits_) : read(2, timestampBits_);
@@ -3312,6 +3342,10 @@ private:
       // A failed drain during device loss does not establish completion.
       if (frame.timingSequence && vkGetFenceStatus(device_, frame.fence) == VK_SUCCESS)
         CollectGpuTiming(frame);
+      if (frame.graphicsStats)
+        vkDestroyQueryPool(device_, frame.graphicsStats, nullptr);
+      if (frame.computeStats)
+        vkDestroyQueryPool(device_, frame.computeStats, nullptr);
       if (frame.timestamps)
         vkDestroyQueryPool(device_, frame.timestamps, nullptr);
       DestroySceneFrame(frame);
@@ -3579,6 +3613,22 @@ private:
       }
       auxiliary(copyPool_, slot.copied, slot.copy);
       auxiliary(computePool_, slot.computed, slot.compute);
+      if (pipelineStats_) {
+        VkQueryPoolCreateInfo query{};
+        query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        query.queryType = VK_QUERY_TYPE_PIPELINE_STATISTICS;
+        query.queryCount = 1;
+        query.pipelineStatistics = VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT |
+                                   VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT;
+        if (twoDComputeQueue_)
+          query.pipelineStatistics |= VK_QUERY_PIPELINE_STATISTIC_COMPUTE_SHADER_INVOCATIONS_BIT;
+        if (vkCreateQueryPool(device_, &query, nullptr, &slot.graphicsStats) != VK_SUCCESS)
+          slot.graphicsStats = VK_NULL_HANDLE;
+        query.pipelineStatistics = VK_QUERY_PIPELINE_STATISTIC_COMPUTE_SHADER_INVOCATIONS_BIT;
+        if (slot.graphicsStats && slot.compute &&
+            vkCreateQueryPool(device_, &query, nullptr, &slot.computeStats) != VK_SUCCESS)
+          slot.computeStats = VK_NULL_HANDLE;
+      }
       if (diagnostics_.gpuTiming.source == GpuTimingSource::VulkanTimestamps) {
         VkQueryPoolCreateInfo query{};
         query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
@@ -3602,7 +3652,7 @@ private:
   std::uint32_t width_{}, height_{}, queueFamily_{}, imageIndex_{}, frame_{};
   ColorSpace requestedColorSpace_{};
   PresentMode requestedPresentMode_{};
-  bool gpuTimingEnabled_{};
+  bool gpuTimingEnabled_{}, pipelineStats_{};
   bool captureRequested_{}, captureAvailable_{};
   bool srgbUiOutput_{};
   std::uint32_t requestedFrames_{};

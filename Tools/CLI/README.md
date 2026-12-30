@@ -792,6 +792,14 @@ counts observed samples with `compute_submitted`. The first skin dispatch is
 already part of the compute batch or, for inline dispatch, the graphics interval.
 `copy_submitted` and `copy_overlap_ms` refer to same-frame uploads.
 
+`gpu.pipeline_statistics` is null or a native sample matching the last completed
+submission. Its `scope` is `frame` on D3D12 and Vulkan or `render_pass` on
+Metal. It reports vertex, fragment and optional compute shader invocations.
+The launcher derives `fragments_per_vertex` for nonzero vertex counts.
+Use like-for-like views and resolutions to investigate changes in shader work.
+Neither wave occupancy nor physical memory bandwidth can be inferred from
+invocations. Their fields remain null without a vendor counter source.
+
 `gpu.completed_frames` counts all collected frames on the current device,
 including completions between Player polls. `graphics` is the total. `skin`
 counts frames with a skin dispatch on either queue. `compute` and `copy`

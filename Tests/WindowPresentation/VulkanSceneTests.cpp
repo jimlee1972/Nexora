@@ -252,6 +252,10 @@ int main(int argc, char **argv) {
                     (!timing.computeSubmitted || previousSkin) &&
                     (!timing.computeMilliseconds || timing.computeSubmitted),
                 "Vulkan resize lost or misattributed the last skin submission");
+        if (const auto &c = timing.pipelineStatistics)
+          Require(!c->singleRenderPass && c->vertexInvocations &&
+                      (!c->computeInvocations || !previousSkin || *c->computeInvocations > 0),
+                  "pipeline counts do not match the scene draw");
         if (timing.computeOverlap)
           Require(timing.computeOverlap->concurrentComputePercent >= 0 &&
                       timing.computeOverlap->concurrentComputePercent <= 100,
