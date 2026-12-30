@@ -1,6 +1,6 @@
 # Nexora Window 與 Native Presentation Roadmap
 
-Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 Metal 單一渲染通道計數器。Metal 可量測單一渲染通道各階段的週期，佇列時間窗區分各自執行與重疊的時間。Vulkan 可在相容驅動上單次量測著色器佔用率與記憶體頻寬。硬體驗收待辦。
+Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 Metal 單一渲染通道計數器。Metal 可量測單一渲染通道各階段的週期，佇列時間窗區分各自執行與重疊的時間。Vulkan 可在相容驅動上單次量測著色器佔用率與記憶體頻寬。D3D12 可選用 AMD GPUPerfAPI 量測波前佔用率與本機顯示記憶體流量，僅在計數器排除快取流量時換算頻寬。硬體驗收待辦。
 
 取樣貼圖自動整理涵蓋最大 16 MiB 的配置，並依大小間隔多幀安排大型搬移。原生像素與耗時驗收待辦。
 

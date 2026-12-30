@@ -201,6 +201,8 @@ struct SurfaceGpuTiming final {
   std::optional<SurfacePipelineStatistics> pipelineStatistics{};
   std::optional<SurfaceRenderCycles> renderCycles{};
   std::optional<double> shaderOccupancyPercent{}, memoryBandwidthGBps{};
+  std::optional<double> localVideoMemoryBytes{};
+  bool localVideoMemoryOnly{};
   bool tileProbeRecorded{};
   std::uint64_t tileMapReplays{}, tileMapSkips{};
 };

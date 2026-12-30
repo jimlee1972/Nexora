@@ -175,7 +175,11 @@ The most recent completed submission can include native pipeline statistics.
 The Player preserves the render pass or whole-frame scope and reports absent
 measurements as null. Metal can also expose per-pass stage cycles when
 invocation counts are unavailable. Vulkan can report graphics command buffer occupancy
-and DRAM throughput when supported by driver counters. Native backend
+and DRAM throughput when supported by driver counters. The optional AMD
+GPUPerfAPI integration on D3D12 reports wave occupancy and local memory
+traffic. Cache-inclusive byte counts leave the bandwidth field null.
+See [GPU profiling](../../Tools/CLI/README.md#player-screenshots-and-gpu-profiling)
+for scope and units. Native backend
 verification is pending.
 
 Build with `NEXORA_ENABLE_PROJECT_PLAYER_NATIVE`. Both `--run-package` and

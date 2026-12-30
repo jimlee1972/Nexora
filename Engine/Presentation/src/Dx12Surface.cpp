@@ -45,6 +45,9 @@
 #include <vector>
 #include <windows.h>
 #include <wrl/client.h>
+#ifdef NEXORA_HAS_AMD_GPA
+#include "Dx12Performance.h"
+#endif
 
 namespace Nexora::Presentation {
 std::unique_ptr<ISurface> CreateVulkanSurface(const SurfaceDescriptor &, Window::IWindowSystem &);
@@ -385,6 +388,9 @@ public:
       return SurfaceStatus::DeviceLost;
     if (gpuQueries_ && gpuReadback_)
       commands_->EndQuery(gpuQueries_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 2 * frame_);
+#ifdef NEXORA_HAS_AMD_GPA
+    performance_.Begin(frame_, commands_.Get());
+#endif
     graphicsStats_.Begin(commands_.Get(), frame_);
     CompactTextures(meshTime);
     D3D12_RESOURCE_BARRIER b{};
@@ -480,6 +486,9 @@ public:
     commands_->ResourceBarrier(1, &b);
     FinishMaps(visibility_[frame_]);
     graphicsStats_.End(commands_.Get(), frame_);
+#ifdef NEXORA_HAS_AMD_GPA
+    performance_.EndList();
+#endif
     if (visibility_[frame_].count) {
       const auto first = frame_ * Visibility::Limit;
       commands_->ResolveQueryData(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION, first,
@@ -545,6 +554,9 @@ public:
         return SurfaceStatus::DeviceLost;
     }
     queue_->ExecuteCommandLists(1, l);
+#ifdef NEXORA_HAS_AMD_GPA
+    performance_.Submitted(frame_);
+#endif
     auto hr = swapchain_->Present(
         mode_ == PresentMode::VSync ? 1 : 0,
         mode_ == PresentMode::Immediate && allowTearing_ ? DXGI_PRESENT_ALLOW_TEARING : 0);
@@ -1424,6 +1436,9 @@ public:
     visibilityHeap_.Reset();
     visibilityData_.Reset();
     visibility_ = {};
+#ifdef NEXORA_HAS_AMD_GPA
+    performance_.Close();
+#endif
     graphicsStats_ = {};
     computeStats_ = {};
     gpuQueries_.Reset();
@@ -1645,6 +1660,10 @@ private:
     }
   } graphicsStats_, computeStats_;
   void InitializeGpuTiming() {
+#ifdef NEXORA_HAS_AMD_GPA
+    if (diagnostics_.device.vendorId == 0x1002)
+      performance_.Open(device_.Get());
+#endif
     CreateQueryStorage(D3D12_QUERY_HEAP_TYPE_PIPELINE_STATISTICS, frames_, graphicsStats_.heap,
                        graphicsStats_.data);
     if (FAILED(queue_->GetTimestampFrequency(&timestampFrequency_)) || !timestampFrequency_)
@@ -1705,10 +1724,25 @@ private:
     const auto copy = copyTimed_[slot]
                           ? read(copyReadback_.Get(), slot, copyFrequency_, copyQueue_.Get())
                           : Interval{};
+#ifdef NEXORA_HAS_AMD_GPA
+    SurfaceGpuTiming countersSample{};
+    performance_.Read(slot, countersSample);
+#endif
     auto &timing = diagnostics_.gpuTiming;
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
                                  skinTimed_[slot], {computeTimed_[slot], compute.ms},
                                  {copyTimed_[slot], copy.ms})) {
+#ifdef NEXORA_HAS_AMD_GPA
+      timing.shaderOccupancyPercent = countersSample.shaderOccupancyPercent;
+      timing.localVideoMemoryBytes = countersSample.localVideoMemoryBytes;
+      timing.localVideoMemoryOnly = countersSample.localVideoMemoryOnly;
+      if (timing.localVideoMemoryOnly && timing.localVideoMemoryBytes && graphics.ms &&
+          *graphics.ms > 0) {
+        const double rate = *timing.localVideoMemoryBytes / *graphics.ms / 1e6;
+        if (std::isfinite(rate))
+          timing.memoryBandwidthGBps = rate;
+      }
+#endif
       timing.tileProbeRecorded =
           visibility_[slot].replays || visibility_[slot].probeIndex < Visibility::Limit;
       timing.tileMapReplays = visibility_[slot].replays;
@@ -2752,6 +2786,9 @@ private:
   UINT frames_{}, frame_{};
   PresentMode mode_{};
   bool gpuTimingEnabled_{};
+#ifdef NEXORA_HAS_AMD_GPA
+  detail::Dx12Performance<kMaximumFrames> performance_;
+#endif
   bool srgbUiOutput_{};
   bool allowTearing_{}, valid_{}, destroyed_{}, acquired_{};
   bool sceneDrawn_{}, sceneOffscreen_{}, sceneComposited_{}, uiDrawn_{}, compositeDrawn_{};

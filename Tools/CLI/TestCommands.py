@@ -337,6 +337,41 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, hardware_counters=hardware, pipeline_statistics=stats))
         self.assertEqual(stats["shader_occupancy_percent"], 0)
         self.assertEqual(stats["memory_bandwidth_gbps"], 125.5)
+        amd = hardware | {
+            "source": "AMD_GPUPerfAPI_DX12",
+            "memory_bandwidth_gbps": None,
+            "local_video_memory_bytes": 2000000.0,
+        }
+        dx = dict(gpu, backend="dx12", hardware_counters=amd)
+        summarize(dict(dx, pipeline_statistics=stats))
+        self.assertEqual(stats["shader_occupancy_percent"], 0)
+        self.assertIsNone(stats["memory_bandwidth_gbps"])
+        local = amd | {"local_video_memory_only": True, "memory_bandwidth_gbps": 2}
+        summarize(dict(dx, hardware_counters=local, pipeline_statistics=stats))
+        self.assertEqual(stats["memory_bandwidth_gbps"], 2)
+        for ms in (0, None, 2):
+            with self.assertRaises(ValueError):
+                summarize(
+                    dict(
+                        dx,
+                        hardware_counters=local,
+                        samples=[{"submission": 3, "milliseconds": ms}],
+                    )
+                )
+        summarize(dict(dx, hardware_counters=amd | {"shader_occupancy_percent": None}))
+        for patch in (
+            {"source": "VK_KHR_performance_query"},
+            {"submission": 1},
+            {"memory_bandwidth_gbps": 2},
+            {"local_video_memory_bytes": False},
+            {"local_video_memory_bytes": float("nan")},
+            {"local_video_memory_bytes": -1},
+            {"local_video_memory_bytes": 1 << 64},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(dx, hardware_counters=amd | patch))
+        with self.assertRaises(ValueError):
+            summarize(dict(gpu, hardware_counters=amd))
         summarize(
             dict(gpu, hardware_counters=hardware | {"shader_occupancy_percent": None})
         )

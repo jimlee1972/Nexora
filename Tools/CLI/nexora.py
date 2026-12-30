@@ -1625,8 +1625,11 @@ def summarize_gpu(gpu):
     if hardware is not None:
         require(
             isinstance(hardware, dict)
-            and gpu.get("backend") == "vulkan"
-            and hardware.get("source") == "VK_KHR_performance_query"
+            and (gpu.get("backend"), hardware.get("source"))
+            in (
+                ("vulkan", "VK_KHR_performance_query"),
+                ("dx12", "AMD_GPUPerfAPI_DX12"),
+            )
             and hardware.get("scope") == "graphics_command_buffer"
             and type(hardware.get("submission")) is int
             and 0 < hardware["submission"] == last
@@ -1636,8 +1639,19 @@ def summarize_gpu(gpu):
         )
         occupancy = hardware["shader_occupancy_percent"]
         bandwidth = hardware["memory_bandwidth_gbps"]
+        local_bytes = hardware.get("local_video_memory_bytes")
         require(
-            (occupancy is not None or bandwidth is not None)
+            (occupancy is not None or bandwidth is not None or local_bytes is not None)
+            and type(hardware.get("local_video_memory_only", False)) is bool
+            and (not hardware.get("local_video_memory_only") or local_bytes is not None)
+            and (
+                local_bytes is None
+                or (
+                    gpu["backend"] == "dx12"
+                    and type(local_bytes) in (int, float)
+                    and 0 <= local_bytes < 1 << 64
+                )
+            )
             and (
                 occupancy is None
                 or (type(occupancy) in (int, float) and 0 <= occupancy <= 100)
@@ -1651,6 +1665,15 @@ def summarize_gpu(gpu):
             ),
             "Invalid GPU hardware counter values",
         )
+        if gpu["backend"] == "dx12" and bandwidth is not None:
+            duration = gpu["samples"][-1].get("milliseconds")
+            require(
+                hardware.get("local_video_memory_only") is True
+                and duration is not None
+                and duration > 0
+                and math.isclose(bandwidth, local_bytes / duration / 1e6, rel_tol=1e-8),
+                "Invalid GPU local memory rate",
+            )
     stats = gpu.get("pipeline_statistics")
     if stats is not None:
         require(

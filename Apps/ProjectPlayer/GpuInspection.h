@@ -235,12 +235,22 @@ public:
         out << "null";
     };
     out << R"(,"hardware_counters":)";
-    if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps) {
-      out << R"({"source":"VK_KHR_performance_query","scope":"graphics_command_buffer","submission":)"
-          << drained.completedSubmission << R"(,"shader_occupancy_percent":)";
+    if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps ||
+        drained.localVideoMemoryBytes) {
+      const bool amd = observed.backend == Nexora::Presentation::SurfaceBackend::Dx12;
+      out << std::setprecision(17) << R"({"source":")"
+          << (amd ? "AMD_GPUPerfAPI_DX12" : "VK_KHR_performance_query")
+          << R"(","scope":"graphics_command_buffer","submission":)" << drained.completedSubmission
+          << R"(,"shader_occupancy_percent":)";
       number(drained.shaderOccupancyPercent);
       out << R"(,"memory_bandwidth_gbps":)";
       number(drained.memoryBandwidthGBps);
+      if (amd) {
+        out << R"(,"local_video_memory_bytes":)";
+        number(drained.localVideoMemoryBytes);
+        out << R"(,"local_video_memory_only":)"
+            << (drained.localVideoMemoryOnly ? "true" : "false");
+      }
       out << '}';
     } else
       out << "null";

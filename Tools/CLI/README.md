@@ -805,6 +805,17 @@ graphics command buffer, excluding work submitted to independent queues.
 Hardware counters can be available without pipeline statistics. Unsupported
 metrics remain null. Zero denotes a measurement.
 
+On supported AMD D3D12 devices a Player built with
+`NEXORA_ENABLE_AMD_GPA` can report `source` equal to `AMD_GPUPerfAPI_DX12`.
+`shader_occupancy_percent` measures wave occupancy. The optional
+`local_video_memory_bytes` includes reads and writes and may include
+Infinity Cache traffic. Only when `local_video_memory_only` is true can
+`memory_bandwidth_gbps` report the average local video memory rate.
+CLI and MCP check that rate against bytes divided by graphics milliseconds
+and 1,000,000 for the same submission. A zero or missing duration leaves
+the rate null. The Metal common counter sets expose neither wave occupancy
+nor DRAM bandwidth.
+
 Metal can independently report `gpu.render_cycles` for one render pass.
 `highest_cycle_stages` lists all stages tied for the largest nonzero count
 among vertex, fragment and render target. Stage activity can overlap. Use

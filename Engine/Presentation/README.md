@@ -1419,6 +1419,26 @@ profiling lock with zero timeout and releases it after command pool
 destruction. A busy lock, unsupported units or failed optional setup
 leave those readings absent. Each frame slot resets its pool after fence
 completion and reads the result without an extra wait.
+On Windows x64, enable `NEXORA_ENABLE_AMD_GPA` and point
+`NEXORA_GPA_INCLUDE_DIR` at the AMD GPUPerfAPI SDK include directory
+with the function table and `GpaAbortSession`. Deploy a compatible
+`GPUPerfAPIDX12-x64.dll` beside the executable. The optional adapter
+uses the application and system directories only and requests no clock
+change. No SDK or runtime is bundled. One timed AMD surface owns GPA
+at a time. Each frame slot has a discrete session covering the main
+graphics list. Sampling ends before query resolution. The surface reads
+results after the graphics fence, without waiting for another pass.
+Missing libraries, busy sessions and unsupported devices leave the
+ordinary timestamp and pipeline queries independent.
+
+Only single-pass Float64 counters with matching units are accepted,
+preferring `WaveOccupancyPct` over `LocalVidMemBytes` when they conflict.
+The latter can include Infinity Cache accesses. Only the exact SDK
+description for local video memory alone enables conversion to decimal
+GB/s using the same submission's positive graphics GPU duration. This
+is average local memory traffic over that interval. It excludes separate
+compute and copy lists. No estimate of peak bandwidth is made.
+
 Metal on macOS 11 or later
 can sample the common statistics set at stage boundaries for the first scene,
 Sprite or UI render pass. It marks the narrower scope and omits compute.
