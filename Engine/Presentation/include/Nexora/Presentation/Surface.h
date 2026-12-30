@@ -186,6 +186,13 @@ struct SurfacePipelineStatistics final {
 struct SurfaceRenderCycles final {
   std::uint64_t vertex{}, fragment{}, renderTarget{};
 };
+// Adapter-wide samples may span multiple submissions and other processes.
+struct SurfaceDeviceCounters final {
+  std::uint64_t observedSubmission{};
+  double intervalMilliseconds{};
+  std::optional<double> smOccupancyPercent{}, dramUtilizationPercent{};
+  std::optional<double> readGBps{}, writeGBps{};
+};
 struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
@@ -203,6 +210,7 @@ struct SurfaceGpuTiming final {
   std::optional<double> shaderOccupancyPercent{}, memoryBandwidthGBps{};
   std::optional<double> localVideoMemoryBytes{};
   bool localVideoMemoryOnly{};
+  std::optional<SurfaceDeviceCounters> deviceCounters{};
   bool tileProbeRecorded{};
   std::uint64_t tileMapReplays{}, tileMapSkips{};
 };

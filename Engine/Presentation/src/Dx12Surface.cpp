@@ -45,6 +45,9 @@
 #include <vector>
 #include <windows.h>
 #include <wrl/client.h>
+#if defined(NEXORA_HAS_NVIDIA_GPM) || defined(NEXORA_HAS_INTEL_IGCL)
+#include "Dx12DeviceCounters.h"
+#endif
 #ifdef NEXORA_HAS_AMD_GPA
 #include "Dx12Performance.h"
 #endif
@@ -1439,6 +1442,12 @@ public:
 #ifdef NEXORA_HAS_AMD_GPA
     performance_.Close();
 #endif
+#ifdef NEXORA_HAS_INTEL_IGCL
+    intelCounters_.Close();
+#endif
+#ifdef NEXORA_HAS_NVIDIA_GPM
+    nvidiaCounters_.Close();
+#endif
     graphicsStats_ = {};
     computeStats_ = {};
     gpuQueries_.Reset();
@@ -1660,6 +1669,14 @@ private:
     }
   } graphicsStats_, computeStats_;
   void InitializeGpuTiming() {
+#ifdef NEXORA_HAS_INTEL_IGCL
+    if (diagnostics_.device.vendorId == 0x8086)
+      intelCounters_.Open(device_->GetAdapterLuid());
+#endif
+#ifdef NEXORA_HAS_NVIDIA_GPM
+    if (diagnostics_.device.vendorId == 0x10de)
+      nvidiaCounters_.Open(factory_.Get(), diagnostics_.device.deviceId);
+#endif
 #ifdef NEXORA_HAS_AMD_GPA
     if (diagnostics_.device.vendorId == 0x1002)
       performance_.Open(device_.Get());
@@ -1742,6 +1759,12 @@ private:
         if (std::isfinite(rate))
           timing.memoryBandwidthGBps = rate;
       }
+#endif
+#ifdef NEXORA_HAS_INTEL_IGCL
+      intelCounters_.Collect(timing);
+#endif
+#ifdef NEXORA_HAS_NVIDIA_GPM
+      nvidiaCounters_.Collect(timing);
 #endif
       timing.tileProbeRecorded =
           visibility_[slot].replays || visibility_[slot].probeIndex < Visibility::Limit;
@@ -2786,6 +2809,12 @@ private:
   UINT frames_{}, frame_{};
   PresentMode mode_{};
   bool gpuTimingEnabled_{};
+#ifdef NEXORA_HAS_INTEL_IGCL
+  detail::IntelDeviceCounters intelCounters_;
+#endif
+#ifdef NEXORA_HAS_NVIDIA_GPM
+  detail::NvidiaDeviceCounters nvidiaCounters_;
+#endif
 #ifdef NEXORA_HAS_AMD_GPA
   detail::Dx12Performance<kMaximumFrames> performance_;
 #endif

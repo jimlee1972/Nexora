@@ -234,6 +234,26 @@ public:
       else
         out << "null";
     };
+    out << R"(,"device_counters":)";
+    if (const auto &sample = drained.deviceCounters) {
+      const bool intel = sample->readGBps.has_value();
+      out << std::setprecision(17) << R"({"source":")" << (intel ? "Intel_IGCL" : "NVIDIA_NVML_GPM")
+          << R"(","scope":"device","observed_submission":)" << sample->observedSubmission
+          << R"(,"interval_ms":)" << sample->intervalMilliseconds;
+      if (intel) {
+        out << R"(,"read_gbps":)";
+        number(sample->readGBps);
+        out << R"(,"write_gbps":)";
+        number(sample->writeGBps);
+      } else {
+        out << R"(,"sm_occupancy_percent":)";
+        number(sample->smOccupancyPercent);
+        out << R"(,"dram_utilization_percent":)";
+        number(sample->dramUtilizationPercent);
+      }
+      out << '}';
+    } else
+      out << "null";
     out << R"(,"hardware_counters":)";
     if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps ||
         drained.localVideoMemoryBytes) {

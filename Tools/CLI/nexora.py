@@ -1152,6 +1152,58 @@ def failure(code, message):
     return {"ok": False, "code": code, "message": message}
 
 
+def summarize_device_counters(gpu, last):
+    counters = gpu.get("device_counters")
+    if counters is None:
+        return
+    require(
+        isinstance(counters, dict)
+        and gpu.get("backend") == "dx12"
+        and counters.get("scope") == "device"
+        and type(counters.get("observed_submission")) is int
+        and 0 < counters["observed_submission"] <= last
+        and type(counters.get("interval_ms")) in (int, float)
+        and 0 < counters["interval_ms"] <= sys.float_info.max,
+        "Invalid GPU device counter window",
+    )
+    source = counters.get("source")
+    if source == "Intel_IGCL":
+        require(
+            all(
+                type(counters.get(field)) in (int, float)
+                and 0 <= counters[field] <= sys.float_info.max / 2
+                for field in ("read_gbps", "write_gbps")
+            )
+            and "sm_occupancy_percent" not in counters
+            and "dram_utilization_percent" not in counters,
+            "Invalid IGCL memory rates",
+        )
+        counters["total_gbps"] = counters["read_gbps"] + counters["write_gbps"]
+    else:
+        fields = ("sm_occupancy_percent", "dram_utilization_percent")
+        require(
+            source == "NVIDIA_NVML_GPM"
+            and counters["interval_ms"] > 100
+            and all(
+                field in counters
+                and (
+                    counters[field] is None
+                    or (
+                        type(counters[field]) in (int, float)
+                        and 0 <= counters[field] <= 100
+                    )
+                )
+                for field in fields
+            )
+            and any(counters[field] is not None for field in fields)
+            and not any(
+                field in counters for field in ("read_gbps", "write_gbps", "total_gbps")
+            ),
+            "Invalid NVML GPM percentages",
+        )
+    counters["submissions_since_observation"] = last - counters["observed_submission"]
+
+
 def summarize_gpu(gpu):
     times = []
     intervals = {
@@ -1620,6 +1672,7 @@ def summarize_gpu(gpu):
         cycles["highest_cycle_stages"] = [
             k for k in stages if peak and cycles[k] == peak
         ]
+    summarize_device_counters(gpu, last)
     hardware = gpu.get("hardware_counters")
     occupancy = bandwidth = None
     if hardware is not None:

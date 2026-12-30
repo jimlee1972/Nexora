@@ -313,6 +313,53 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, pipeline_statistics=partial))
         self.assertIsNone(partial["fragments_per_vertex"])
 
+    def test_device_counters(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        gpu = {
+            "backend": "dx12",
+            "samples": [{"submission": 3, "milliseconds": 1.0}],
+            "last_submission": 3,
+        }
+        intel = {
+            "source": "Intel_IGCL",
+            "scope": "device",
+            "interval_ms": 21.5,
+            "observed_submission": 2,
+            "read_gbps": 1.75,
+            "write_gbps": 0,
+        }
+        nv = {
+            "source": "NVIDIA_NVML_GPM",
+            "scope": "device",
+            "interval_ms": 101,
+            "observed_submission": 3,
+            "sm_occupancy_percent": 0,
+            "dram_utilization_percent": None,
+        }
+        summarize(dict(gpu, device_counters=intel))
+        self.assertEqual(intel["total_gbps"], 1.75)
+        self.assertEqual(intel["submissions_since_observation"], 1)
+        report = dict(gpu, device_counters=nv)
+        summarize(report)
+        self.assertIsNone(report.get("hardware_counters"))
+        self.assertNotIn("total_gbps", nv)
+        for bad in (
+            intel | {"source": "unknown"},
+            intel | {"interval_ms": float("nan")},
+            intel | {"read_gbps": True},
+            intel | {"write_gbps": -1},
+            intel | {"observed_submission": 4},
+            intel | {"scope": "graphics_command_buffer"},
+            nv | {"sm_occupancy_percent": None},
+            nv | {"interval_ms": 100},
+            nv | {"dram_utilization_percent": 101},
+            nv | {"write_gbps": 2},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, device_counters=bad))
+        with self.assertRaises(ValueError):
+            summarize(dict(report, backend="vulkan"))
+
     def test_hardware_counters(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         hardware = {

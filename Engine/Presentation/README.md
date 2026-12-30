@@ -1439,6 +1439,32 @@ GB/s using the same submission's positive graphics GPU duration. This
 is average local memory traffic over that interval. It excludes separate
 compute and copy lists. No estimate of peak bandwidth is made.
 
+Two optional x64 D3D12 integrations expose adapter-wide samples in
+`SurfaceGpuTiming::deviceCounters`. Both options default to off. Use a
+compatible driver and the SDK headers below. The timed surface loads
+only the matching vendor library from the Windows system directory.
+It starts a baseline during timing setup, checks for a new interval at
+graphics completion and releases vendor handles on teardown. Sampling
+adds synchronous driver calls without waiting for another frame.
+Other queues, surfaces and processes can contribute to these readings.
+
+- `NEXORA_ENABLE_INTEL_IGCL` uses `NEXORA_IGCL_INCLUDE_DIR` with
+  `igcl_api.h` and the driver’s `ControlLib.dll`. It matches the DXGI
+  adapter LUID and requires one local memory module with v1 read and
+  write counters. Polls are at least 10 ms apart. Each rate divides
+  the byte delta by the IGCL microsecond delta and 1,000. Regressing
+  counters reset the baseline. System memory and multiple independent
+  module clocks are excluded.
+- `NEXORA_ENABLE_NVIDIA_GPM` uses `NEXORA_NVML_INCLUDE_DIR` with a
+  GPM-capable `nvml.h` and the driver’s `nvml.dll`. DXGI and NVML must
+  each have a unique matching PCI vendor and device ID. The device must
+  advertise GPM support. Two reusable samples track SM occupancy and
+  DRAM utilization with more than 100 ms between host observations.
+  No streaming settings or clocks are changed.
+
+Missing or ambiguous devices and short captures can leave the sample
+absent. Supported driver and device combinations need native verification.
+
 Metal on macOS 11 or later
 can sample the common statistics set at stage boundaries for the first scene,
 Sprite or UI render pass. It marks the narrower scope and omits compute.

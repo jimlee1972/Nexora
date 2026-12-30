@@ -816,6 +816,22 @@ and 1,000,000 for the same submission. A zero or missing duration leaves
 the rate null. The Metal common counter sets expose neither wave occupancy
 nor DRAM bandwidth.
 
+For D3D12, inspect `gpu.device_counters` separately. This optional
+`device` scope includes all processes and queues. `observed_submission`
+identifies when Player read the result. CLI and MCP report
+`submissions_since_observation` when a later completion reuses it.
+`interval_ms` is the sampling window, independent of frame duration.
+
+- `Intel_IGCL` reports `read_gbps`, `write_gbps` and their derived
+  `total_gbps` in decimal GB/s over a device timestamp interval.
+- `NVIDIA_NVML_GPM` reports `sm_occupancy_percent` and
+  `dram_utilization_percent` over a host interval exceeding 100 ms.
+  Each percentage may be null. DRAM utilization measures a fraction
+  of theoretical bandwidth and does not yield an absolute byte rate.
+
+The launcher leaves pipeline statistics unchanged by these samples.
+Short runs and unsupported configurations may return null.
+
 Metal can independently report `gpu.render_cycles` for one render pass.
 `highest_cycle_stages` lists all stages tied for the largest nonzero count
 among vertex, fragment and render target. Stage activity can overlap. Use
