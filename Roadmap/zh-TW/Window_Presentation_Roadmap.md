@@ -10,7 +10,7 @@ Vulkan [佇列計時](../../Engine/Presentation/README.md#queue-and-compute-inte
 
 手動[串流記憶體壓力測試](../../Engine/Presentation/README.md#streaming-memory-soak)涵蓋雙視窗、貼圖整理、圖塊更新、提交後重建裝置、畫素讀回與存活配置量測。僅完成靜態檢查，原生執行待辦。
 
-Player 最多動態管理三層稀疏 Mip，預取相鄰圖塊時不擴大 Heap。D3D12 與 Vulkan 依繪製可見性查詢調整稀疏頁面優先序。Metal 依已完成的 GPU 圖塊回饋選擇驅逐對象，擴容時在 GPU 內複製保留區域。原生驗收待辦。
+Player 最多動態管理三層稀疏 Mip，預取相鄰圖塊時不擴大 Heap。D3D12 與 Vulkan 依繪製可見性調整稀疏頁面優先序，可每幀額外檢查一個 Mip 圖塊的取樣範圍。Metal 依已完成的 GPU 圖塊回饋選擇驅逐對象，擴容時在 GPU 內複製保留區域。原生驗收待辦。
 
 可啟用 [Sprite 圖集稀疏駐留](../../Engine/Presentation/README.md#sparse-sprite-atlases)，在 D3D12、Vulkan、Metal 更新多個取樣區域並保留過濾邊界。像素案例涵蓋尚未結束的讀取、重用、擴充、獨立複製佇列統計、移動遮罩與自發光共用圖集及改用完整貼圖。Vulkan 選擇佇列前會檢查 BC 區塊與邊界限制。規劃測試涵蓋縮減初始配置與擴充受拒後重選可重用圖塊。僅完成靜態檢查，原生驗收待辦。
 

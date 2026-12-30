@@ -171,6 +171,8 @@ bool CreateTwoDLinearProgram(bool instanced, bool composite, bool nearest,
   if (!composite && !filter)
     pipeline.RTVFormats[1] = DXGI_FORMAT_R16G16B16A16_FLOAT;
   pipeline.SampleDesc.Count = 1;
+  if (!composite && !filter)
+    CreateTilePipeline(pipeline, 4 + (instanced ? 2 : 0) + nearest);
   return SUCCEEDED(device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&output)));
 }
 bool CreateTwoDLinearPipelines() {
@@ -676,8 +678,10 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
       diagnostics_.spriteGpuInstances += c.instanceCount;
     } else
       commands_->DrawIndexedInstanced(c.elementCount, 1, c.indexOffset, c.vertexOffset, 0);
-    if (tracked)
+    if (tracked) {
       EndVisibility();
+      ProbeTile(c, true, texture.nearest);
+    }
     ++f.pending.work[1];
     if (transform.emission[3] > 0)
       ++diagnostics_.twoDEmissionDraws;

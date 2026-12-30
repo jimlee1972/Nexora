@@ -700,8 +700,10 @@ public:
         commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
                                         command.vertexOffset, 0);
       }
-      if (tracked)
+      if (tracked) {
         EndVisibility();
+        ProbeTile(command, false, nearest);
+      }
       ++diagnostics_.nativeUiDrawCalls;
     }
     uiDrawn_ = true;
@@ -1413,6 +1415,8 @@ public:
       root.Reset();
     twoDShadowPipeline_.Reset();
     meshResidency_.Clear(diagnostics_.sceneGeometryResidency);
+    tilePipelines_ = {};
+    tileShader_.Reset();
     visibilityHeap_.Reset();
     visibilityData_.Reset();
     visibility_ = {};
@@ -1701,6 +1705,7 @@ private:
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
                                  skinTimed_[slot], {computeTimed_[slot], compute.ms},
                                  {copyTimed_[slot], copy.ms})) {
+      timing.tileProbeRecorded = visibility_[slot].probeIndex < Visibility::Limit;
       if (auto g = graphicsStats_.Read(slot)) {
         SurfacePipelineStatistics counters{g->VSInvocations, g->PSInvocations, g->CSInvocations};
         if (computeTimed_[slot]) {
@@ -1763,7 +1768,7 @@ private:
     D3D12_ROOT_PARAMETER parameters[4]{};
     parameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
     parameters[0].Constants.ShaderRegister = 0;
-    parameters[0].Constants.Num32BitValues = 8;
+    parameters[0].Constants.Num32BitValues = 16;
     parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     parameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     parameters[1].DescriptorTable.NumDescriptorRanges = 1;
@@ -1861,9 +1866,11 @@ private:
     pipeline.SampleDesc.Count = 1;
     if (FAILED(device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&uiPipeline_))))
       return false;
+    CreateTilePipeline(pipeline, 0);
     pipeline.pRootSignature = uiNearestRootSignature_.Get();
     if (FAILED(device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&uiNearestPipeline_))))
       return false;
+    CreateTilePipeline(pipeline, 1);
     vertex.Reset();
     if (FAILED(D3DCompile(shader.data(), shader.size(), "NexoraSprite", nullptr, nullptr,
                           "SpriteMain", "vs_5_0", 0, 0, &vertex, &errors)))
@@ -1884,7 +1891,9 @@ private:
     pipeline.pRootSignature = uiRootSignature_.Get();
     if (FAILED(device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&spritePipeline_))))
       return false;
+    CreateTilePipeline(pipeline, 2);
     pipeline.pRootSignature = uiNearestRootSignature_.Get();
+    CreateTilePipeline(pipeline, 3);
     return SUCCEEDED(
         device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&spriteNearestPipeline_)));
   }

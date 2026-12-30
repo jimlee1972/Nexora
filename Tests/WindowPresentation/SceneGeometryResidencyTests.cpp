@@ -242,6 +242,23 @@ void CheckSparseAtlas() {
   style.emission[3] = 1;
   Require(prepare(6) && cache.Active() && cache.Diagnostics().updates == 2,
           "identical emission coverage reloaded a resident window");
+  SparseAtlasCache::Visibility replay{};
+  Require(cache.Track(replay, 6, draw.world, cmd) && !cache.Probe(replay, cmd) &&
+              cache.Track(replay, 6, draw.overlay, cmd),
+          "tile probe draw rotation failed");
+  auto constants = cache.Probe(replay, cmd);
+  Require(constants && constants->rectangle == std::array<float, 4>{256, 896, 384, 1024} &&
+              constants->extent == std::array<float, 4>{1024, 1024, 0, 0} &&
+              constants->bounds == cmd.sampleBounds && !cache.Probe(replay, cmd) &&
+              replay.probeIndex == 2 && replay.count == 3,
+          "wrong probe tile or duplicate replay");
+  replay.submitted = true;
+  constexpr std::array<std::uint64_t, 3> sample{1, 1, 1};
+  cache.ApplyVisibility(replay, sample);
+  Require(cache.Diagnostics().tileProbes == 1 && cache.Diagnostics().tileProbeHits == 1 &&
+              cache.Diagnostics().visibilitySamples == 7 &&
+              cache.Diagnostics().probesByMip[0] == 1 && cache.Diagnostics().hitsByMip[0] == 1,
+          "probe double-counted as ordinary draw");
   // A full-image mask still exceeds the allowed sparse coverage.
   auto full = std::make_shared<SpriteMaskStack>();
   full->textures[0] = 45;
@@ -252,6 +269,8 @@ void CheckSparseAtlas() {
   Require(prepare(7) && !cache.Active() && !cache.Diagnostics().sourceBytes &&
               cache.Diagnostics().denseFallbacks == 1,
           "large mask did not become dense");
+  cache.ApplyVisibility(replay, sample);
+  Require(cache.Diagnostics().tileProbes == 1, "retired tile accepted probe");
   cmd.spriteMask.reset();
   draw.lighting = nullptr;
   SparseAtlas warm;

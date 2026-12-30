@@ -54,6 +54,8 @@ struct SparseAtlasDiagnostics final {
   std::uint64_t multiLevelAtlases{}, secondaryTiles{}, deviceCopyBytes{};
   std::uint64_t predictedTiles{}, feedbackSamples{}, feedbackHotTiles{};
   std::uint64_t visibilitySamples{}, visibleDraws{};
+  std::uint64_t tileProbes{}, tileProbeHits{};
+  std::array<std::uint64_t, 3> probesByMip{}, hitsByMip{};
 };
 
 struct SurfaceMemoryUsage final {
@@ -197,6 +199,7 @@ struct SurfaceGpuTiming final {
   std::optional<SurfacePipelineStatistics> pipelineStatistics{};
   std::optional<SurfaceRenderCycles> renderCycles{};
   std::optional<double> shaderOccupancyPercent{}, memoryBandwidthGBps{};
+  bool tileProbeRecorded{};
 };
 
 // Copied observations of geometry-prefix reuse, independent of instance/material uploads.

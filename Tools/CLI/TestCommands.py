@@ -510,6 +510,17 @@ class Commands(unittest.TestCase):
         }
         summarize(dict(gpu, sparse_atlas=layered))
         self.assertEqual(layered["host_staged_bytes"], 327680)
+        probed = atlas | {
+            "visibility_samples": 2,
+            "visible_draws": 1,
+            "tile_probes": 1,
+            "tile_probe_hits": 1,
+        }
+        probed.update(probes_by_mip=[0, 1, 0], hits_by_mip=[0, 1, 0])
+        summarize(dict(gpu, sparse_atlas=probed))
+        for hits in ([0, 1], [0, True, 0], [0, 0, 0], [1, 0, 0]):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, sparse_atlas=probed | {"hits_by_mip": hits}))
         summarize(
             dict(
                 gpu, sparse_atlas=atlas | {"visibility_samples": 2, "visible_draws": 1}
@@ -542,6 +553,19 @@ class Commands(unittest.TestCase):
             {"replacements": 4},
             {"recycled_tiles": 3},
             {"visibility_samples": 1, "visible_draws": 2},
+            {
+                "visibility_samples": 1,
+                "visible_draws": 1,
+                "tile_probes": 2,
+                "tile_probe_hits": 0,
+            },
+            {
+                "visibility_samples": 1,
+                "visible_draws": 1,
+                "tile_probes": 1,
+                "tile_probe_hits": 2,
+            },
+            {"tile_probes": 1},
             {"visibility_samples": True, "visible_draws": 0},
             {"visible_draws": 0},
             {"reserve_reductions": True},

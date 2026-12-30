@@ -901,7 +901,14 @@ across those samples. Zero samples provide no evidence of GPU inactivity.
 D3D12 and Vulkan report `visibility_samples` for completed sparse draw
 queries accepted by the cache. `visible_draws` counts the subset with
 nonzero coverage. These counters describe draws, including instanced
-batches. They cannot measure tile accesses or determine a sampled mip.
+batches. A separate `tile_probes` count tracks accepted mip-specific
+footprint tests. `tile_probe_hits` counts positive results. `probes_by_mip`
+and `hits_by_mip` split these totals across the first three levels of
+the selected mip chain. A miss describes only the chosen draw and tile.
+`tile_probe_recorded` flags each retained GPU sample that includes an
+extra draw with color writes disabled. `gpu.tile_probe_submissions` sums
+these flags. Replays affect timings and pipeline counters even when a
+stale result is discarded.
 A fallback counts selection of the dense path even if its admission later fails.
 
 ### Compare live GPU allocations

@@ -125,8 +125,21 @@ D3D12 and Vulkan record optional occlusion queries around up to 16 draws
 with a sparse base texture per frame in the UI and linear world paths.
 A nonzero sample count warms the conservative filtered footprint of that
 draw across tiled mips. This includes all instances of a visible batch,
-even if only one instance contributes. It cannot identify the actual mip
-sampled or distinguish individual texture fetches. The cache merges
+even if only one instance contributes.
+
+When the optional tile pipeline is available, one draw per frame can be
+replayed with color writes disabled. Selection rotates over tracked draws
+and candidate pages. The fragment shader queries the base sampler's LOD at
+the original clamped UV, then discards fragments outside the selected mip
+and tile. It tests point sampling or the bilinear footprint at adjacent
+mips. The second occlusion query replaces the coarse hint for that page
+and draw only. Mask and emission fetches are outside the probe. The result covers
+only the sampled footprint.
+
+D3D12 compiles the optional pixel shader once per surface. Vulkan builds
+the probe when glslangValidator is available at configuration time.
+Without a probe pipeline the ordinary visibility path still runs.
+Replay work contributes to GPU timing and invocation counts. The cache merges
 overlapping draws for the same frame. It checks the original atlas
 generation and page binding before using any result. GPU feedback expires
 after eight frames without a new observation. The surface consumes results

@@ -1368,6 +1368,31 @@ def summarize_gpu(gpu):
                 and (not sparse["visibility_samples"] or sparse["creations"]),
                 "Invalid sparse draw visibility",
             )
+        if "tile_probes" in sparse or "tile_probe_hits" in sparse:
+            require(
+                type(sparse.get("tile_probes")) is int
+                and type(sparse.get("tile_probe_hits")) is int
+                and 0
+                <= sparse["tile_probe_hits"]
+                <= sparse["tile_probes"]
+                <= sparse.get("visibility_samples", -1),
+                "Invalid sparse mip tile feedback",
+            )
+        if "probes_by_mip" in sparse or "hits_by_mip" in sparse:
+            probes = sparse.get("probes_by_mip")
+            hits = sparse.get("hits_by_mip")
+            require(
+                isinstance(probes, list)
+                and isinstance(hits, list)
+                and len(probes) == len(hits) == 3
+                and all(
+                    type(n) is int and type(k) is int and 0 <= k <= n
+                    for n, k in zip(probes, hits, strict=True)
+                )
+                and sum(probes) == sparse.get("tile_probes")
+                and sum(hits) == sparse.get("tile_probe_hits"),
+                "Invalid sparse per-mip probe counters",
+            )
         if "reserve_reductions" in sparse:
             require(
                 type(sparse["reserve_reductions"]) is int
@@ -1457,7 +1482,11 @@ def summarize_gpu(gpu):
                 "Texture accounting mismatch",
             )
     last = 0
+    gpu["tile_probe_submissions"] = 0
     for sample in gpu["samples"]:
+        replay = sample.get("tile_probe_recorded", False)
+        require(type(replay) is bool, "Invalid tile probe flag")
+        gpu["tile_probe_submissions"] += int(replay)
         submitted = sample.get("compute_submitted", False)
         require(
             type(submitted) is bool and (submitted or sample.get("compute_ms") is None),

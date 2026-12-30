@@ -1498,6 +1498,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
         ",\"sparse_feedback_hot_tiles\":" + std::to_string(gpu.sparseAtlases.feedbackHotTiles) +
         ",\"sparse_visibility_samples\":" + std::to_string(gpu.sparseAtlases.visibilitySamples) +
         ",\"sparse_visible_draws\":" + std::to_string(gpu.sparseAtlases.visibleDraws) +
+        ",\"sparse_tile_probes\":" + std::to_string(gpu.sparseAtlases.tileProbes) +
+        ",\"sparse_tile_probe_hits\":" + std::to_string(gpu.sparseAtlases.tileProbeHits) +
         ",\"sparse_recycled_tiles\":" + std::to_string(gpu.sparseAtlases.recycledTiles) +
         ",\"sparse_dense_fallbacks\":" + std::to_string(gpu.sparseAtlases.denseFallbacks) +
         ",\"stream_evictions\":" + std::to_string(atlasEvictions) +

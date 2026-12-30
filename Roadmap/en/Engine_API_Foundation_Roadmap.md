@@ -37,7 +37,7 @@ windows recycle tiles outside the filtering footprint. Staging pressure
 reduces the batch size before eviction.
 D3D12 and Vulkan can extend backing in place for up to 256 additional pages.
 Metal supports a configurable initial reserve and replacement on overflow.
-Player plans up to three sparse mip levels and predicts adjacent tiles without enlarging the heap. D3D12 and Vulkan use draw visibility queries to prioritize sparse pages. Metal uses completed GPU tile feedback for eviction and copies retained regions on the device during heap growth. Native acceptance is pending.
+Player plans up to three sparse mip levels and predicts adjacent tiles without enlarging the heap. D3D12 and Vulkan use draw visibility and an optional one-tile mip footprint probe per frame to prioritize sparse pages. Metal uses completed GPU tile feedback for eviction and copies retained regions on the device during heap growth. Native acceptance is pending.
 
 [Player Sprite atlases](../../Engine/Presentation/README.md#sparse-sprite-atlases)
 also update disjoint UV regions, including masks and transformed emission,

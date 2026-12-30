@@ -34,6 +34,9 @@
 #if defined(NEXORA_SCENE_SKIN_SPIRV)
 #include "SceneSkinSpirv.h"
 #endif
+#if defined(NEXORA_SPARSE_TILE_SPIRV)
+#include "SparseTileSpirv.h"
+#endif
 #define NEXORA_HAS_NATIVE_UI_SHADERS 1
 #if defined(__linux__)
 #include <X11/Xlib.h>
@@ -1515,8 +1518,10 @@ public:
         vkCmdDrawIndexed(frame.commands, command.elementCount, 1, command.indexOffset,
                          command.vertexOffset, 0);
       }
-      if (tracked)
+      if (tracked) {
         EndVisibility(frame);
+        ProbeTile(frame, command, false);
+      }
       ++diagnostics_.nativeUiDrawCalls;
     }
     vkCmdEndRenderPass(frame.commands);
@@ -2009,6 +2014,7 @@ private:
     if (detail::CompleteGpuFrame(timing, frame.timingSequence, timing.source, graphics,
                                  frame.skinDispatched, {frame.computing, compute},
                                  {frame.copying, copy})) {
+      timing.tileProbeRecorded = frame.visibility.probeIndex < Visibility::Limit;
       if (frame.performance)
         performance_.Read(device_, frame.performance, timing);
       // Results are ordered by the set bits in VkQueryPipelineStatisticFlagBits.
@@ -2503,6 +2509,7 @@ private:
     DestroyFrameRetirements(frame);
   }
   void DestroyUiResources(bool preserve_textures = false) {
+    DestroyTilePipelines(0);
     if (spritePipeline_)
       vkDestroyPipeline(device_, spritePipeline_, nullptr);
     spritePipeline_ = VK_NULL_HANDLE;
@@ -2605,7 +2612,7 @@ private:
     }
     VkPushConstantRange push{};
     push.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-    push.size = sizeof(float) * 8U;
+    push.size = sizeof(float) * 16U;
     VkPipelineLayoutCreateInfo layout{};
     layout.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     const VkDescriptorSetLayout uiLayouts[]{uiDescriptorLayout_, uiDescriptorLayout_,
@@ -2720,6 +2727,8 @@ private:
     pipeline.renderPass = uiRenderPass_;
     const auto result =
         vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr, &uiPipeline_);
+    if (result == VK_SUCCESS)
+      CreateTilePipeline(pipeline, 0);
     vkDestroyShaderModule(device_, fragment, nullptr);
     vkDestroyShaderModule(device_, vertex, nullptr);
     if (!Initialized(result, "vkCreateGraphicsPipelines (UI)"))
@@ -2750,6 +2759,8 @@ private:
     vertexInput.pVertexAttributeDescriptions = instanceAttributes;
     const auto spriteResult =
         vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr, &spritePipeline_);
+    if (spriteResult == VK_SUCCESS)
+      CreateTilePipeline(pipeline, 1);
     vkDestroyShaderModule(device_, fragment, nullptr);
     vkDestroyShaderModule(device_, vertex, nullptr);
     return Initialized(spriteResult, "vkCreateGraphicsPipelines (Sprite instances)");

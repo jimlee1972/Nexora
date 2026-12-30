@@ -2,6 +2,56 @@
 // Only graphics and an eligible Copy queue access the image contents.
 detail::SparseAtlasCache sparseAtlases_;
 VkQueue sparseQueue_{};
+std::array<VkPipeline, 4> tilePipelines_{};
+void CreateTilePipeline([[maybe_unused]] VkGraphicsPipelineCreateInfo pipeline,
+                        [[maybe_unused]] unsigned index) {
+#if defined(NEXORA_SPARSE_TILE_SPIRV)
+  if (!sparseAtlases_.Supported() || tilePipelines_[index])
+    return;
+  VkShaderModuleCreateInfo shader{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, nullptr, 0,
+                                  sizeof(nexoraSparseTileSpirv), nexoraSparseTileSpirv};
+  VkShaderModule fragment{};
+  if (vkCreateShaderModule(device_, &shader, nullptr, &fragment) != VK_SUCCESS)
+    return;
+  auto stages = std::array{pipeline.pStages[0], pipeline.pStages[1]};
+  stages[1].module = fragment;
+  pipeline.pStages = stages.data();
+  auto blend = *pipeline.pColorBlendState;
+  std::array<VkPipelineColorBlendAttachmentState, 2> disabled{};
+  blend.pAttachments = disabled.data();
+  pipeline.pColorBlendState = &blend;
+  if (vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr,
+                                &tilePipelines_[index]) != VK_SUCCESS)
+    tilePipelines_[index] = VK_NULL_HANDLE;
+  vkDestroyShaderModule(device_, fragment, nullptr);
+#endif
+}
+void DestroyTilePipelines(unsigned first) {
+  for (unsigned i = first; i < first + 2; ++i) {
+    if (tilePipelines_[i])
+      vkDestroyPipeline(device_, tilePipelines_[i], nullptr);
+    tilePipelines_[i] = VK_NULL_HANDLE;
+  }
+}
+void ProbeTile(Frame &frame, const UiDrawCommand &command, bool world) {
+  auto pipeline = tilePipelines_[(world ? 2 : 0) + (command.instanceCount ? 1 : 0)];
+  if (!pipeline)
+    return;
+  auto constants = sparseAtlases_.Probe(frame.visibility, command);
+  if (!constants)
+    return;
+  vkCmdBindPipeline(frame.commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+  vkCmdPushConstants(frame.commands, world ? twoDLinearLayout_ : uiPipelineLayout_,
+                     VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 16,
+                     sizeof(*constants), &*constants);
+  vkCmdBeginQuery(frame.commands, frame.visibilityPool, frame.visibility.probeIndex, 0);
+  if (command.instanceCount)
+    vkCmdDraw(frame.commands, 6, command.instanceCount, 0, command.firstInstance);
+  else
+    vkCmdDrawIndexed(frame.commands, command.elementCount, 1, command.indexOffset,
+                     command.vertexOffset, 0);
+  EndVisibility(frame);
+}
 bool PrepareSparseAtlases(const TwoDLinearDrawData &draw) {
   auto &frame = frames_[frame_];
   return sparseAtlases_.Prepare(

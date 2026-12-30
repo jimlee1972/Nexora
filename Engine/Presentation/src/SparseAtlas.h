@@ -40,6 +40,7 @@ struct SparseAtlas {
   std::array<Region, MaxTiledLevels> prior{}, last{}, current{};
   unsigned predicted{};
   std::uint64_t generation{}, sampleFrame{};
+  unsigned nextProbe{};
   std::vector<Tile> live;
   std::vector<Patch> patches;
 
@@ -471,7 +472,12 @@ public:
   // One bit per physical page. Capture no borrowed geometry or atlas pointers.
   // A visible draw can conservatively warm several tiles, including filter borders.
   struct Visibility {
-    static constexpr unsigned Limit = 16;
+    static constexpr unsigned Limit = 17; // 16 ordinary queries plus one filtered replay
+    unsigned probeIndex{Limit}, probePage{};
+    struct Constants {
+      std::array<float, 4> bounds, rectangle, extent;
+    };
+    static_assert(sizeof(Constants) == 48);
     struct Draw {
       std::uint64_t id{}, generation{}, frame{};
       std::bitset<256> pages{};
@@ -481,8 +487,9 @@ public:
     bool submitted{};
   };
   bool Track(Visibility &batch, std::uint64_t frame, UiDrawData data,
-             const UiDrawCommand &command) const {
-    if (batch.count >= Visibility::Limit || atlases_.empty())
+             const UiDrawCommand &command) {
+    if (batch.count >= Visibility::Limit - (batch.probeIndex == Visibility::Limit ? 1U : 0U) ||
+        atlases_.empty())
       return false;
     auto it = atlases_.find(command.textureId);
     if (it == atlases_.end())
@@ -502,12 +509,48 @@ public:
     if (draw.pages.none())
       return false;
     ++batch.count;
+    if (frame != probeFrame_) {
+      probeTarget_ = (probeTarget_ + 1) % std::max(1U, probeDraws_);
+      probeFrame_ = frame;
+    }
+    probeDraws_ = batch.count - (batch.probeIndex != Visibility::Limit);
     return true;
+  }
+  // Rotate through the prior frame's draws and each atlas's physical pages.
+  // The extra query immediately follows its source. The submitted draw and
+  // the probe share the same vertex data, bounds, sampler and scissor.
+  std::optional<Visibility::Constants> Probe(Visibility &batch, const UiDrawCommand &command) {
+    if (!batch.count || batch.count >= Visibility::Limit || batch.probeIndex != Visibility::Limit)
+      return {};
+    const auto &draw = batch.draws[batch.count - 1];
+    if (batch.count - 1 != probeTarget_ || command.textureId != draw.id)
+      return {};
+    auto it = atlases_.find(draw.id);
+    if (it == atlases_.end() || it->second.generation != draw.generation)
+      return {};
+    auto &a = it->second;
+    for (unsigned k = 0; k < a.live.size(); ++k) {
+      const auto i = static_cast<unsigned>((a.nextProbe + k) % a.live.size());
+      if (!draw.pages[i])
+        continue;
+      auto [box, level] = a.live[i];
+      batch.probePage = i;
+      batch.probeIndex = batch.count++;
+      a.nextProbe = i + 1;
+      return Visibility::Constants{
+          command.sampleBounds,
+          {float(box.x), float(box.y), float(box.x + box.width), float(box.y + box.height)},
+          {float(a.source.width >> level), float(a.source.height >> level), float(level),
+           float(a.source.nearest)}};
+    }
+    return {};
   }
   void ApplyVisibility(const Visibility &batch, std::span<const std::uint64_t> values) {
     if (!batch.submitted || values.size() != batch.count || batch.count > Visibility::Limit)
       return;
     for (unsigned j = 0; j < batch.count; ++j) {
+      if (j == batch.probeIndex)
+        continue;
       const auto &draw = batch.draws[j];
       auto it = atlases_.find(draw.id);
       if (it == atlases_.end() || it->second.generation != draw.generation)
@@ -520,7 +563,15 @@ public:
         if (draw.frame > a.visibilityFrame[i])
           a.heat[i] = 0;
         a.visibilityFrame[i] = draw.frame;
-        a.heat[i] |= values[j] != 0;
+        if (j + 1 == batch.probeIndex && batch.probeIndex < batch.count && i == batch.probePage) {
+          const bool hit = values[batch.probeIndex] != 0;
+          ++stats_.tileProbes;
+          stats_.tileProbeHits += hit;
+          ++stats_.probesByMip[a.live[i].level];
+          stats_.hitsByMip[a.live[i].level] += hit;
+          a.heat[i] |= hit;
+        } else
+          a.heat[i] |= values[j] != 0;
         applied = true;
       }
       if (applied) {
@@ -535,7 +586,8 @@ public:
   };
 
 private:
-  std::uint64_t cursor_{};
+  std::uint64_t cursor_{}, probeFrame_{};
+  unsigned probeTarget_{}, probeDraws_{};
   unsigned mipCursor_{};
 
 public:

@@ -5,6 +5,56 @@ using Visibility = detail::SparseAtlasCache::Visibility;
 std::array<Visibility, kMaximumFrames> visibility_{};
 ComPtr<ID3D12QueryHeap> visibilityHeap_;
 ComPtr<ID3D12Resource> visibilityData_;
+std::array<ComPtr<ID3D12PipelineState>, 8> tilePipelines_;
+ComPtr<ID3DBlob> tileShader_;
+void CreateTilePipeline(D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline, unsigned index) {
+  if (!visibilityHeap_)
+    return;
+  static constexpr char shader[] = R"(
+    Texture2D atlas : register(t0);
+    SamplerState filtering : register(s0);
+    cbuffer Probe : register(b0) {float4 transform; float4 bounds; float4 rectangle; float4 extent;};
+    float4 main(float4 pos : SV_Position,float2 uv : TEXCOORD0) : SV_Target {
+      uv=clamp(uv,bounds.xy,bounds.zw);
+      float lod=max(0.0,atlas.CalculateLevelOfDetail(filtering,uv));
+      bool nearest=extent.w!=0;
+      float low=nearest?floor(lod+0.5):floor(lod);
+      float high=nearest?low:ceil(lod);
+      float2 texel=clamp(uv*extent.xy-(nearest?0:0.5),float2(0,0),extent.xy-1);
+      float2 first=floor(texel),last=nearest?first:ceil(texel);
+      if(extent.z<low||extent.z>high||any(last<rectangle.xy)||any(first>=rectangle.zw))discard;
+      return 0;
+    }
+  )";
+  if (!tileShader_ && FAILED(D3DCompile(shader, sizeof(shader) - 1, "SparseTile", nullptr, nullptr,
+                                        "main", "ps_5_0", 0, 0, &tileShader_, nullptr)))
+    return;
+  pipeline.PS = {tileShader_->GetBufferPointer(), tileShader_->GetBufferSize()};
+  for (auto &target : pipeline.BlendState.RenderTarget)
+    target.RenderTargetWriteMask = 0;
+  tilePipelines_[index].Reset();
+  (void)device_->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&tilePipelines_[index]));
+}
+void ProbeTile(const UiDrawCommand &command, bool world, bool nearest) {
+  auto *pipeline =
+      tilePipelines_[(world ? 4 : 0) + (command.instanceCount ? 2 : 0) + nearest].Get();
+  if (!pipeline)
+    return;
+  auto &batch = visibility_[frame_];
+  auto constants = sparseAtlases_.Probe(batch, command);
+  if (!constants)
+    return;
+  commands_->SetPipelineState(pipeline);
+  commands_->SetGraphicsRoot32BitConstants(0, sizeof(*constants) / 4, &*constants, 4);
+  commands_->BeginQuery(visibilityHeap_.Get(), D3D12_QUERY_TYPE_BINARY_OCCLUSION,
+                        frame_ * Visibility::Limit + batch.probeIndex);
+  if (command.instanceCount)
+    commands_->DrawInstanced(6, command.instanceCount, 0, command.firstInstance);
+  else
+    commands_->DrawIndexedInstanced(command.elementCount, 1, command.indexOffset,
+                                    command.vertexOffset, 0);
+  EndVisibility();
+}
 bool BeginVisibility(const UiDrawData &data, const UiDrawCommand &command) {
   auto &batch = visibility_[frame_];
   if (!visibilityHeap_ || !sparseAtlases_.Track(batch, diagnostics_.acquiredFrames, data, command))

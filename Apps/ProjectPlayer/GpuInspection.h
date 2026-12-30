@@ -362,7 +362,16 @@ public:
         << sparse.deviceCopyBytes << R"(,"predicted_tiles":)" << sparse.predictedTiles
         << R"(,"feedback_samples":)" << sparse.feedbackSamples << R"(,"feedback_hot_tiles":)"
         << sparse.feedbackHotTiles << R"(,"visibility_samples":)" << sparse.visibilitySamples
-        << R"(,"visible_draws":)" << sparse.visibleDraws << '}';
+        << R"(,"visible_draws":)" << sparse.visibleDraws << R"(,"tile_probes":)"
+        << sparse.tileProbes << R"(,"tile_probe_hits":)" << sparse.tileProbeHits;
+    const auto byMip = [&](const auto &values) {
+      out << '[' << values[0] << ',' << values[1] << ',' << values[2] << ']';
+    };
+    out << R"(,"probes_by_mip":)";
+    byMip(sparse.probesByMip);
+    out << R"(,"hits_by_mip":)";
+    byMip(sparse.hitsByMip);
+    out << '}';
     out << R"(,"mesh_heap":)";
     if (!memory_ || !geometry.available)
       out << "null";
@@ -393,6 +402,7 @@ public:
       out << R"({"submission":)" << sample.completedSubmission << R"(,"milliseconds":)";
       const auto &duration = number;
       duration(sample.milliseconds);
+      out << R"(,"tile_probe_recorded":)" << (sample.tileProbeRecorded ? "true" : "false");
       out << R"(,"skin_dispatched":)" << (sample.skinDispatched ? "true" : "false")
           << R"(,"skin_ms":)";
       duration(sample.skinMilliseconds);

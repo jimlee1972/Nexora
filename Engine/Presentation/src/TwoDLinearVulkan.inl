@@ -146,6 +146,8 @@ bool CreateTwoDLinearProgram(bool instanced, bool composite, VkPipeline &output,
   pipeline.renderPass = filter ? twoDBloomPass_ : composite ? uiRenderPass_ : twoDLinearPass_;
   const auto result =
       vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr, &output);
+  if (result == VK_SUCCESS && !composite && !filter)
+    CreateTilePipeline(pipeline, instanced ? 3 : 2);
   vkDestroyShaderModule(device_, fragment, nullptr);
   vkDestroyShaderModule(device_, vertex, nullptr);
   return Initialized(result, "vkCreateGraphicsPipelines (linear 2D)");
@@ -391,6 +393,7 @@ void DestroyTwoDLinearFrame(TwoDLinearFrame &f) {
   UpdateTwoDResourceStats();
 }
 void DestroyTwoDLinear() {
+  DestroyTilePipelines(2);
   for (auto &f : twoDLinearFrames_)
     DestroyTwoDLinearFrame(f);
   for (auto pipeline : {twoDLinearPipeline_, twoDLinearInstancePipeline_,
@@ -870,8 +873,10 @@ SurfaceStatus RecordLinear(const TwoDLinearDrawData &data) override {
       diagnostics_.spriteGpuInstances += c.instanceCount;
     } else
       vkCmdDrawIndexed(frame.commands, c.elementCount, 1, c.indexOffset, c.vertexOffset, 0);
-    if (tracked)
+    if (tracked) {
       EndVisibility(frame);
+      ProbeTile(frame, c, true);
+    }
     ++f.pending.work[1];
     if (transform.emission[3] > 0)
       ++diagnostics_.twoDEmissionDraws;

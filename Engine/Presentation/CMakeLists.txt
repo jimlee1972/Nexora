@@ -30,6 +30,14 @@ if(NEXORA_ENABLE_NATIVE_BACKENDS AND NEXORA_ENABLE_VULKAN_BACKEND AND
   target_sources(NexoraPresentation PRIVATE src/VulkanSurface.cpp)
   find_program(NEXORA_SCENE_GLSLANG NAMES glslangValidator HINTS ENV VULKAN_SDK PATH_SUFFIXES Bin bin)
   if(NEXORA_SCENE_GLSLANG)
+    set(tile_header "${CMAKE_CURRENT_BINARY_DIR}/SparseTileSpirv.h")
+    set(tile_shader "${CMAKE_CURRENT_SOURCE_DIR}/shaders/sparse_tile.frag")
+    add_custom_command(OUTPUT "${tile_header}"
+      COMMAND "${NEXORA_SCENE_GLSLANG}" -V --target-env vulkan1.0 --vn nexoraSparseTileSpirv
+              -o "${tile_header}" "${tile_shader}"
+      DEPENDS "${tile_shader}" VERBATIM)
+    target_sources(NexoraPresentation PRIVATE "${tile_header}")
+    target_compile_definitions(NexoraPresentation PRIVATE NEXORA_SPARSE_TILE_SPIRV=1)
     set(skin_header "${CMAKE_CURRENT_BINARY_DIR}/SceneSkinSpirv.h")
     set(skin_shader "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene_skin.comp")
     add_custom_command(OUTPUT "${skin_header}"
