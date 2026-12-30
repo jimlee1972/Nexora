@@ -67,6 +67,10 @@ class Commands(unittest.TestCase):
         self.assertEqual(session.replacement_version(memoryview(payload)), 2)
         self.assertEqual(session.replacement_version(b"R1 1 0"), 1)
         self.assertEqual(session.replacement_version(b"1 0"), 0)
+        for g in (3, 10, 33):
+            payload3 = f"R3 {g} 3 ".encode() + b"x z 1"
+            self.assertEqual(session.replacement_version(payload3), g)
+            self.assertEqual(session.replacement_version(payload3.hex()), g)
         for damaged in (
             b"R2 0  1",
             b"R2 04 abcd 1",

@@ -84,7 +84,15 @@ int main(int argc, char **argv) {
     assert(active.Update(.016));
     const auto after = active.CaptureCheckpoint(&current);
     assert(current != handoff && after.status == Host::StateProbe::Status::Captured);
-    assert(!active.ReloadForCheckpoint(first, capture, handoff) && !handoff.empty());
+    auto next = handoff;
+    assert(active.ReloadForCheckpoint(first, capture, next) && next == current);
+    assert(active.Generation() == 3);
+    Host third(MakeHost());
+    assert(!third.LoadReplacement(first, next, 1) && !third.LoadReplacement(first, next, 34));
+    assert(third.LoadReplacement(first, next, 3));
+    assert(third.Generation() == 3 && third.GetReloadStats().successful_reloads == 2);
+    assert(!third.AcquireWork(2) && third.AcquireWork(3));
+    third.Unload();
     active.Unload();
     Host fresh(MakeHost());
     assert(!fresh.LoadReplacement(second, {}));

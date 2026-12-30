@@ -1554,6 +1554,15 @@ def active_session_media(steps, digests):
 
 
 def file_digest(path):
+    if isinstance(path, tuple):
+        if len(path) == 1:
+            return file_digest(path[0])
+        if path:
+            digest = hashlib.sha256(b"NexoraReloadChain1")
+            for item in path:
+                digest.update(bytes.fromhex(file_digest(item)))
+            return digest.hexdigest()
+
     if not path:
         return None
     digest = hashlib.sha256()
@@ -1966,14 +1975,16 @@ class SessionFile(ReplayFile):
         # Only inspect the marker and bounded length. Native migration
         # bytes may contain any value, including spaces and line endings.
         inline = isinstance(world, str)
-        prefix = binascii.unhexlify(world[:24]) if inline else bytes(world[:12])
+        prefix = binascii.unhexlify(world[:32]) if inline else bytes(world[:16])
         if not prefix.startswith(b"R"):
             return 0
         if prefix.startswith(b"R1 "):
             return 1
-        match = re.match(rb"R2 ([1-9][0-9]{0,6}) ", prefix)
+        match = re.match(rb"(?:R2 |R3 ([1-9][0-9]?) )([1-9][0-9]{0,6}) ", prefix)
         require(match is not None, "Invalid replacement marker")
-        size = int(match[1])
+        generation = int(match[1]) if match[1] else 2
+        require(not match[1] or 3 <= generation <= 33, "Invalid replacement generation")
+        size = int(match[2])
         end = match.end() + size
         length = len(world) // 2 if inline else len(world)
         require(
@@ -1982,7 +1993,7 @@ class SessionFile(ReplayFile):
             and (world[2 * end : 2 * end + 2] == "20" if inline else world[end] == 32),
             "Invalid replacement handoff",
         )
-        return 2
+        return generation
 
     def read_contents(self, stream, size, metadata_only):
         magic = stream.read(len(self.magic))
@@ -2062,7 +2073,7 @@ class SessionFile(ReplayFile):
                 step["name"] == "gameplay_reload_module" for step in record["steps"]
             )
             require(
-                reloads <= 1
+                reloads <= 32
                 and (
                     not reloads
                     or (data["replacement"] and module_coverage(record) == "captured")
@@ -2290,8 +2301,8 @@ class ControlledPlayer:
         ]
         if config.module:
             command.append("--gameplay-module=" + str(config.module))
-        if config.replacement:
-            command.append("--reload-module=" + str(config.replacement))
+        for candidate in config.replacement:
+            command.append("--reload-module=" + str(candidate))
         if resume_replacement:
             command.append("--resume-replacement")
         proc = subprocess.Popen(
@@ -2928,9 +2939,12 @@ class ControlledPlayer:
                             "conflict",
                             "Replay requires the same Player, package, module, backend, font and script",
                         )
-                resume_replacement = bool(
-                    saved and SessionFile.replacement_version(saved["world"]) == 2
+                generation = (
+                    SessionFile.replacement_version(saved["world"]) if saved else 0
                 )
+                if generation > len(self.config.replacement) + 1:
+                    return failure("conflict", "Missing replacement generation")
+                resume_replacement = generation >= 2
                 self.launch(
                     package, self.replay_backend, resume_replacement=resume_replacement
                 )
@@ -3002,7 +3016,7 @@ class ControlledPlayer:
                         if not reply["ok"] or (
                             resume_replacement
                             and (
-                                reply["result"].get("moduleGeneration") != 2
+                                reply["result"].get("moduleGeneration") != generation
                                 or file_digest(self.config.replacement)
                                 != saved["replacement"]
                             )
@@ -3422,9 +3436,13 @@ class Player:
         self.executable = Path(executable).resolve(strict=True)
         self.package = Path(package).resolve(strict=True) if package else None
         self.module = Path(module).resolve(strict=True) if module else None
-        self.replacement = (
-            Path(replacement).resolve(strict=True) if replacement else None
+        paths = (
+            replacement
+            if isinstance(replacement, (tuple, list))
+            else ([replacement] if replacement else [])
         )
+        require(len(paths) <= 32, "At most 32 replacement modules")
+        self.replacement = tuple(Path(p).resolve(strict=True) for p in paths)
         require(
             not self.module or self.module.is_file(),
             "Expected a trusted gameplay module",
@@ -3433,8 +3451,12 @@ class Player:
             not self.replacement
             or (
                 self.module
-                and self.replacement.is_file()
-                and not self.module.samefile(self.replacement)
+                and all(
+                    p.is_file()
+                    and not p.samefile(self.module)
+                    and not any(p.samefile(prior) for prior in self.replacement[:i])
+                    for i, p in enumerate(self.replacement)
+                )
             ),
             "Supply distinct trusted module files",
         )
@@ -3927,7 +3949,10 @@ def main():
         help="Trusted V3 module for controlled Player only",
     )
     parser.add_argument(
-        "--reload-module", type=Path, help="Distinct trusted V3 migration candidate"
+        "--reload-module",
+        type=Path,
+        action="append",
+        help="Distinct trusted V3 migration candidate",
     )
     parser.add_argument(
         "--font",

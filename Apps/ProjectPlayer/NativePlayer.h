@@ -11,6 +11,7 @@
 #include <chrono>
 #include <iostream>
 #include <thread>
+#include <vector>
 
 namespace nexora::player {
 
@@ -20,7 +21,7 @@ struct NativeOptions final {
   std::filesystem::path atlas_directory;
   std::filesystem::path
       gameplay_module; // Explicit trusted executable code; never package discovery.
-  std::filesystem::path reload_module;
+  std::vector<std::filesystem::path> reload_module;
   bool gpu_profile{}, capture_frame{}, control{}, resume_replacement{};
   std::uint32_t maximum_frames{}; // Zero runs until a real close request.
 };

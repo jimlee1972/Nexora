@@ -118,14 +118,15 @@ public:
   [[nodiscard]] StateProbe CaptureCheckpoint(std::vector<std::byte> *output);
   [[nodiscard]] bool RestoreCheckpoint(const std::vector<std::byte> &state);
   // Trusted, module-state-only Player. Export the exact handoff consumed
-  // by a successful first reload. Only the capture group may be supplied.
+  // by a successful reload. Only the capture group may be supplied.
   [[nodiscard]] bool ReloadForCheckpoint(const std::filesystem::path &library,
                                          const ReloadTransaction &guard,
                                          std::vector<std::byte> &handoff);
-  // Fresh host only. Restore generation two without loading the retired
+  // Fresh host only. Restore the saved generation without loading the retired
   // library. Its handoff precedes on_start, the current checkpoint follows.
   [[nodiscard]] bool LoadReplacement(const std::filesystem::path &library,
-                                     const std::vector<std::byte> &handoff);
+                                     const std::vector<std::byte> &handoff,
+                                     std::uint64_t generation = 2);
 
   struct ReloadStats final {
     std::uint64_t successful_reloads{};
@@ -174,7 +175,8 @@ private:
   [[nodiscard]] bool Create(NexoraGameModuleLoadV3Fn load, NexoraGameModuleV3 &module,
                             const NexoraGameplayHostV3 &host) const;
   [[nodiscard]] bool LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library,
-                                const std::vector<std::byte> *handoff = nullptr);
+                                const std::vector<std::byte> *handoff = nullptr,
+                                std::uint64_t generation = 1);
   [[nodiscard]] bool ReloadFile(const std::filesystem::path &library,
                                 FileStabilization stabilization, const ReloadTransaction *guard,
                                 std::vector<std::byte> *handoff);

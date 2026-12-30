@@ -72,8 +72,8 @@ and restore. An unexpected texture, missing pixels or mismatched source
 revision aborts the import. A file without this block still uses setup replay.
 The module work gate closes during state transfer.
 A failed candidate exits. This path requires a V3 module that accepts loading
-after startup when a module is present. A direct snapshot from the single
-authorized hot reload carries an `R2` marker and the exact pre-start migration
+after startup when a module is present. A direct snapshot after a hot reload carries an `R2` marker for generation two or
+`R3` and the generation number for later replacements and the exact pre-start migration
 bytes. Controlled reload guards both capture calls, including cached service
 writes. The launcher checks the replacement digest before and after activation.
 Its private `--resume-replacement` flag requires both authorized module paths.
@@ -163,8 +163,8 @@ Play World before module callbacks. Script replacement validates the complete
 candidate and entity before swapping. It preserves transforms and held controls.
 Trusted native V3 execution is separate. The original Player host's module-state
 reload contract requires migration support from both libraries. An explicitly
-supplied distinct `--reload-module=PATH` permits one successful replacement per
-run. Only use modules that confine migration, creation, startup and teardown
+supplied list of up to 32 distinct `--reload-module=PATH` options permits one
+successful replacement per entry in order. Failed candidates do not advance the list. Only use modules that confine migration, creation, startup and teardown
 effects to their own module state. World and external service mutations during
 those callbacks cannot be rolled back. The launcher never compiles or accepts
 executable code from a tool call. Native acceptance remains pending.

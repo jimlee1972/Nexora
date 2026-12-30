@@ -268,9 +268,9 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
       else
         return Usage();
     } else if (value.size() > 16 && EqualAscii(value.substr(0, 16), "--reload-module=")) {
-      if (!options.reload_module.empty())
+      if (options.reload_module.size() >= 32)
         return Usage();
-      options.reload_module = std::filesystem::absolute(ArgumentPath(argv[index] + 16));
+      options.reload_module.push_back(std::filesystem::absolute(ArgumentPath(argv[index] + 16)));
     } else if (value.size() > 18 && EqualAscii(value.substr(0, 18), "--gameplay-module=")) {
       if (has_gameplay)
         return Usage();
@@ -286,10 +286,15 @@ template <typename Char> int DispatchImpl(int argc, Char **argv) try {
   }
   if (options.resume_replacement && options.reload_module.empty())
     return Usage();
-  if (!options.reload_module.empty() &&
-      (!options.control || !has_gameplay ||
-       std::filesystem::equivalent(options.reload_module, options.gameplay_module)))
-    return Usage();
+  for (std::size_t i = 0; i < options.reload_module.size(); ++i) {
+    const auto &file = options.reload_module[i];
+    if (!options.control || !has_gameplay || !std::filesystem::is_regular_file(file) ||
+        std::filesystem::equivalent(file, options.gameplay_module))
+      return Usage();
+    for (std::size_t j = 0; j < i; ++j)
+      if (std::filesystem::equivalent(file, options.reload_module[j]))
+        return Usage();
+  }
   if (options.control && (has_frames || options.capture_frame || options.gpu_profile))
     return Usage();
   options.gpu_profile |= options.capture_frame;

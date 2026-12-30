@@ -27,6 +27,8 @@ class SpriteSession(unittest.TestCase):
         self.file = root / "sprites.nxsession"
         second = root / "second.so"
         shutil.copyfile(MODULE, second)
+        third = root / "third.so"
+        shutil.copyfile(MODULE, third)
         subprocess.run([FIXTURE, "--write-game", game], check=True, timeout=15)
         server, display = start_xvfb(XVFB, "1280x720x24")
         self.addCleanup(server.wait, timeout=5)
@@ -46,6 +48,8 @@ class SpriteSession(unittest.TestCase):
             MODULE,
             "--reload-module",
             second,
+            "--reload-module",
+            third,
             "--session-file",
             self.file,
             "session",
@@ -122,10 +126,12 @@ class SpriteSession(unittest.TestCase):
         self.assertEqual(saved["format"], "NexoraSession2")
         self.assertIn("Sprite handle restored at tick 2", logs["stderr"])
         launch = self.resave(saved, 3, 2)
-        _, resumed, step, _, logs = self.run_session(
+        _, resumed, step, third, last, _, logs = self.run_session(
             ("player_start", launch),
             ("player_snapshot", {}),
             ("player_step", {"frames": 1}),
+            ("gameplay_reload_module", {}),
+            ("player_session_save", {"sessionRevision": launch["sessionRevision"]}),
             ("player_stop", {}),
             ("player_logs", {}),
         )
@@ -137,6 +143,8 @@ class SpriteSession(unittest.TestCase):
         self.assertIn("Sprite import tick 3", logs["stderr"])
         self.assertIn("Sprite handle restored at tick 3", logs["stderr"])
 
+        self.assertEqual(third["moduleGeneration"], 3)
+        self.resave(last, 4, 3)
         # Recompute the outer checksum. Native validation must reject a wrong
         # resolved binding signature even with an otherwise intact payload.
         data = json.loads(self.file.read_bytes())

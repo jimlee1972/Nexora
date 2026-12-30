@@ -249,21 +249,24 @@ bool GameplayModuleHost::Load(const std::filesystem::path &library) {
 }
 
 bool GameplayModuleHost::LoadReplacement(const std::filesystem::path &library,
-                                         const std::vector<std::byte> &handoff) {
-  if (strict_transaction_ || handoff.empty() || handoff.size() > kMaximumStateBytes)
+                                         const std::vector<std::byte> &handoff,
+                                         std::uint64_t generation) {
+  if (generation < 2 || generation > 33 || strict_transaction_ || handoff.empty() ||
+      handoff.size() > kMaximumStateBytes)
     return false;
   auto candidate = DynamicLibrary::Open(library);
   if (!candidate)
     return false;
   std::scoped_lock lock(mutex_);
-  if (generation_ || !LoadLocked(candidate->Loader(), candidate.get(), &handoff))
+  if (generation_ || !LoadLocked(candidate->Loader(), candidate.get(), &handoff, generation))
     return false;
   static_cast<void>(candidate.release());
   return true;
 }
 
 bool GameplayModuleHost::LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrary *library,
-                                    const std::vector<std::byte> *handoff) {
+                                    const std::vector<std::byte> *handoff,
+                                    std::uint64_t generation) {
   if (loaded_ || generation_ == std::numeric_limits<std::uint64_t>::max())
     return false;
   if (strict_transaction_ && library && !library->unloadable) {
@@ -304,8 +307,8 @@ bool GameplayModuleHost::LoadLocked(NexoraGameModuleLoadV3Fn load, DynamicLibrar
   close_candidate.active = false;
   ++generation_;
   if (handoff) {
-    ++generation_;
-    reload_stats_.successful_reloads = 1;
+    generation_ = generation;
+    reload_stats_.successful_reloads = generation - 1;
     reload_stats_.migrated_bytes = static_cast<std::uint32_t>(handoff->size());
   }
   reload_failure_ = ReloadFailure::None;
@@ -492,7 +495,7 @@ bool GameplayModuleHost::ReloadLocked(NexoraGameModuleLoadV3Fn load,
   };
   if (!loaded_)
     return reject(ReloadFailure::NotLoaded);
-  if (handoff && generation_ != 1)
+  if (handoff && generation_ >= 33)
     return reject(ReloadFailure::RestartRequired);
   if (library_ != nullptr && candidate_library == nullptr)
     return reject(ReloadFailure::InvalidCandidate);

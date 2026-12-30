@@ -97,6 +97,8 @@ Eligible snapshots restore a verified hot-reloaded V3 generation at startup.
 New files retain the original migration handoff so only the replacement
 starts. The current state is imported after host bindings are restored.
 Older snapshots retain their original startup migration sequence.
+An ordered list of up to 32 trusted replacements can resume the saved generation
+and continue migration. Generation-three process validation is pending.
 Direct saves retain the current 3D physics, joints, animation tracks, blend
 clocks, skin weights, canvas, render controls and script generation. Unloaded
 bindings are pruned. Only current WAVE and TGA bindings are rechecked.

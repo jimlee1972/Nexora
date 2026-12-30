@@ -74,22 +74,25 @@ class PlayerControl {
   }
   bool PrepareSession(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module,
                       runtime::GameSceneSession *session, std::string bytes,
-                      const std::filesystem::path &library) {
+                      std::span<const std::filesystem::path> library) {
     if (prepared_ || tick_ || running_ || !pending_.empty())
       return false;
     if (bytes.size() > session_wire::kMaxBytes)
       return false;
     std::istringstream in(std::move(bytes));
+    std::uint64_t generation = 2;
     const bool replacement = in.peek() == 'R';
     if (replacement != (resumeReplacement_ || module.GetReloadStats().successful_reloads == 1))
       return false;
     if (replacement) {
       std::string tag;
-      if (!(in >> tag) || tag != (resumeReplacement_ ? "R2" : "R1"))
+      if (!(in >> tag) || (resumeReplacement_ ? (tag != "R2" && tag != "R3") : tag != "R1"))
         return false;
       if (resumeReplacement_) {
         std::size_t length{};
-        if (library.empty() || module.Generation() || !(in >> length) || !length ||
+        if (tag == "R3" && (!(in >> generation) || generation < 3 || generation > 33))
+          return false;
+        if (generation - 1 > library.size() || module.Generation() || !(in >> length) || !length ||
             length > module.kMaximumStateBytes || in.get() != ' ')
           return false;
         handoff_.resize(length);
@@ -108,7 +111,8 @@ class PlayerControl {
       return false;
     // Reproduce the replacement's original pre-start import. The retired
     // binary is never opened on this path. Its launch identity is still pinned.
-    if (resumeReplacement_ && !module.LoadReplacement(library, handoff_))
+    if (resumeReplacement_ &&
+        !module.LoadReplacement(library[generation - 2], handoff_, generation))
       return false;
     auto &world = gameplay.world.InternalWorld();
     if (!runtime::GameSceneSession::RestoreCheckpoint(in, world, session) ||
@@ -242,7 +246,7 @@ class PlayerControl {
       const auto fingerprint =
           playback && gameplay.sprite_check ? gameplay.sprite_check() : std::nullopt;
       if (captured.status == Status::Unsupported ||
-          module->GetReloadStats().successful_reloads > 1 || (sprites && !fingerprint)) {
+          module->GetReloadStats().successful_reloads > 32 || (sprites && !fingerprint)) {
         std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
         return;
       }
@@ -251,7 +255,11 @@ class PlayerControl {
           std::cout << R"({"ok":false,"code":"unsupported"})" << std::endl;
           return;
         }
-        header << "R2 " << handoff_.size() << ' ';
+        if (module->Generation() == 2)
+          header << "R2 ";
+        else
+          header << "R3 " << module->Generation() << ' ';
+        header << handoff_.size() << ' ';
         header.write(reinterpret_cast<const char *>(handoff_.data()), handoff_.size());
         header << ' ';
       }
@@ -511,8 +519,9 @@ public:
   bool Capture() const { return capture_; }
   bool Advance() const { return started_ && !capture_; }
   bool Next(PlayerGameplay &gameplay, runtime::GameplayModuleHost &module, Surface &surface,
-            PlayerGpuBudget &budget, GpuInspection &profile, const std::filesystem::path &library,
-            bool allowProgram, runtime::GameSceneSession *session = nullptr,
+            PlayerGpuBudget &budget, GpuInspection &profile,
+            std::span<const std::filesystem::path> library, bool allowProgram,
+            runtime::GameSceneSession *session = nullptr,
             const runtime::LoadedGameProject *project = nullptr) {
     if (!started_ || remaining_ || capture_)
       return true;
@@ -651,8 +660,8 @@ public:
         script_ = std::move(candidate);
         ++scriptGeneration_;
       } else if (op == "reload" && !running_ && !library.empty()) {
-        if (module.GetReloadStats().successful_reloads ||
-            !gameplay.ReloadModule(module, library, handoff_)) {
+        const auto index = module.GetReloadStats().successful_reloads;
+        if (index >= library.size() || !gameplay.ReloadModule(module, library[index], handoff_)) {
           std::cerr << "Gameplay reload rejected: " << static_cast<int>(module.GetReloadFailure())
                     << '\n';
           std::cout << R"({"ok":false,"code":"reload_failed"})" << std::endl;

@@ -656,13 +656,13 @@ supplies a candidate host. An older negotiated prefix stays its original size; a
 suffix cannot be copied through this by-value C++ boundary and is not falsely advertised.
 
 The trusted [controlled Player](../../Apps/ProjectPlayer/README.md) can call
-`ReloadForCheckpoint` for its single replacement. This module-state-only
+`ReloadForCheckpoint` for each of up to 32 ordered replacements. This module-state-only
 operation accepts the complete capture guard group with no other transaction
 hooks. The guard brackets both save calls after quiescence. On success the
 caller owns the same bytes passed to the candidate. Failure preserves the
 previous output. `LoadReplacement` on a fresh module-state-only host uses
 those bytes for create, import and start in that order. Successful activation
-publishes generation two and opens its work gate. The Player later imports
+publishes the supplied generation (2 through 33) and opens its work gate. The Player later imports
 the current checkpoint into this generation. Invalid handoffs, import or
 startup failure leave the fresh host unloaded. Neither operation changes
 the V3 wire table or the strict transaction contract. Candidate callbacks

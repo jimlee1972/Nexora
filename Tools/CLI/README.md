@@ -164,11 +164,11 @@ one local unit along X. The key remains held until its release reaches a tick.
   in the live World. A rejected replacement keeps the old program. Rebinding
   and script changes do not require recooking. Scene undo excludes script files.
 - Optional native V3 modules require explicit trusted `--gameplay-module PATH`
-  at launch. Add `--reload-module OTHER_PATH` to authorize one distinct migration
-  candidate for `gameplay_reload_module` while paused. Use only compatible,
+  at launch. Add `--reload-module OTHER_PATH` up to 32 times to authorize distinct migration
+  candidates in order for `gameplay_reload_module` while paused. Use only compatible,
   state-migrating modules with side-effect-free migration and lifecycle callbacks.
   The [module-state contract](../../Apps/ProjectPlayer/README.md#controlled-sessions)
-  does not roll back external writes. Treat both binaries as fully trusted code.
+  does not roll back external writes. Treat all binaries as fully trusted code.
 - `player_logs` returns bounded stderr and game log tails. `player_errors`
   reports the process ID, exit code, last control failure, stderr and available
   crash log and context tails. Query them after a failure or stop in the same
@@ -497,8 +497,9 @@ Check the `format` returned by `player_session_inspect` or `player_session_save`
 reload, small snapshots use `NexoraSession2`. Large snapshots use
 `NexoraSession3` with the same replacement digest and migration checks when
 a reload occurred. For any reloaded snapshot, supply the original
-module and the exact `--reload-module` binary on restart. The launcher verifies
-the replacement digest. New direct files preserve the exact migration bytes
+module and the exact `--reload-module` list in the original order on restart. The launcher verifies
+the ordered digest of the full list. Generation three through 33 use the R3
+marker and resume at the next unused entry. New direct files preserve the exact migration bytes
 used for the replacement's first activation. Only that replacement is opened
 on restore. It receives the same pre-start import, starts once, then receives
 the saved module state after World and service restoration. Both payloads
@@ -507,7 +508,7 @@ checks the original binary's identity. Earlier files without the handoff use
 their original tick-zero reload sequence. Both paths skip previous ticks.
 The replacement must support activation in the startup World and restore
 stable host identifiers from its saved state. A failed migration discards
-the candidate. Keep both binaries unchanged through save and restore.
+the candidate. Keep all binaries unchanged through save and restore.
 
 All direct formats preserve native GameWorld audio, query bodies and character
 controller bindings. The Player can rebuild authored Sprite scenes from
