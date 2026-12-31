@@ -16,7 +16,13 @@ Local crash/game-log persistence is tracked in [Crash Logging Delivery](Crash_Lo
 ✅ API-M4 services; ✅ API-M5 World/Game facade; ✅ API-M6 C/Zig bindings and ABI versioning.
 
 The [CLI and MCP server](../../Tools/CLI/README.md) share a Python command registry
-and a native UI-independent authoring host. They cover workspace and root scene
+and a native UI-independent authoring host.
+[Workspace resources and review prompts](../../Tools/CLI/README.md#workspace-resources-and-review-prompts)
+expose read-only project, scene, dependency and asset queries, name completion
+and reusable project and scene review instructions. Prompt retrieval runs no
+project commands. Native and MCP client acceptance remain pending.
+
+The command registry covers workspace and root scene
 inspection, validation, revision-checked edits, preview and checkpoint undo. Tools
 also create and bind OBJ meshes and scalar PBR materials, import assets, resolve
 scene dependencies and inspect retained 60 Hz Body2D snapshots with raycasts,

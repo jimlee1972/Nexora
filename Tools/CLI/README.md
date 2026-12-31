@@ -1147,17 +1147,69 @@ cooperating local writers and do not defend against a hostile process racing pat
 
 The server exchanges one UTF-8 JSON-RPC message per line on stdio. It negotiates
 `initialize`, waits for `notifications/initialized` and handles `ping`, `tools/list`
-and `tools/call`. Supported protocol dates are 2024-11-05, 2025-03-26, 2025-06-18
-and 2025-11-25 for this tool subset. Tool results contain JSON text and, from
+and `tools/call`, plus the discovery methods below. Supported protocol dates
+are 2024-11-05, 2025-03-26, 2025-06-18
+and 2025-11-25 for this protocol subset. Tool results contain JSON text and, from
 2025-06-18, structured content. Command failures set `isError`. Invalid requests
 and unavailable tools return JSON-RPC errors. EOF ends the session. Calls are serialized,
 with a 1 MiB input line limit and a 60-second subprocess timeout. Reinspect after timeouts
 or transport errors because publication may already have succeeded.
 
+### Workspace resources and review prompts
+
+Use `resources/list` to discover two JSON resources. Read
+`nexora://workspace/projects` for project basenames and
+`nexora://workspace/commands` for the command schemas enabled in this session.
+`resources/templates/list` advertises four templates under the same URI prefix.
+`resources/read` returns the current query result as JSON text in
+`contents[0]`. The CLI returns the same object in `result`.
+
+| URI after `nexora://workspace/` | Contents |
+| --- | --- |
+| `projects/{project}` | Project identity and scene names |
+| `projects/{project}/assets{?offset,limit}` | Indexed assets and persistent UUIDs |
+| `projects/{project}/scenes/{scene}{?offset,limit}` | Scene revision and entity summaries |
+| `projects/{project}/scenes/{scene}/dependencies` | Referenced mesh and material assets |
+
+Use portable basenames without extensions. Optional `offset` starts at zero
+and `limit` ranges from 1 to 128. Duplicate fields, arbitrary paths, escapes
+and unknown queries are rejected. Reads use the same workspace and native
+read-only checks even with `--write`. Lists fit in one response. Refresh by
+reading again. The server does not offer subscriptions.
+
+```sh
+python3 -I nexora.py resource list
+python3 -I nexora.py resource templates
+python3 -I nexora.py resource read --args '{"uri":"nexora://workspace/projects/Game/scenes/Main?offset=0&limit=32"}'
+python3 -I nexora.py resource complete --args '{"uriTemplate":"nexora://workspace/projects/{project}/scenes/{scene}{?offset,limit}","argument":"scene","value":"Ma","project":"Game"}'
+python3 -I nexora.py prompt list
+python3 -I nexora.py prompt get --args '{"name":"scene_review","project":"Game","scene":"Main"}'
+```
+
+`prompts/list` exposes `project_review` for validation and asset checks and
+`scene_review` for a revision-aware hierarchy and dependency review.
+`prompts/get` takes the prompt name and an `arguments` object with `project`
+and, for `scene_review`, `scene`. It only renders the instructions. The client
+decides whether to run the suggested queries. Launch without `--write` to
+enforce read-only authoring access.
+
+`completion/complete` accepts a `ref/resource` with the exact template URI
+or a `ref/prompt` with the prompt name. Supply `argument.name` and the
+case-sensitive prefix in `argument.value`. Scene suggestions require
+`context.arguments.project`. Missing project context and numeric page
+fields yield no suggestions. A reply contains up to 100 names, `total` and
+`hasMore`.
+
+```json
+{"jsonrpc":"2.0","id":4,"method":"completion/complete","params":{"ref":{"type":"ref/prompt","name":"scene_review"},"argument":{"name":"scene","value":"Ma"},"context":{"arguments":{"project":"Game"}}}}
+```
+
 ## Commands and persistence
 
 | Group | Operations |
 | --- | --- |
+| Resource | list, templates, read, complete |
+| Prompt | list, get |
 | Project | list, create, inspect, validate, build, output |
 | Scene | list, create, inspect, edit, undo, dependencies |
 | Entity | create, rename, delete, parent, position, rotation, scale |

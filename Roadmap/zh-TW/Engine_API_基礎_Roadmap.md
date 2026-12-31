@@ -16,6 +16,9 @@ Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 M
 ✅ API-M4 services；✅ API-M5 World/Game facade；✅ API-M6 C/Zig bindings 與 ABI versioning。
 
 [CLI 與 MCP 伺服器](../../Tools/CLI/README.md) 共用 Python 指令註冊表及不需圖形介面的原生編輯程式。
+[工作區資源與檢查提示](../../Tools/CLI/README.md#workspace-resources-and-review-prompts)
+提供專案、場景、相依項目與資產的唯讀查詢、名稱補全，以及可重複使用的專案與場景檢查指引。
+取得提示時不會執行專案指令。原生與 MCP 客戶端驗收仍待執行。
 支援工作區與根目錄場景查詢、驗證、版本比對後編輯、變更預覽及檢查點復原。
 可建立及綁定 OBJ 網格與純數值 PBR 材質、匯入資產、解析場景相依項目，並在工作階段保留
 60 Hz 的 Body2D 模擬狀態，供射線查詢、CPU 網格預覽及指令主機記憶體取樣。

@@ -1754,6 +1754,224 @@ class Commands(unittest.TestCase):
         )
         self.assertEqual(self.cli("runtime step Game Main", {"frames": 1})["bodies"], 0)
 
+    def test_workspace_resources(self):
+        self.cli("project create Game")
+        self.cli("scene create Game Main")
+        base = "nexora://workspace/"
+        projects = base + "projects"
+        scene = projects + "/Game/scenes/Main"
+        path = self.root / "Game" / "Main.scene"
+        before = path.read_bytes()
+
+        def read(uri):
+            return self.cli("resource read", {"uri": uri}, writable=False)
+
+        listing = self.cli("resource list", writable=False)
+        self.assertEqual(
+            {entry["uri"] for entry in listing["resources"]},
+            {projects, base + "commands"},
+        )
+        self.assertEqual(
+            read(base + "commands")["tools"],
+            self.cli("commands", writable=False)["tools"],
+        )
+        self.assertEqual(read(projects), {"projects": ["Game"]})
+        self.assertEqual(
+            read(projects + "/Game"), self.cli("project inspect Game", writable=False)
+        )
+        self.assertEqual(
+            read(scene + "?limit=1&offset=0"),
+            self.cli(
+                "scene inspect Game Main", {"limit": 1, "offset": 0}, writable=False
+            ),
+        )
+        self.assertEqual(
+            read(scene + "/dependencies"),
+            self.cli("scene dependencies Game Main", writable=False),
+        )
+        self.assertEqual(
+            read(projects + "/Game/assets?offset=0"),
+            self.cli("asset list Game", {"offset": 0}, writable=False),
+        )
+        for uri in (
+            "file:///etc/passwd",
+            projects + "/../Game",
+            projects + "/%2e%2e",
+            scene + "#x",
+            scene + "?offset=-1",
+            scene + "?limit=1&limit=2",
+            scene + "?offset=4294967296",
+            scene + "?limit=129",
+            scene + "?dryRun=false",
+            scene + "/dependencies?offset=0",
+            projects + "/Game/build",
+        ):
+            self.cli("resource read", {"uri": uri}, error="invalid_argument")
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_mcp_resources(self):
+        self.cli("project create Game")
+        self.cli("scene create Game Main")
+        base = "nexora://workspace/projects"
+        uri = base + "/Game/scenes/Main"
+        template = base + "/{project}/scenes/{scene}{?offset,limit}"
+        client = runpy.run_path(str(CLIENT))
+        commands = client["Commands"](self.root, HOST)
+        self.addCleanup(commands.close)
+        session = client["Session"](commands)
+
+        def request(method, **params):
+            return session.request(
+                {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+            )
+
+        self.assertEqual(request("resources/list")["error"]["code"], -32002)
+        init = request(
+            "initialize",
+            protocolVersion="2025-11-25",
+            capabilities={},
+            clientInfo={"name": "test", "version": "1"},
+        )
+        for feature in ("resources", "completions"):
+            self.assertIn(feature, init["result"]["capabilities"])
+        session.request({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.assertEqual(
+            request("resources/list")["result"],
+            self.cli("resource list", writable=False),
+        )
+        templates = request("resources/templates/list")["result"]
+        self.assertEqual(templates, self.cli("resource templates", writable=False))
+        self.assertIn(
+            template, [item["uriTemplate"] for item in templates["resourceTemplates"]]
+        )
+        block = request("resources/read", uri=uri)["result"]["contents"][0]
+        self.assertEqual((block["uri"], block["mimeType"]), (uri, "application/json"))
+        self.assertEqual(
+            json.loads(block["text"]),
+            self.cli("scene inspect Game Main", writable=False),
+        )
+        self.assertEqual(
+            request("resources/read", uri=base + "/Missing")["error"]["code"], -32002
+        )
+        self.assertEqual(
+            request("resources/read", uri=uri + "?limit=0")["error"]["code"], -32602
+        )
+        self.assertEqual(
+            request("resources/list", cursor="unknown")["error"]["code"], -32602
+        )
+        ref = {"type": "ref/resource", "uri": template}
+
+        def complete(field, prefix, **context):
+            return request(
+                "completion/complete",
+                ref=ref,
+                argument={"name": field, "value": prefix},
+                context={"arguments": context},
+            )["result"]["completion"]
+
+        self.assertEqual(complete("project", "Ga")["values"], ["Game"])
+        self.assertEqual(complete("scene", "M")["values"], [])
+        result = complete("scene", "M", project="Game")
+        self.assertEqual(result, {"values": ["Main"], "total": 1, "hasMore": False})
+        self.assertEqual(
+            result,
+            self.cli(
+                "resource complete",
+                {
+                    "uriTemplate": template,
+                    "argument": "scene",
+                    "value": "M",
+                    "project": "Game",
+                },
+                writable=False,
+            ),
+        )
+        self.assertEqual(
+            request(
+                "completion/complete", ref=ref, argument={"name": "query", "value": ""}
+            )["error"]["code"],
+            -32602,
+        )
+
+    def test_completion_limit(self):
+        client = runpy.run_path(str(CLIENT))
+        commands = client["Commands"](self.root, HOST)
+        self.addCleanup(commands.close)
+        names = [f"Game{i:03}" for i in range(105)]
+        report = {"ok": True, "result": {"projects": names + ["Other"]}}
+        complete = commands.call
+        with mock.patch.object(commands, "call", return_value=report) as lookup:
+            result = complete(
+                "resource_complete",
+                {
+                    "uriTemplate": "nexora://workspace/projects/{project}",
+                    "argument": "project",
+                    "value": "Game",
+                },
+            )
+            lookup.assert_called_once_with("project_list", {})
+        self.assertEqual(
+            result["result"], {"values": names[:100], "total": 105, "hasMore": True}
+        )
+
+    def test_review_prompts(self):
+        client = runpy.run_path(str(CLIENT))
+        commands = client["Commands"](self.root, HOST)
+        self.addCleanup(commands.close)
+        session = client["Session"](commands)
+
+        def request(method, **params):
+            return session.request(
+                {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+            )
+
+        init = request(
+            "initialize",
+            protocolVersion="2025-06-18",
+            capabilities={},
+            clientInfo={"name": "test", "version": "1"},
+        )
+        self.assertIn("prompts", init["result"]["capabilities"])
+        session.request({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.assertEqual(
+            request("prompts/list")["result"], self.cli("prompt list", writable=False)
+        )
+        args = {"project": "Game", "scene": "Main"}
+        with mock.patch.object(
+            subprocess, "run", side_effect=AssertionError("Prompt invoked a host")
+        ):
+            prompt = request("prompts/get", name="scene_review", arguments=args)[
+                "result"
+            ]
+        self.assertEqual(
+            prompt,
+            self.cli("prompt get", {"name": "scene_review", **args}, writable=False),
+        )
+        self.assertIn("scene_dependencies", prompt["messages"][0]["content"]["text"])
+        for bad in (
+            {"project": "Game"},
+            args | {"name": "project_review"},
+            args | {"scene": "../Main"},
+        ):
+            self.assertEqual(
+                request("prompts/get", name="scene_review", arguments=bad)["error"][
+                    "code"
+                ],
+                -32602,
+            )
+        self.cli("project create Game")
+        ref = {"type": "ref/prompt", "name": "project_review"}
+        result = request(
+            "completion/complete", ref=ref, argument={"name": "project", "value": "G"}
+        )
+        self.assertEqual(result["result"]["completion"]["values"], ["Game"])
+        self.assertEqual(
+            request(
+                "completion/complete", ref=ref, argument={"name": "scene", "value": ""}
+            )["error"]["code"],
+            -32602,
+        )
+
     def test_mcp(self):
         def request(method, number, **params):
             return {"jsonrpc": "2.0", "method": method, "id": number, "params": params}
