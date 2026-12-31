@@ -441,6 +441,80 @@ class Commands(unittest.TestCase):
             gpu["metal_trace_submission"] = 2
             self.assertEqual(commands.call(tool, args)["code"], "player_protocol")
 
+    def test_external_gpu_segments(self):
+        label = "NX-M-123456789abcdef0-1"
+        extra = label[:-1] + "2"
+        a = {
+            "startNs": 0,
+            "endNs": 10,
+            "residentSlotCycles": 10,
+            "availableSlotCycles": 10,
+            "dramReadBytes": 90,
+            "dramWriteBytes": 10,
+        }
+        b = {
+            "startNs": 10,
+            "endNs": 40,
+            "residentSlotCycles": 0,
+            "availableSlotCycles": 90,
+            "dramReadBytes": 0,
+            "dramWriteBytes": 100,
+        }
+        row = {"label": label, "durationNs": 40, "segments": [a, b]}
+        args = {"source": "xcode", "labels": [label, extra], "measurements": [row]}
+        result = self.cli("profiler correlate", args, writable=False)
+        sample = result["samples"][0]
+        self.assertEqual(sample["shader_occupancy_percent"], 10)
+        self.assertEqual(sample["memory_bandwidth_gbps"], 5)
+        self.assertTrue(sample["occupancy_from_slot_cycles"])
+        self.assertTrue(sample["rate_from_bytes"])
+        self.assertEqual(sample["segment_count"], 2)
+        self.assertEqual(
+            result["counter_coverage"],
+            {
+                "requested_submissions": 2,
+                "matched_submissions": 1,
+                "shader_occupancy_percent": 1,
+                "memory_bandwidth_gbps": 1,
+            },
+        )
+        intel = label.replace("NX-M", "NX-I")
+        result = self.cli(
+            "profiler correlate",
+            {
+                "source": "intel_gpa",
+                "labels": [intel],
+                "measurements": [
+                    {"label": intel, "residentSlotCycles": 0, "availableSlotCycles": 70}
+                ],
+            },
+            writable=False,
+        )
+        self.assertEqual(result["samples"][0]["shader_occupancy_percent"], 0)
+        self.assertFalse(result["samples"][0]["rate_from_bytes"])
+        self.assertEqual(result["counter_coverage"]["memory_bandwidth_gbps"], 0)
+        slots = {"label": label, "residentSlotCycles": 0, "availableSlotCycles": 10}
+        for bad in (
+            row | {"segments": [a, b | {"startNs": 9}]},
+            row | {"segments": [a, b | {"startNs": 11}]},
+            row | {"segments": [a, b | {"residentSlotCycles": 91}]},
+            row
+            | {"segments": [a, {k: v for k, v in b.items() if k != "dramReadBytes"}]},
+            row | {"durationNs": 41},
+            row | {"occupancyPercent": 10},
+            row | {"segments": []},
+            slots | {"availableSlotCycles": 0},
+            slots | {"occupancyPercent": 0},
+            slots | {"residentSlotCycles": True},
+            {"label": label, "residentSlotCycles": 1},
+        ):
+            self.cli(
+                "profiler correlate",
+                args | {"measurements": [bad]},
+                writable=False,
+                error="invalid_argument",
+            )
+
     def test_external_gpu_ranges(self):
         client = runpy.run_path(str(CLIENT))
         first = "NX-M-123456789abcdef0-1"

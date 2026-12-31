@@ -926,6 +926,26 @@ range duration in nanoseconds. The example yields 20 GB/s for submission
 Device-wide utilization, cache traffic, and measurements from a single
 stage of a larger range do not qualify.
 
+For raw occupancy, supply `residentSlotCycles` and `availableSlotCycles`
+instead of `occupancyPercent`. These must measure resident shader slots and
+total slot capacity integrated over the same cycles. Activity, instruction
+counts and stage utilization cannot substitute for these counters.
+
+A measurement can also contain a full `durationNs` and up to 600 `segments`.
+Use contiguous half-open intervals relative to the start of the range. Each
+segment must provide the same counter pairs as deltas, excluding cumulative
+snapshots. Do not mix segments with whole-range metrics.
+
+```bash
+python3 -I nexora.py profiler correlate --args '{"source":"intel_gpa","labels":["NX-I-123456789abcdef0-1"],"measurements":[{"label":"NX-I-123456789abcdef0-1","durationNs":40,"segments":[{"startNs":0,"endNs":10,"residentSlotCycles":10,"availableSlotCycles":10,"dramReadBytes":90,"dramWriteBytes":10},{"startNs":10,"endNs":40,"residentSlotCycles":0,"availableSlotCycles":90,"dramReadBytes":0,"dramWriteBytes":100}]}]}'
+```
+
+This synthetic example yields 10% occupancy (10 of 100 slot cycles) and
+5 GB/s (200 bytes over 40 ns). `occupancy_from_slot_cycles`, `rate_from_bytes`
+and `segment_count` identify the calculation. `counter_coverage` counts
+requested and matched submissions and non-null values per metric, including
+zero. Supply these fields only when the profiler exposes the required data.
+
 The tool checks label identity, order, duplicates and numeric bounds.
 It accepts up to 600 labels from one surface and returns separate
 `external_graphics_range` samples and `unmatched_submissions`. It cannot

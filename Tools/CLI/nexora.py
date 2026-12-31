@@ -879,10 +879,17 @@ CAPTURE_LABEL = {
     "type": "string",
     "pattern": "^NX-[IMP]-[0-9a-f]{16}-[1-9][0-9]{0,19}$",
 }
-CAPTURE_BYTES = {"type": "integer", "minimum": 0, "maximum": (1 << 64) - 1}
+CAPTURE_COUNT = {"type": "integer", "minimum": 0, "maximum": (1 << 64) - 1}
+CAPTURE_DURATION = CAPTURE_COUNT | {"minimum": 1}
+RANGE_COUNTERS = {
+    "residentSlotCycles": CAPTURE_COUNT,
+    "availableSlotCycles": CAPTURE_COUNT,
+    "dramReadBytes": CAPTURE_COUNT,
+    "dramWriteBytes": CAPTURE_COUNT,
+}
 register(
     "profiler_correlate",
-    "Match external Intel GPA, PIX or Xcode graphics counters to gpu.capture_labels from one Player capture. Supply normalized per-range measurements only. No files are opened.",
+    "Match external Intel GPA, PIX or Xcode graphics counters to gpu.capture_labels from one Player capture. Supply whole-range values or contiguous segments with slot-cycle or DRAM byte counts. No files are opened.",
     obj(
         {
             "source": choice("intel_gpa", "xcode", "pix"),
@@ -900,13 +907,17 @@ register(
                     {"label": CAPTURE_LABEL},
                     occupancyPercent=NUMBER,
                     dramGBps=NUMBER,
-                    dramReadBytes=CAPTURE_BYTES,
-                    dramWriteBytes=CAPTURE_BYTES,
-                    durationNs={
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": (1 << 64) - 1,
+                    durationNs=CAPTURE_DURATION,
+                    segments={
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 600,
+                        "items": obj(
+                            {"startNs": CAPTURE_COUNT, "endNs": CAPTURE_DURATION},
+                            **RANGE_COUNTERS,
+                        ),
                     },
+                    **RANGE_COUNTERS,
                 ),
             },
         }
@@ -1225,6 +1236,75 @@ def capture_submissions(labels, backend):
     return submissions
 
 
+def range_metrics(row):
+    occupancy = row.get("occupancyPercent")
+    bandwidth = row.get("dramGBps")
+    duration = row.get("durationNs")
+    parts = row.get("segments")
+    if parts is not None:
+        require(
+            duration is not None and set(row) == {"label", "durationNs", "segments"},
+            "Segments require only a label and full range duration",
+        )
+        cursor = 0
+        for part in parts:
+            require(
+                part["startNs"] == cursor < part["endNs"],
+                "Expected contiguous, ordered segments starting at zero",
+            )
+            cursor = part["endNs"]
+        require(cursor == duration, "Segments must cover the full range")
+    else:
+        parts = [row]
+
+    slots = {"residentSlotCycles", "availableSlotCycles"}
+    traffic = {"dramReadBytes", "dramWriteBytes"}
+    fields = RANGE_COUNTERS.keys() & parts[0].keys()
+    require(
+        all((RANGE_COUNTERS.keys() & part.keys()) == fields for part in parts),
+        "All segments must measure the same counters",
+    )
+    if fields & slots:
+        require(
+            slots <= fields and occupancy is None,
+            "Supply both slot-cycle counts or a single occupancy percentage",
+        )
+        require(
+            all(
+                part["residentSlotCycles"] <= part["availableSlotCycles"]
+                for part in parts
+            ),
+            "Resident slot cycles exceed capacity",
+        )
+        capacity = sum(part["availableSlotCycles"] for part in parts)
+        require(capacity > 0, "Zero total slot capacity")
+        occupancy = 100 * sum(part["residentSlotCycles"] for part in parts) / capacity
+    if fields & traffic:
+        require(
+            traffic <= fields and duration is not None and bandwidth is None,
+            "Provide DRAM read bytes, write bytes and duration together or one rate",
+        )
+        bandwidth = (
+            sum(part["dramReadBytes"] + part["dramWriteBytes"] for part in parts)
+            / duration
+        )
+    elif "segments" not in row:
+        require(duration is None, "Duration requires DRAM bytes or segments")
+    require(
+        (occupancy is not None or bandwidth is not None)
+        and (occupancy is None or 0 <= occupancy <= 100)
+        and (bandwidth is None or 0 <= bandwidth <= sys.float_info.max / 1e9),
+        "Invalid external counter values",
+    )
+    return {
+        "shader_occupancy_percent": occupancy,
+        "memory_bandwidth_gbps": bandwidth,
+        "rate_from_bytes": bool(fields & traffic),
+        "occupancy_from_slot_cycles": bool(fields & slots),
+        "segment_count": len(row.get("segments", [])),
+    }
+
+
 def correlate_counters(args):
     backend = "metal" if args["source"] == "xcode" else "dx12"
     expected = {"intel_gpa": "NX-I-", "pix": "NX-P-", "xcode": "NX-M-"}[args["source"]]
@@ -1237,34 +1317,23 @@ def correlate_counters(args):
             label in submissions and label not in matched,
             "Unknown or duplicate GPU measurement",
         )
-        occupancy = row.get("occupancyPercent")
-        bandwidth = row.get("dramGBps")
-        traffic = ("dramReadBytes", "dramWriteBytes", "durationNs")
-        if any(field in row for field in traffic):
-            require(
-                all(field in row for field in traffic) and bandwidth is None,
-                "Provide DRAM read bytes, write bytes and duration together or one rate",
-            )
-            bandwidth = (row["dramReadBytes"] + row["dramWriteBytes"]) / row[
-                "durationNs"
-            ]
-        require(
-            (occupancy is not None or bandwidth is not None)
-            and (occupancy is None or 0 <= occupancy <= 100)
-            and (bandwidth is None or 0 <= bandwidth <= sys.float_info.max / 1e9),
-            "Invalid external counter values",
-        )
         matched[label] = {
             "submission": submissions[label],
             "capture_label": label,
-            "shader_occupancy_percent": occupancy,
-            "memory_bandwidth_gbps": bandwidth,
-            "rate_from_bytes": "durationNs" in row,
+            **range_metrics(row),
         }
     return {
         "source": args["source"],
         "backend": backend,
         "scope": "external_graphics_range",
+        "counter_coverage": {
+            "requested_submissions": len(submissions),
+            "matched_submissions": len(matched),
+            **{
+                metric: sum(sample[metric] is not None for sample in matched.values())
+                for metric in ("shader_occupancy_percent", "memory_bandwidth_gbps")
+            },
+        },
         "samples": [matched[label] for label in submissions if label in matched],
         "unmatched_submissions": [
             seq for label, seq in submissions.items() if label not in matched
