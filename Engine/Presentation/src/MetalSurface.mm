@@ -1310,8 +1310,21 @@ private:
       std::memcpy(values.data(), data.bytes, sizeof(values));
       const auto v0 = values[0].vertexInvocations, v1 = values[1].vertexInvocations;
       const auto f0 = values[2].fragmentInvocations, f1 = values[3].fragmentInvocations;
-      if (v1 != MTLCounterErrorValue && f1 != MTLCounterErrorValue && v0 <= v1 && f0 <= f1)
-        timing.pipelineStatistics = SurfacePipelineStatistics{v1 - v0, f1 - f0, {}, true};
+      if (v1 != MTLCounterErrorValue && f1 != MTLCounterErrorValue && v0 <= v1 && f0 <= f1) {
+        SurfacePipelineStatistics stats{v1 - v0, f1 - f0, {}, true};
+        const auto delta = [](std::uint64_t start,
+                              std::uint64_t end) -> std::optional<std::uint64_t> {
+          if (end == MTLCounterErrorValue || start > end)
+            return std::nullopt;
+          return end - start;
+        };
+        stats.clipperInvocations =
+            delta(values[0].clipperInvocations, values[1].clipperInvocations);
+        stats.clipperPrimitivesOut =
+            delta(values[0].clipperPrimitivesOut, values[1].clipperPrimitivesOut);
+        stats.fragmentsPassed = delta(values[2].fragmentsPassed, values[3].fragmentsPassed);
+        timing.pipelineStatistics = stats;
+      }
     }
   }
   void CollectGpuTiming(std::size_t slot) noexcept {

@@ -2053,20 +2053,24 @@ private:
       if (frame.performance)
         performance_.Read(device_, frame.performance, timing);
       // Results are ordered by the set bits in VkQueryPipelineStatisticFlagBits.
-      std::array<std::uint64_t, 3> counters{};
+      std::array<std::uint64_t, 5> counters{};
       if (frame.graphicsStats &&
           vkGetQueryPoolResults(device_, frame.graphicsStats, 0, 1, sizeof(counters),
                                 counters.data(), sizeof(counters),
                                 VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
-        SurfacePipelineStatistics sample{counters[0], counters[1], counters[2]};
+        // Without graphics-queue compute support, the fifth slot stays zero.
+        const auto &[vertex, clipIn, clipOut, fragment, computeCount] = counters;
+        SurfacePipelineStatistics sample{vertex, fragment, computeCount};
+        sample.clipperInvocations = clipIn;
+        sample.clipperPrimitivesOut = clipOut;
         if (frame.computing) {
           std::uint64_t auxiliary{};
           if (frame.computeStats &&
               vkGetQueryPoolResults(device_, frame.computeStats, 0, 1, sizeof(auxiliary),
                                     &auxiliary, sizeof(auxiliary),
                                     VK_QUERY_RESULT_64_BIT) == VK_SUCCESS &&
-              auxiliary <= UINT64_MAX - counters[2])
-            sample.computeInvocations = counters[2] + auxiliary;
+              auxiliary <= UINT64_MAX - computeCount)
+            sample.computeInvocations = computeCount + auxiliary;
           else
             sample.computeInvocations.reset();
         }
@@ -3761,6 +3765,8 @@ private:
         query.queryType = VK_QUERY_TYPE_PIPELINE_STATISTICS;
         query.queryCount = 1;
         query.pipelineStatistics = VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT |
+                                   VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT |
+                                   VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT |
                                    VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT;
         if (twoDComputeQueue_)
           query.pipelineStatistics |= VK_QUERY_PIPELINE_STATISTIC_COMPUTE_SHADER_INVOCATIONS_BIT;

@@ -314,6 +314,47 @@ class Commands(unittest.TestCase):
         summarize(dict(gpu, pipeline_statistics=partial))
         self.assertIsNone(partial["fragments_per_vertex"])
 
+    def test_raster_counters(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        stats = {
+            "scope": "frame",
+            "submission": 2,
+            "vertex_invocations": 6,
+            "fragment_invocations": 10,
+            "compute_invocations": 3,
+            "clipper_invocations": 2,
+            "clipper_primitives_out": 3,
+            "fragments_passed": None,
+        }
+        sample = {"submission": 2, "milliseconds": 1, "pipeline_statistics": stats}
+        gpu = {"last_submission": 2, "samples": [sample], "backend": "vulkan"}
+        summarize(gpu)
+        self.assertEqual(stats["primitives_per_clipper_invocation"], 1.5)
+        self.assertEqual(gpu["counter_coverage"]["clipper_primitives_out"], 1)
+        self.assertEqual(gpu["counter_coverage"]["fragments_passed"], 0)
+        for change in (
+            {"clipper_invocations": True},
+            {"clipper_primitives_out": -1},
+            {"fragments_passed": 0},
+            {"clipper_invocations": 1 << 64},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, pipeline_statistics=stats | change))
+        stats.update(
+            scope="render_pass",
+            compute_invocations=None,
+            fragments_passed=0,
+            clipper_invocations=0,
+        )
+        gpu["backend"] = "metal"
+        summarize(gpu)
+        self.assertEqual(gpu["counter_coverage"]["fragments_passed"], 1)
+        self.assertIsNone(stats["primitives_per_clipper_invocation"])
+        stats.update(clipper_invocations=2, clipper_primitives_out=None)
+        summarize(gpu)
+        self.assertIsNone(stats["primitives_per_clipper_invocation"])
+        self.assertEqual(gpu["counter_coverage"]["clipper_primitives_out"], 0)
+
     def test_metal_trace(self):
         client = runpy.run_path(str(CLIENT))
         player = client["Player"](HOST, CLIENT, metal_trace_directory=self.root)

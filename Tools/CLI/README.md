@@ -809,6 +809,13 @@ excluded from the counts. Gaps in observed submissions remain gaps.
 submission. Its `scope` is `frame` on D3D12 and Vulkan or `render_pass` on
 Metal. It reports vertex, fragment and optional compute shader invocations.
 The launcher derives `fragments_per_vertex` for nonzero vertex counts.
+D3D12, Vulkan and Metal can report `clipper_invocations` and
+`clipper_primitives_out`. The derived `primitives_per_clipper_invocation`
+is null for missing counts or zero input. It may exceed one when clipping
+splits a primitive. Metal also reports `fragments_passed` for fragments
+passing depth, stencil and scissor tests in the sampled pass. Each available
+field has its own measured sample count under `gpu.counter_coverage`.
+These counts cannot establish shader occupancy or DRAM bandwidth.
 Use like-for-like views and resolutions to investigate changes in shader work.
 Neither wave occupancy nor physical memory bandwidth can be inferred from
 invocations. A separate `gpu.hardware_counters` sample from Vulkan can

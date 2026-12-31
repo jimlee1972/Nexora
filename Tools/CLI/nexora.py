@@ -1394,6 +1394,9 @@ def summarize_device_counters(record, backend, last, history):
     counters["submissions_since_observation"] = last - counters["observed_submission"]
 
 
+RASTER_COUNTS = ("clipper_invocations", "clipper_primitives_out", "fragments_passed")
+
+
 def summarize_submission_counters(record, backend, last, duration, history=False):
     cycles = record.get("render_cycles")
     if cycles is not None:
@@ -1499,6 +1502,24 @@ def summarize_submission_counters(record, backend, last, duration, history=False
             require(
                 type(value) is int and 0 <= value < 1 << 64,
                 "Invalid shader invocation count",
+            )
+        for field in RASTER_COUNTS:
+            count = stats.get(field)
+            require(
+                count is None or (type(count) is int and 0 <= count < 1 << 64),
+                "Invalid GPU raster count",
+            )
+        require(
+            stats.get("fragments_passed") is None
+            or (stats["scope"] == "render_pass" and backend in (None, "metal")),
+            "Unexpected fragment pass count",
+        )
+        if any(field in stats for field in RASTER_COUNTS):
+            incoming = stats.get("clipper_invocations")
+            outgoing = stats.get("clipper_primitives_out")
+            # Clipping may split one primitive into several.
+            stats["primitives_per_clipper_invocation"] = (
+                outgoing / incoming if incoming and outgoing is not None else None
             )
         vertices = stats["vertex_invocations"]
         stats["fragments_per_vertex"] = (
@@ -2005,6 +2026,12 @@ def summarize_gpu(gpu):
             )
             for key in counter_keys:
                 coverage[key] += int(sample.get(key) is not None)
+            stats = sample.get("pipeline_statistics") or {}
+            for field in RASTER_COUNTS:
+                if field in stats:
+                    coverage[field] = coverage.get(field, 0) + int(
+                        stats[field] is not None
+                    )
             hardware = sample.get("hardware_counters") or {}
             for metric in ("shader_occupancy_percent", "memory_bandwidth_gbps"):
                 coverage[metric] += int(hardware.get(metric) is not None)

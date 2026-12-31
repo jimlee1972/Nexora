@@ -373,10 +373,19 @@ public:
             << (stats->singleRenderPass ? "render_pass" : "frame") << R"(","vertex_invocations":)"
             << stats->vertexInvocations << R"(,"fragment_invocations":)"
             << stats->fragmentInvocations << R"(,"compute_invocations":)";
-        if (stats->computeInvocations)
-          out << *stats->computeInvocations;
-        else
-          out << "null";
+        const auto count = [&](std::optional<std::uint64_t> value) {
+          if (value)
+            out << *value;
+          else
+            out << "null";
+        };
+        count(stats->computeInvocations);
+        out << R"(,"clipper_invocations":)";
+        count(stats->clipperInvocations);
+        out << R"(,"clipper_primitives_out":)";
+        count(stats->clipperPrimitivesOut);
+        out << R"(,"fragments_passed":)";
+        count(stats->fragmentsPassed);
         out << '}';
       } else
         out << "null";

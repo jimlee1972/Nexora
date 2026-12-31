@@ -1812,6 +1812,8 @@ private:
       timing.tileMapSkips = visibility_[slot].skipped;
       if (auto g = graphicsStats_.Read(slot)) {
         SurfacePipelineStatistics counters{g->VSInvocations, g->PSInvocations, g->CSInvocations};
+        counters.clipperInvocations = g->CInvocations;
+        counters.clipperPrimitivesOut = g->CPrimitives;
         if (computeTimed_[slot]) {
           if (auto c = computeStats_.Read(slot);
               c && c->CSInvocations <= UINT64_MAX - g->CSInvocations)

@@ -183,6 +183,7 @@ struct SurfacePipelineStatistics final {
   std::uint64_t vertexInvocations{}, fragmentInvocations{};
   std::optional<std::uint64_t> computeInvocations{};
   bool singleRenderPass{};
+  std::optional<std::uint64_t> clipperInvocations{}, clipperPrimitivesOut{}, fragmentsPassed{};
 };
 struct SurfaceRenderCycles final {
   std::uint64_t vertex{}, fragment{}, renderTarget{};

@@ -1410,6 +1410,12 @@ fragment invocations for the newest completed frame. D3D12 and Vulkan
 include inline compute and add independent dispatches after the graphics
 fence signals. A missing secondary result suppresses the compute count.
 Vulkan requires the pipeline statistics feature for invocation counts.
+Graphics queries also report primitives entering and leaving clipping.
+Vulkan resolves vertex, clip input, clip output, fragment and optional
+compute counts in ascending flag order. The separate compute query still
+returns one count. Metal samples clipping across the vertex stage and
+fragments passing tests across the fragment stage of one render pass.
+A failed or decreasing Metal counter leaves its individual delta absent.
 Independently, when GPU timing is enabled, the Vulkan surface probes
 `VK_KHR_performance_query` and `VK_EXT_host_query_reset`. It accepts
 recognized occupancy percentages and DRAM byte rates on the graphics
