@@ -1524,9 +1524,17 @@ submission. The marker path requires external measurements.
 The repository supplies the submission lifecycle and raw counter validation.
 It does not ship a hardware reader for Intel D3D12 or Metal. Without a
 vendor adapter these paths produce no occupancy or DRAM measurements.
-A DX12 API flag in Metrics Discovery does not specify how to encode a
-driver query on a D3D12 graphics list. The Metal common statistic, timestamp
-and stage utilization sets do not provide resident slot cycles or DRAM bytes.
+Both readers are blocked on vendor SDK access. Resume each independently
+when a documented query and result layout cover one graphics submission.
+
+- **Intel D3D12** (`nexora-ali.1`). [Metrics Discovery](https://github.com/intel/metrics-discovery/blob/7bf50d499e465b568555e3518d915111eb916dec/inc/common/instrumentation/api/metrics_discovery_api.h#L314)
+  identifies DX12, but the reviewed [D3D extensions](https://github.com/GameTechDev/d3dext-sdk/blob/b63d3fcb8c98f77ad4d32d243da50b2132aca44c/sdk/include/igdext.h)
+  lack a command-list query for these metrics. IGCL snapshots include
+  unrelated work.
+- **Metal** (`nexora-ali.2`). The [common counter sets](https://github.com/apple/metal-cpp/blob/8cdde68ae36a636c84cbb48ebcbc8f3b60251ea0/Metal/MTLCounters.hpp#L62-L90)
+  omit resident slot cycles and physical DRAM traffic. The reviewed
+  [Metal 4 counter heap](https://github.com/apple/metal-cpp/blob/8cdde68ae36a636c84cbb48ebcbc8f3b60251ea0/Metal/MTL4Counters.hpp#L34-L37)
+  supports timestamps only.
 
 `NEXORA_SUBMISSION_COUNTER_PROVIDER` is an optional build-time source path
 on Windows and macOS. A trusted adapter includes `NativeSubmissionCounters.h`
