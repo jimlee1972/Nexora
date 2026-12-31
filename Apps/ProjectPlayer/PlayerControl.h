@@ -499,7 +499,8 @@ class PlayerControl {
     }
     if (profile) {
       profile->Snapshot(surface);
-      profile->Write(std::cout, budget, observed, observed.gpuTiming, baseline);
+      profile->Write(std::cout, budget, observed, observed.gpuTiming, surface.CompletedGpuSlots(),
+                     baseline);
     }
     std::cout << "}\n" << std::flush;
   }

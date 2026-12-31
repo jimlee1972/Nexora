@@ -1590,6 +1590,16 @@ independent copy on this device. A frame can contribute to several counters.
 Each lane counts the frame once, even with several Metal copy batches.
 A timed frame has a valid duration for that lane, including a measured zero.
 Collecting an older slot increments totals without replacing the latest sample.
+
+On D3D12 and Metal, `RenderSurface::CompletedGpuSlots()` exposes the last
+completed timing and counters for each frame slot, including after drain.
+Read the borrowed span on the render thread before the next surface operation.
+Entries follow slot order. Ignore zero submission IDs and deduplicate by
+submission within the same surface generation. A new completion replaces
+the previous entry for its slot. Other backends return an empty span.
+Use `Diagnostics().gpuTiming` for the latest totals and rolling windows.
+Rebuild C++ surface implementations and consumers together for this API.
+
 A repeat collection of the same slot has no effect. Counters survive swapchain
 resize and drain. A new device starts at zero. Rebuild C++ consumers for the
 appended diagnostics. Native completion and clock validation remain pending.

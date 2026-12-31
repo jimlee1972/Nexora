@@ -172,6 +172,10 @@ executable code from a tool call. Native acceptance remains pending.
 ## GPU inspection
 
 The Player retains up to 600 observed submissions per device generation.
+On D3D12 and Metal the Player merges per-slot completions before presentation
+and when writing the report. A final drain can therefore contribute several
+samples even when it reclaims the highest submission ID first. The merge
+keeps submission IDs unique and sorted, then resolves delayed queue ranges.
 Each timing sample includes the available pipeline statistics, render cycles,
 hardware counters and device interval observed at that submission. A delayed
 NvPerf range updates its original sample if still retained. Missing submissions

@@ -275,8 +275,10 @@ inline int RunNative(const runtime::LoadedStaticProject &project, NativeOptions 
             << ",\"delivered_frames\":" << frames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
             << gpuBudget.ProfileJson(observed);
-  if (options.gpu_profile)
-    inspection.Write(std::cout, gpuBudget, observed, surface.Diagnostics().gpuTiming);
+  if (options.gpu_profile) {
+    const auto latest = surface.Diagnostics().gpuTiming;
+    inspection.Write(std::cout, gpuBudget, observed, latest, surface.CompletedGpuSlots());
+  }
   std::cout << ",\"software_rasterizer\":" << (observed.softwareRasterizer ? "true" : "false")
             << ",\"resize_generations\":" << observed.resizeGenerations
             << ",\"inactive_components\":" << project.InactiveComponentCount()

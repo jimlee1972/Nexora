@@ -1007,6 +1007,11 @@ public:
   virtual SurfaceStatus DrainAndDestroy() = 0;
   // Owner thread, between frames. Capture this device until DrainAndDestroy.
   virtual SurfaceStatus StartMetalTrace(std::string_view) { return SurfaceStatus::Unsupported; }
+  // Render thread only. One last completion per frame slot, in slot order.
+  // Copy before the next surface operation. An unused slot has submission zero.
+  [[nodiscard]] virtual std::span<const SurfaceGpuTiming> CompletedGpuSlots() const noexcept {
+    return {};
+  }
 };
 
 [[nodiscard]] NEXORA_PRESENTATION_API std::unique_ptr<ISurface>

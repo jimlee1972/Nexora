@@ -145,39 +145,49 @@ class GpuInspection final {
   std::vector<std::byte> pixels_;
   std::uint32_t width_{}, height_{};
 
-  void Observe(const PlayerGpuBudget &budget, Timing timing) {
+  auto FindSubmission(std::uint64_t sequence) {
+    return std::ranges::lower_bound(samples_, sequence, {}, &Timing::completedSubmission);
+  }
+  void Retain(const Timing &timing) {
+    const auto sequence = timing.completedSubmission;
+    if (!sequence || (samples_.size() == 600 && sequence < samples_.front().completedSubmission))
+      return;
+    const auto position = FindSubmission(sequence);
+    if (position != samples_.end() && position->completedSubmission == sequence)
+      return;
+    auto &sample = *samples_.insert(position, timing);
+    // Cached intervals and delayed queue metrics belong to their own IDs.
+    if (sample.graphicsRange) {
+      sample.graphicsRange.reset();
+      sample.shaderOccupancyPercent.reset();
+      sample.memoryBandwidthGBps.reset();
+    }
+    if (sample.deviceCounters && sample.deviceCounters->observedSubmission != sequence)
+      sample.deviceCounters.reset();
+    if (samples_.size() > 600)
+      samples_.erase(samples_.begin());
+  }
+  void Observe(const PlayerGpuBudget &budget, const Timing &latest, std::span<const Timing> slots) {
     if (generation_ != budget.Rebuilds()) {
       generation_ = budget.Rebuilds();
       samples_.clear();
       baseline_.reset();
     }
-    if (!timing.completedSubmission)
-      return;
-    // The driver can return the same device interval or queue range over
-    // several frames. Keep one copy at its original sequence, including when
-    // the last decode arrives during drain without advancing the sequence.
-    const auto range = timing.graphicsRange;
-    if (range) {
-      // Queue metrics belong solely to the decoded range, even if the
-      // backend mirrored them onto the current timing record.
-      timing.graphicsRange.reset();
-      timing.shaderOccupancyPercent.reset();
-      timing.memoryBandwidthGBps.reset();
-    }
-    if (timing.deviceCounters &&
-        timing.deviceCounters->observedSubmission != timing.completedSubmission)
-      timing.deviceCounters.reset();
-    if (samples_.empty() || timing.completedSubmission > samples_.back().completedSubmission)
-      samples_.push_back(timing);
-    if (samples_.size() > 600)
-      samples_.erase(samples_.begin());
-    if (range) {
-      const auto it = std::lower_bound(
-          samples_.begin(), samples_.end(), range->submission,
-          [](const Timing &sample, std::uint64_t id) { return sample.completedSubmission < id; });
-      if (it != samples_.end() && it->completedSubmission == range->submission)
-        it->graphicsRange = range;
-    }
+    for (const auto &sample : slots)
+      Retain(sample);
+    Retain(latest);
+    // Resolve only after inserting the entire batch. Slot order may wrap,
+    // and the final decode may arrive without a new submission at drain.
+    const auto attach = [&](const Timing &timing) {
+      if (const auto &range = timing.graphicsRange) {
+        const auto it = FindSubmission(range->submission);
+        if (it != samples_.end() && it->completedSubmission == range->submission)
+          it->graphicsRange = range;
+      }
+    };
+    for (const auto &sample : slots)
+      attach(sample);
+    attach(latest);
   }
   static const char *Source(Nexora::Presentation::GpuTimingSource source) {
     using TimingSource = Nexora::Presentation::GpuTimingSource;
@@ -265,8 +275,10 @@ public:
                                               PlayerGpuBudget &budget, Reset reset, bool enabled,
                                               bool capture) {
     using namespace Nexora::Presentation;
-    if (enabled)
-      Observe(budget, surface.Diagnostics().gpuTiming);
+    if (enabled) {
+      const auto latest = surface.Diagnostics().gpuTiming;
+      Observe(budget, latest, surface.CompletedGpuSlots());
+    }
     if (!capture)
       return budget.Present(surface, reset);
     const auto extent = surface.FrameInfo();
@@ -298,8 +310,8 @@ public:
   }
   void Write(std::ostream &out, const PlayerGpuBudget &budget,
              const Nexora::Presentation::SurfaceDiagnostics &observed, Timing drained,
-             const std::string &action = {}) {
-    Observe(budget, drained);
+             std::span<const Timing> slots, const std::string &action = {}) {
+    Observe(budget, drained, slots);
     const auto &m = observed.gpuMemory;
     out << R"(,"gpu":{"backend":")" << Nexora::Presentation::ToString(observed.backend)
         << R"(","timing_source":")" << Source(drained.source) << R"(","last_submission":)"

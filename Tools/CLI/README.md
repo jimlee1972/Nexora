@@ -804,6 +804,9 @@ A delayed NvPerf range appears on its original submission if retained. A
 device interval appears only on the sample where it was observed and can span
 multiple submissions. The top-level fields can repeat these values and are
 excluded from the counts. Gaps in observed submissions remain gaps.
+D3D12 and Metal reports include the most recent completed sample from each
+frame slot on drain. The Player orders these by submission ID and counts
+repeated observations once. This also applies to control-mode snapshots.
 
 `gpu.pipeline_statistics` is null or a native sample matching the last completed
 submission. Its `scope` is `frame` on D3D12 and Vulkan or `render_pass` on

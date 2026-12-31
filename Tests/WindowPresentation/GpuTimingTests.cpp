@@ -150,6 +150,32 @@ void Run() {
                 observed.memoryBandwidthGBps == static_cast<double>(UINT64_MAX),
             "Preserve independent DRAM counters without integer overflow");
   }
+  {
+    detail::CompletedGpuSlots<3> history;
+    SurfaceGpuTiming latest{};
+    auto collect = [&](std::size_t slot, std::uint64_t id) {
+      auto &record = history.Begin(slot, latest);
+      auto submitted = id;
+      Require(detail::CompleteGpuFrame(record, submitted, GpuTimingSource::Dx12Timestamps, 1.0,
+                                       false, {}, {}),
+              "Accept late slots independently of the newest submission");
+      detail::ApplySubmissionCounters(record, {id, SurfaceCounterDeltas::SlotCycles{id, 10}, {}});
+      history.Publish(record, latest);
+    };
+    collect(0, 4);
+    collect(1, 2);
+    collect(2, 3);
+    Require(latest.completedSubmission == 4 && latest.completedFrames.graphics == 3 &&
+                latest.shaderOccupancyPercent == 40 &&
+                history.samples[1].shaderOccupancyPercent == 20 &&
+                history.samples[2].shaderOccupancyPercent == 30,
+            "Drain preserves all slot counters and newest ID");
+    collect(1, 5);
+    Require(latest.completedSubmission == 5 && latest.completedFrames.graphicsTimed == 4 &&
+                history.samples[1].counterDeltas &&
+                history.samples[1].counterDeltas->submission == 5,
+            "Reused slot replaces only its own completion");
+  }
   using detail::SurfaceQueue;
   using detail::SurfaceQueueFamily;
   using detail::TimestampMilliseconds;

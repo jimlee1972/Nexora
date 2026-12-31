@@ -114,6 +114,8 @@ public:
   [[nodiscard]] Window::WindowError SetImeCandidatePosition(std::int32_t x, std::int32_t y);
   [[nodiscard]] SurfaceMemoryProfile ProfileGpuMemory(std::uint64_t since = 0) const;
   [[nodiscard]] SurfaceDiagnostics Diagnostics() const noexcept;
+  // Borrowed until the next surface operation. Still readable after drain.
+  [[nodiscard]] std::span<const SurfaceGpuTiming> CompletedGpuSlots() const noexcept;
   // Process-local identity of this owner's native UI texture cache. Stable across resize/move;
   // distinct for every new owner, even when its address is reused. Zero after teardown/move-out.
   // This token neither borrows the owner nor identifies a native image and must not be serialized.

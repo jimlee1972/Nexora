@@ -1332,6 +1332,9 @@ public:
     ++diagnostics_.sceneComposites;
     return SurfaceStatus::Ready;
   }
+  std::span<const SurfaceGpuTiming> CompletedGpuSlots() const noexcept override {
+    return completedGpuSlots_.samples;
+  }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
     result.backend = SurfaceBackend::Dx12;
@@ -1786,7 +1789,7 @@ private:
     SurfaceGpuTiming countersSample{};
     performance_.Read(slot, countersSample);
 #endif
-    auto &timing = diagnostics_.gpuTiming;
+    auto &timing = completedGpuSlots_.Begin(slot, diagnostics_.gpuTiming);
     const auto deltas = submissionCounters_.Read(slot, timingSequences_[slot]);
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
                                  skinTimed_[slot], {computeTimed_[slot], compute.ms},
@@ -1803,13 +1806,16 @@ private:
       }
 #endif
 #ifdef NEXORA_HAS_INTEL_IGCL
-      intelCounters_.Collect(timing);
+      if (timing.completedSubmission > diagnostics_.gpuTiming.completedSubmission)
+        intelCounters_.Collect(timing);
 #endif
 #ifdef NEXORA_HAS_NVIDIA_GPM
-      nvidiaCounters_.Collect(timing);
+      if (timing.completedSubmission > diagnostics_.gpuTiming.completedSubmission)
+        nvidiaCounters_.Collect(timing);
 #endif
 #ifdef NEXORA_HAS_NVPERF
-      nvPerf_.Collect(timing);
+      if (timing.completedSubmission > diagnostics_.gpuTiming.completedSubmission)
+        nvPerf_.Collect(timing);
 #endif
       detail::ApplySubmissionCounters(timing, deltas);
       timing.captureLabel = detail::CaptureLabel(SurfaceBackend::Dx12, captureId_,
@@ -1842,6 +1848,7 @@ private:
     timing.computeOverlap =
         computeWindow_.Observe(graphics.start, graphics.ms, compute.start, compute.ms);
     timing.copyOverlap = copyWindow_.Observe(graphics.start, graphics.ms, copy.start, copy.ms);
+    completedGpuSlots_.Publish(timing, diagnostics_.gpuTiming);
   }
   struct TextureHeap {
     detail::SurfaceMemory::Lease charge;
@@ -2859,6 +2866,7 @@ private:
   UINT frames_{}, frame_{};
   PresentMode mode_{};
   detail::NativeSubmissionCounters<kMaximumFrames> submissionCounters_;
+  detail::CompletedGpuSlots<kMaximumFrames> completedGpuSlots_;
   std::uint64_t captureId_{};
   bool pixAttached_{};
   bool gpuTimingEnabled_{};

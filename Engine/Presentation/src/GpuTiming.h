@@ -156,6 +156,30 @@ inline void PublishGpuTiming(SurfaceGpuTiming &timing, GpuTimingSource source,
   timing = {source, sequence, milliseconds};
   timing.completedFrames = counts;
 }
+// Fences may be consumed in slot order at drain. Decode each completion
+// independently, while keeping the public latest sample monotonic.
+template <std::size_t N> struct CompletedGpuSlots {
+  std::array<SurfaceGpuTiming, N> samples{};
+
+  SurfaceGpuTiming &Begin(std::size_t slot, const SurfaceGpuTiming &latest) noexcept {
+    auto &sample = samples[slot];
+    sample = {};
+    sample.source = latest.source;
+    sample.completedFrames = latest.completedFrames;
+    return sample;
+  }
+
+  void Publish(const SurfaceGpuTiming &sample, SurfaceGpuTiming &latest) const noexcept {
+    if (sample.completedSubmission > latest.completedSubmission)
+      latest = sample;
+    else {
+      latest.completedFrames = sample.completedFrames;
+      latest.computeOverlap = sample.computeOverlap;
+      latest.copyOverlap = sample.copyOverlap;
+    }
+  }
+};
+
 struct AuxiliaryTiming {
   bool submitted{};
   std::optional<double> milliseconds;

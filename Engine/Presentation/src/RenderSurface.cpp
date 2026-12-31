@@ -337,6 +337,12 @@ SurfaceMemoryProfile RenderSurface::ProfileGpuMemory(std::uint64_t since) const 
   return state_ && state_->surface ? state_->surface->ProfileGpuMemory(since)
                                    : SurfaceMemoryProfile{};
 }
+std::span<const SurfaceGpuTiming> RenderSurface::CompletedGpuSlots() const noexcept {
+  if (!state_ || !state_->surface)
+    return {};
+  return state_->surface->CompletedGpuSlots();
+}
+
 SurfaceDiagnostics RenderSurface::Diagnostics() const noexcept {
   if (!state_ || !state_->surface)
     return {};

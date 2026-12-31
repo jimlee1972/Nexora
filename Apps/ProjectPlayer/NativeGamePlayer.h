@@ -554,8 +554,10 @@ inline int RunNativeGame(std::shared_ptr<const runtime::LoadedGameProject> proje
             << ",\"delivered_frames\":" << frames
             << ",\"scene_draw_calls\":" << observed.sceneDrawCalls
             << gpuBudget.ProfileJson(observed);
-  if (options.gpu_profile)
-    inspection.Write(std::cout, gpuBudget, observed, surface.Diagnostics().gpuTiming);
+  if (options.gpu_profile) {
+    const auto latest = surface.Diagnostics().gpuTiming;
+    inspection.Write(std::cout, gpuBudget, observed, latest, surface.CompletedGpuSlots());
+  }
   std::cout << ",\"sprite_draw_calls\":" << sprite_draws
             << ",\"sprite_upload_bytes\":" << sprite_upload_bytes
             << ",\"sprite_evictions\":" << sprite_evictions

@@ -1078,6 +1078,9 @@ public:
     return pixels;
   }
 #endif
+  std::span<const SurfaceGpuTiming> CompletedGpuSlots() const noexcept override {
+    return completedGpuSlots_.samples;
+  }
   SurfaceDiagnostics Diagnostics() const noexcept override {
     auto result = diagnostics_;
     result.backend = SurfaceBackend::Metal;
@@ -1364,7 +1367,7 @@ private:
       interval(inflight_[slot], graphicsStart, measured);
       interval(compute, computeStart, computeMs);
     }
-    auto &timing = diagnostics_.gpuTiming;
+    auto &timing = completedGpuSlots_.Begin(slot, diagnostics_.gpuTiming);
     auto &copies = copyTimes_[slot];
     std::optional<detail::CopyBatchTiming::Metrics> copyMetrics;
     if (@available(macOS 10.15, *)) {
@@ -1434,6 +1437,7 @@ private:
     timing.computeOverlap =
         computeWindow_.Observe(graphicsStart, measured, computeStart, computeMs);
     timing.copyOverlap = copyWindow_.Observe(graphicsStart, measured, {}, {});
+    completedGpuSlots_.Publish(timing, diagnostics_.gpuTiming);
     computeTimes_[slot] = nil;
     copies = {};
   }
@@ -2170,6 +2174,7 @@ private:
   bool gpuTimingEnabled_{};
   bool tracing_{};
   detail::NativeSubmissionCounters<kFrames> submissionCounters_;
+  detail::CompletedGpuSlots<kFrames> completedGpuSlots_;
   std::uint64_t captureId_{};
   bool srgbUiOutput_{};
   std::mutex extentMutex_;
