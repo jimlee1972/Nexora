@@ -3,6 +3,7 @@
 #endif
 #include "AtlasUpload.h"
 #include "GpuTiming.h"
+#include "NativeSubmissionCounters.h"
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
 #include "PbrMaterialUpload.h"
@@ -178,6 +179,9 @@ public:
       valid_ = queue_ != nil && CreateUiResources() && CreateSceneResources();
       if (valid_)
         gpuMemory_.Calibrate(true, beforePipelines, [&] { RefreshBudget(); });
+      if (valid_ && gpuTimingEnabled_)
+        submissionCounters_.Open(SurfaceBackend::Metal, (__bridge void *)device_,
+                                 (__bridge void *)queue_);
       diagnostics_.negotiatedPresentMode = descriptor.presentMode;
     }
   }
@@ -338,6 +342,8 @@ public:
         const auto label =
             detail::CaptureLabel(SurfaceBackend::Metal, captureId_, timingSequence_ + 1);
         commands_.label = [NSString stringWithUTF8String:label.data()];
+        if (!tracing_)
+          submissionCounters_.Begin(frame_, timingSequence_ + 1, (__bridge void *)commands_);
       }
       CompactTextures(meshTime);
       uiRendered_ = sceneDrawn_ = sceneOffscreen_ = sceneComposited_ = false;
@@ -430,6 +436,7 @@ public:
           SignalAuxiliary(commands_, sparseRead_, ++lastSparseRead_);
         }
       }
+      submissionCounters_.End(frame_, (__bridge void *)commands_);
       [commands_ presentDrawable:drawable_];
       [commands_ commit];
       timingSequences_[frame_] =
@@ -1156,6 +1163,7 @@ public:
       computeReady_ = nil;
       valid_ = false;
       const bool drained = DrainFrames();
+      submissionCounters_.Close();
       if (tracing_) {
         if (@available(macOS 10.15, *))
           [[MTLCaptureManager sharedCaptureManager] stopCapture];
@@ -1383,8 +1391,10 @@ private:
       }
     }
     const auto copyMs = copyMetrics ? std::optional<double>{copyMetrics->total} : std::nullopt;
+    const auto deltas = submissionCounters_.Read(slot, timingSequences_[slot]);
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], source, measured, skinTimed_[slot],
                                  {compute != nil, computeMs}, {copies.count != 0, copyMs})) {
+      detail::ApplySubmissionCounters(timing, deltas);
       timing.captureLabel =
           detail::CaptureLabel(SurfaceBackend::Metal, captureId_, timing.completedSubmission);
       if (@available(macOS 11.0, *)) {
@@ -2159,6 +2169,7 @@ private:
   std::uint32_t width_{}, height_{};
   bool gpuTimingEnabled_{};
   bool tracing_{};
+  detail::NativeSubmissionCounters<kFrames> submissionCounters_;
   std::uint64_t captureId_{};
   bool srgbUiOutput_{};
   std::mutex extentMutex_;

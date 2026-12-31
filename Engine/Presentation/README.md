@@ -1519,6 +1519,42 @@ tool, an out-of-order completion and recreation with a restarted sequence.
 Intel IGCL and Metal common counters do not supply both metrics per
 submission. The marker path requires external measurements.
 
+**Optional submission counter provider**
+
+The repository supplies the submission lifecycle and raw counter validation.
+It does not ship a hardware reader for Intel D3D12 or Metal. Without a
+vendor adapter these paths produce no occupancy or DRAM measurements.
+A DX12 API flag in Metrics Discovery does not specify how to encode a
+driver query on a D3D12 graphics list. The Metal common statistic, timestamp
+and stage utilization sets do not provide resident slot cycles or DRAM bytes.
+
+`NEXORA_SUBMISSION_COUNTER_PROVIDER` is an optional build-time source path
+on Windows and macOS. A trusted adapter includes `NativeSubmissionCounters.h`
+and implements `OpenSubmissionCounterProvider` in the presentation detail
+namespace. Return an empty pointer if the device or counter scope is
+unsupported. The caller lends an `ID3D12Device`, `ID3D12CommandQueue` and
+`ID3D12GraphicsCommandList` on Windows or bridged Metal device, queue and
+command buffer pointers on macOS. No provider path is accepted from MCP.
+
+- The render thread calls `Begin` and `End` on the same graphics recording.
+  Encode a single range without submitting, replaying or blocking. A failed
+  begin must leave no resources outstanding. Keep each slot independent.
+  PIX sessions skip provider initialization. Player Metal trace frames skip
+  range recording.
+- `Read` consumes the slot after fence or command buffer completion. Return
+  the original submission ID and optional integrated resident and available
+  slot cycles, physical DRAM reads and writes in bytes and their measured
+  range duration in ns. Reject wraps and error sentinels in the adapter.
+  Unavailable data stays absent. Device intervals and cache traffic are
+  ineligible. Independent compute and copy queues are outside the range.
+- `Discard` releases an abandoned slot without relying on a live command
+  buffer. Surface teardown releases remaining slots before the device.
+  The latest timing still follows monotonically increasing completion IDs.
+
+Native acceptance requires a real vendor reader, comparison against a
+same-range vendor capture, overlapped frames, slot reuse, device recreation
+and unsupported hardware. All remain pending.
+
 On macOS 10.15 or later, `RenderSurface::StartMetalTrace` requests
 a GPU trace document from `MTLCaptureManager` on the surface device.
 Call it on the owner thread between timed frames with an absolute UTF-8

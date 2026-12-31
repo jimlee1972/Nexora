@@ -348,6 +348,23 @@ public:
         out << R"(,"memory_bandwidth_gbps":)";
         number(range->memoryBandwidthGBps);
         out << '}';
+      } else if (const auto &raw = record.counterDeltas) {
+        out << std::setprecision(17) << R"({"source":")"
+            << (observed.backend == Nexora::Presentation::SurfaceBackend::Dx12
+                    ? "Intel_DX12_provider"
+                    : "Metal_provider")
+            << R"(","scope":"graphics_command_buffer","submission":)" << raw->submission
+            << R"(,"shader_occupancy_percent":)";
+        number(record.shaderOccupancyPercent);
+        out << R"(,"memory_bandwidth_gbps":)";
+        number(record.memoryBandwidthGBps);
+        if (raw->slots)
+          out << R"(,"resident_slot_cycles":)" << raw->slots->resident
+              << R"(,"available_slot_cycles":)" << raw->slots->available;
+        if (raw->dram)
+          out << R"(,"dram_read_bytes":)" << raw->dram->readBytes << R"(,"dram_write_bytes":)"
+              << raw->dram->writeBytes << R"(,"duration_ns":)" << raw->dram->durationNs;
+        out << '}';
       } else if (record.shaderOccupancyPercent || record.memoryBandwidthGBps ||
                  record.localVideoMemoryBytes) {
         const bool amd = observed.backend == Nexora::Presentation::SurfaceBackend::Dx12;

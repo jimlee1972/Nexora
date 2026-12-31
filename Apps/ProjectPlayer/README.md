@@ -194,6 +194,10 @@ its submission ID even when newer frames have completed.
 Optional D3D12 Intel IGCL and NVIDIA NVML GPM integrations report device
 memory rates or SM occupancy and DRAM utilization in `gpu.device_counters`.
 These readings can include other processes and span multiple submissions.
+An optional [build-time counter provider](../../Engine/Presentation/README.md#optional-completed-gpu-timing)
+can supply raw slot cycles and DRAM traffic for a completed graphics command
+buffer. No Intel D3D12 or Metal vendor reader is bundled. Player preserves
+the exact integer deltas alongside any computed values.
 For Intel D3D12 and Metal, use the retained graphics submission labels to
 [correlate external GPU measurements](../../Tools/CLI/README.md#correlate-external-gpu-measurements).
 For a D3D12 PIX capture, enable `NEXORA_ENABLE_PIX_CAPTURE` in a

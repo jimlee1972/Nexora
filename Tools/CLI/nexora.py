@@ -1394,6 +1394,35 @@ def summarize_device_counters(record, backend, last, history):
     counters["submissions_since_observation"] = last - counters["observed_submission"]
 
 
+def validate_provider_counters(hardware):
+    raw = {}
+    for field, key in (
+        ("resident_slot_cycles", "residentSlotCycles"),
+        ("available_slot_cycles", "availableSlotCycles"),
+        ("dram_read_bytes", "dramReadBytes"),
+        ("dram_write_bytes", "dramWriteBytes"),
+        ("duration_ns", "durationNs"),
+    ):
+        if field in hardware:
+            value = hardware[field]
+            validate(
+                value, CAPTURE_DURATION if key == "durationNs" else CAPTURE_COUNT, field
+            )
+            raw[key] = value
+    expected = range_metrics(raw)
+    for key in ("shader_occupancy_percent", "memory_bandwidth_gbps"):
+        value = hardware[key]
+        require(
+            (value is None and expected[key] is None)
+            or (
+                value is not None
+                and expected[key] is not None
+                and math.isclose(value, expected[key], rel_tol=1e-12)
+            ),
+            "Inconsistent native graphics counter deltas",
+        )
+
+
 RASTER_COUNTS = ("clipper_invocations", "clipper_primitives_out", "fragments_passed")
 
 
@@ -1428,6 +1457,8 @@ def summarize_submission_counters(record, backend, last, duration, history=False
             in (
                 ("vulkan", "VK_KHR_performance_query", "graphics_command_buffer"),
                 ("dx12", "AMD_GPUPerfAPI_DX12", "graphics_command_buffer"),
+                ("dx12", "Intel_DX12_provider", "graphics_command_buffer"),
+                ("metal", "Metal_provider", "graphics_command_buffer"),
                 ("dx12", "NVIDIA_NvPerf_DX12", "graphics_queue_range"),
             )
             and type(hardware.get("submission")) is int
@@ -1472,6 +1503,8 @@ def summarize_submission_counters(record, backend, last, duration, history=False
             ),
             "Invalid GPU hardware counter values",
         )
+        if source in ("Intel_DX12_provider", "Metal_provider"):
+            validate_provider_counters(hardware)
         if queue_range:
             hardware["submissions_since_measurement"] = last - hardware["submission"]
             if hardware["submission"] != last:
@@ -1526,10 +1559,15 @@ def summarize_submission_counters(record, backend, last, duration, history=False
             stats["fragment_invocations"] / vertices if vertices else None
         )
         # These values come only from a separate, matched graphics queue sample.
-        require(
-            hardware is None or stats["scope"] == "frame",
-            "Incompatible GPU counter scopes",
-        )
+        if hardware is not None and hardware["source"] == "Metal_provider":
+            require(stats["scope"] == "render_pass", "Invalid Metal statistics scope")
+            # A command buffer can contain multiple passes.
+            occupancy = bandwidth = None
+        else:
+            require(
+                hardware is None or stats["scope"] == "frame",
+                "Incompatible GPU counter scopes",
+            )
         stats["shader_occupancy_percent"] = occupancy
         stats["memory_bandwidth_gbps"] = bandwidth
 

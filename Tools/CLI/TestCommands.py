@@ -758,6 +758,66 @@ class Commands(unittest.TestCase):
         self.assertEqual(report["counter_coverage"]["render_cycles"], 1)
         self.assertEqual(cycles["highest_cycle_stages"], ["fragment", "render_target"])
 
+    def test_native_submission_counter_deltas(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        hardware = {
+            "source": "Metal_provider",
+            "scope": "graphics_command_buffer",
+            "submission": 1,
+            "shader_occupancy_percent": 25,
+            "memory_bandwidth_gbps": 10,
+            "resident_slot_cycles": 2,
+            "available_slot_cycles": 8,
+            "dram_read_bytes": 30,
+            "dram_write_bytes": 70,
+            "duration_ns": 10,
+        }
+        stats = {
+            "submission": 1,
+            "scope": "render_pass",
+            "vertex_invocations": 1,
+            "fragment_invocations": 2,
+            "compute_invocations": None,
+        }
+        sample = {
+            "submission": 1,
+            "milliseconds": 3,
+            "hardware_counters": hardware,
+            "pipeline_statistics": stats,
+        }
+        gpu = {"backend": "metal", "last_submission": 1, "samples": [sample]}
+        summarize(gpu)
+        self.assertEqual(gpu["counter_coverage"]["shader_occupancy_percent"], 1)
+        self.assertIsNone(stats["shader_occupancy_percent"])
+        self.assertIsNone(stats["memory_bandwidth_gbps"])
+        for change in (
+            {"duration_ns": 0},
+            {"dram_write_bytes": False},
+            {"memory_bandwidth_gbps": 1},
+            {"shader_occupancy_percent": 100},
+            {"available_slot_cycles": 1},
+            {"submission": 2},
+            {"source": "Intel_DX12_provider"},
+        ):
+            with self.assertRaises(ValueError):
+                summarize(dict(gpu, hardware_counters=hardware | change))
+        hardware.update(
+            source="Intel_DX12_provider",
+            resident_slot_cycles=0,
+            shader_occupancy_percent=0,
+            memory_bandwidth_gbps=None,
+        )
+        for key in ("dram_write_bytes", "dram_read_bytes", "duration_ns"):
+            hardware.pop(key)
+        stats["scope"] = "frame"
+        gpu["backend"] = "dx12"
+        summarize(gpu)
+        self.assertEqual(stats["shader_occupancy_percent"], 0)
+        self.assertEqual(gpu["counter_coverage"]["memory_bandwidth_gbps"], 0)
+        hardware.pop("available_slot_cycles")
+        with self.assertRaises(ValueError):
+            summarize(gpu)
+
     def test_hardware_counters(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         hardware = {

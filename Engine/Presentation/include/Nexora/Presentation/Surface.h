@@ -199,6 +199,18 @@ struct SurfaceGraphicsRange final {
   std::uint64_t submission{};
   std::optional<double> shaderOccupancyPercent{}, memoryBandwidthGBps{};
 };
+// Whole graphics command buffer, integrated over the same hardware range.
+struct SurfaceCounterDeltas final {
+  struct SlotCycles {
+    std::uint64_t resident{}, available{};
+  };
+  struct Dram {
+    std::uint64_t readBytes{}, writeBytes{}, durationNs{};
+  };
+  std::uint64_t submission{};
+  std::optional<SlotCycles> slots{};
+  std::optional<Dram> dram{};
+};
 struct SurfaceGpuTiming final {
   GpuTimingSource source{GpuTimingSource::Unavailable};
   std::uint64_t completedSubmission{};
@@ -218,6 +230,7 @@ struct SurfaceGpuTiming final {
   bool localVideoMemoryOnly{};
   std::optional<SurfaceDeviceCounters> deviceCounters{};
   std::optional<SurfaceGraphicsRange> graphicsRange{};
+  std::optional<SurfaceCounterDeltas> counterDeltas{};
   // External capture correlation only. Empty if no GPU marker was recorded.
   std::array<char, 48> captureLabel{};
   bool tileProbeRecorded{};

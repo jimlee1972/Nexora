@@ -822,6 +822,15 @@ invocations. A separate `gpu.hardware_counters` sample from Vulkan can
 populate `shader_occupancy_percent` and `memory_bandwidth_gbps` (decimal
 GB/s). It must match the newest completed submission. Its scope is the
 graphics command buffer, excluding work submitted to independent queues.
+A build with a vendor submission counter provider can report
+`Intel_DX12_provider` or `Metal_provider` at `graphics_command_buffer` scope.
+No such vendor reader is included. The CLI and MCP validate the exact
+submission and independently recompute occupancy from `resident_slot_cycles`
+and `available_slot_cycles` and decimal GB/s from `dram_read_bytes`,
+`dram_write_bytes` and `duration_ns`. Each group is optional. Metal values
+stay on `hardware_counters` because the pipeline statistics describe just
+one pass. The standard build leaves unavailable metrics empty.
+
 Hardware counters can be available without pipeline statistics. Unsupported
 metrics remain null. Zero denotes a measurement.
 

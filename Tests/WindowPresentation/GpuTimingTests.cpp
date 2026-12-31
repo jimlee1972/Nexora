@@ -1,4 +1,5 @@
 #include "GpuTiming.h"
+#include "NativeSubmissionCounters.h"
 #include "Nexora/RHI/VulkanClock.h"
 #include "Nexora/RHI/VulkanTransfer.h"
 #include "VulkanSceneQueues.h"
@@ -90,6 +91,65 @@ void TestVulkanClock() {
 void Run() {
   TestVulkanClock();
   using namespace Nexora::Presentation;
+  {
+    struct Probe final : detail::SubmissionCounterProvider {
+      std::array<std::uint64_t, 2> sequences{};
+      unsigned discarded{}, reads{};
+      bool Begin(std::size_t slot, std::uint64_t id, void *) noexcept override {
+        sequences[slot] = id;
+        return true;
+      }
+      bool End(std::size_t, void *) noexcept override { return true; }
+      SurfaceCounterDeltas Read(std::size_t slot) noexcept override {
+        ++reads;
+        return {sequences[slot]};
+      }
+      void Discard(std::size_t) noexcept override { ++discarded; }
+    };
+    auto probe = std::make_unique<Probe>();
+    auto *state = probe.get();
+    detail::NativeSubmissionCounters<2> queries(std::move(probe));
+    queries.Begin(0, 1, nullptr);
+    queries.End(0, nullptr);
+    queries.Begin(1, 2, nullptr);
+    queries.End(1, nullptr);
+    Require(queries.Read(1, 2).submission == 2 && queries.Read(0, 1).submission == 1,
+            "Provider reads stay slot-local across out-of-order completion");
+    Require(!queries.Read(1, 2).submission && state->reads == 2, "Consume each slot once");
+    queries.Begin(0, 3, nullptr);
+    queries.Begin(0, 4, nullptr);
+    queries.End(0, nullptr);
+    state->sequences[0] = 3;
+    Require(!queries.Read(0, 4).submission && state->discarded == 1,
+            "Drop abandoned and stale ranges");
+    queries.Begin(0, 5, nullptr);
+    queries.End(0, nullptr);
+    Require(!queries.Read(0, 6).submission && state->discarded == 2 && state->reads == 3,
+            "Discard slot mismatch without reading");
+  }
+  {
+    SurfaceGpuTiming observed{};
+    observed.completedSubmission = 7;
+    SurfaceCounterDeltas raw{6, SurfaceCounterDeltas::SlotCycles{0, 100},
+                             SurfaceCounterDeltas::Dram{80, 20, 10}};
+    detail::ApplySubmissionCounters(observed, raw);
+    Require(!observed.counterDeltas, "Reject stale submission counters");
+    raw.submission = 7;
+    detail::ApplySubmissionCounters(observed, raw);
+    Require(observed.shaderOccupancyPercent == 0 && observed.memoryBandwidthGBps == 10,
+            "Measured zero and decimal DRAM rate");
+    observed = {};
+    observed.completedSubmission = 7;
+    raw.slots->resident = 101;
+    raw.dram->durationNs = 0;
+    detail::ApplySubmissionCounters(observed, raw);
+    Require(!observed.counterDeltas, "Reject invalid occupancy and duration");
+    raw.dram = {SurfaceCounterDeltas::Dram{UINT64_MAX, UINT64_MAX, 2}};
+    detail::ApplySubmissionCounters(observed, raw);
+    Require(!observed.shaderOccupancyPercent &&
+                observed.memoryBandwidthGBps == static_cast<double>(UINT64_MAX),
+            "Preserve independent DRAM counters without integer overflow");
+  }
   using detail::SurfaceQueue;
   using detail::SurfaceQueueFamily;
   using detail::TimestampMilliseconds;

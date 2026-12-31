@@ -5,6 +5,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include "AtlasUpload.h"
 #include "GpuTiming.h"
+#include "NativeSubmissionCounters.h"
 #include "Nexora/Presentation/Surface.h"
 #include "Nexora/Presentation/TwoDBloom.h"
 #include "PbrMaterialUpload.h"
@@ -400,6 +401,7 @@ public:
     if (captureId_ && timingSequence_ != UINT64_MAX) {
       const auto label =
           detail::CaptureLabel(SurfaceBackend::Dx12, captureId_, timingSequence_ + 1, pixAttached_);
+      submissionCounters_.Begin(frame_, timingSequence_ + 1, commands_.Get());
       // Legacy ANSI event metadata, readable without a PIX runtime dependency.
       commands_->BeginEvent(1, label.data(), static_cast<UINT>(std::strlen(label.data()) + 1));
     }
@@ -500,6 +502,7 @@ public:
     graphicsStats_.End(commands_.Get(), frame_);
     if (captureId_ && timingSequence_ != UINT64_MAX)
       commands_->EndEvent();
+    submissionCounters_.End(frame_, commands_.Get());
 #ifdef NEXORA_HAS_AMD_GPA
     performance_.EndList();
 #endif
@@ -1459,6 +1462,7 @@ public:
     visibilityHeap_.Reset();
     visibilityData_.Reset();
     visibility_ = {};
+    submissionCounters_.Close();
 #ifdef NEXORA_HAS_AMD_GPA
     performance_.Close();
 #endif
@@ -1696,6 +1700,8 @@ private:
     if (pixAttached_ || diagnostics_.device.vendorId == 0x8086)
       captureId_ = detail::CaptureId();
     if (!pixAttached_) {
+      if (diagnostics_.device.vendorId == 0x8086)
+        submissionCounters_.Open(SurfaceBackend::Dx12, device_.Get(), queue_.Get());
       [[maybe_unused]] bool rangeActive = false;
 #ifdef NEXORA_HAS_NVPERF
       if (diagnostics_.device.vendorId == 0x10de) {
@@ -1781,6 +1787,7 @@ private:
     performance_.Read(slot, countersSample);
 #endif
     auto &timing = diagnostics_.gpuTiming;
+    const auto deltas = submissionCounters_.Read(slot, timingSequences_[slot]);
     if (detail::CompleteGpuFrame(timing, timingSequences_[slot], timing.source, graphics.ms,
                                  skinTimed_[slot], {computeTimed_[slot], compute.ms},
                                  {copyTimed_[slot], copy.ms})) {
@@ -1804,6 +1811,7 @@ private:
 #ifdef NEXORA_HAS_NVPERF
       nvPerf_.Collect(timing);
 #endif
+      detail::ApplySubmissionCounters(timing, deltas);
       timing.captureLabel = detail::CaptureLabel(SurfaceBackend::Dx12, captureId_,
                                                  timing.completedSubmission, pixAttached_);
       timing.tileProbeRecorded =
@@ -2850,6 +2858,7 @@ private:
   uint32_t width_{}, height_{};
   UINT frames_{}, frame_{};
   PresentMode mode_{};
+  detail::NativeSubmissionCounters<kMaximumFrames> submissionCounters_;
   std::uint64_t captureId_{};
   bool pixAttached_{};
   bool gpuTimingEnabled_{};
