@@ -258,7 +258,8 @@ void Run() {
   const auto delayed = gaps.Observe(177, 3, 107, 2);
   Require(delayed && delayed->windowMilliseconds == 80 && delayed->uncoveredMilliseconds == 68 &&
               delayed->concurrentComputePercent == 50 && delayed->computeCoveragePercent == 2.5 &&
-              delayed->parallelPercent == 1.25 && delayed->graphicsCoveragePercent == 13.75,
+              delayed->parallelPercent == 1.25 &&
+              std::abs(delayed->graphicsCoveragePercent - 13.75) < 1e-12,
           "sparse work reported as continuous parallel coverage");
   detail::CopyWindow transfer;
   Require(!transfer.Observe(10, 10, {}, {}), "fabricated copy sample");

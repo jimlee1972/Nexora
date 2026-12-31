@@ -115,7 +115,7 @@ void RetirementRecovery() {
   nexora::player::TextureStreaming cache;
   nexora::player::PlayerGpuBudget budget;
   std::array<std::byte, 64> pixels{};
-  const std::array visible{UiTextureUpload{17, 4, 4, 16, pixels}};
+  const std::array visible{UiTextureUpload{17, 4, 4, 16, pixels, false, true}};
   cache.Recorded(cache.Prepare(visible, 64, 128));
   bool inside{};
   unsigned resets{};
