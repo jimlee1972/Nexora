@@ -179,7 +179,14 @@ class Commands(unittest.TestCase):
         token, restored = session.read()
         self.assertEqual(token, result["result"]["sessionRevision"])
         self.assertEqual(restored, data)
-        self.assertLess(session.path.stat().st_size, len(world) + 1024)
+        # This small metadata record occupies one padded block before the raw world.
+        with session.path.open("rb") as stream:
+            self.assertEqual(stream.read(len(session.magic)), session.magic)
+            self.assertEqual(int.from_bytes(stream.read(4), "little"), 4096)
+            metadata = stream.read(4096)
+            self.assertEqual(json.loads(metadata)["worldBytes"], len(world))
+            self.assertTrue(metadata.endswith(b" "))
+            self.assertEqual(stream.read(), world)
         self.assertEqual(session.publish("0", data, False)["code"], "conflict")
         raw = bytearray(session.path.read_bytes())
         raw[-1] ^= 1
