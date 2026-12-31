@@ -151,11 +151,33 @@ class GpuInspection final {
       samples_.clear();
       baseline_.reset();
     }
-    if (timing.completedSubmission &&
-        (samples_.empty() || timing.completedSubmission > samples_.back().completedSubmission))
+    if (!timing.completedSubmission)
+      return;
+    // The driver can return the same device interval or queue range over
+    // several frames. Keep one copy at its original sequence, including when
+    // the last decode arrives during drain without advancing the sequence.
+    const auto range = timing.graphicsRange;
+    if (range) {
+      // Queue metrics belong solely to the decoded range, even if the
+      // backend mirrored them onto the current timing record.
+      timing.graphicsRange.reset();
+      timing.shaderOccupancyPercent.reset();
+      timing.memoryBandwidthGBps.reset();
+    }
+    if (timing.deviceCounters &&
+        timing.deviceCounters->observedSubmission != timing.completedSubmission)
+      timing.deviceCounters.reset();
+    if (samples_.empty() || timing.completedSubmission > samples_.back().completedSubmission)
       samples_.push_back(timing);
     if (samples_.size() > 600)
       samples_.erase(samples_.begin());
+    if (range) {
+      const auto it = std::lower_bound(
+          samples_.begin(), samples_.end(), range->submission,
+          [](const Timing &sample, std::uint64_t id) { return sample.completedSubmission < id; });
+      if (it != samples_.end() && it->completedSubmission == range->submission)
+        it->graphicsRange = range;
+    }
   }
   static const char *Source(Nexora::Presentation::GpuTimingSource source) {
     using TimingSource = Nexora::Presentation::GpuTimingSource;
@@ -295,74 +317,78 @@ public:
     if (traceGeneration_)
       out << (pixTrace_ ? R"(,"pix_trace_submission":)" : R"(,"metal_trace_submission":)")
           << drained.completedSubmission;
-    out << R"(,"device_counters":)";
-    if (const auto &sample = drained.deviceCounters) {
-      const bool intel = sample->readGBps.has_value();
-      out << std::setprecision(17) << R"({"source":")" << (intel ? "Intel_IGCL" : "NVIDIA_NVML_GPM")
-          << R"(","scope":"device","observed_submission":)" << sample->observedSubmission
-          << R"(,"interval_ms":)" << sample->intervalMilliseconds;
-      if (intel) {
-        out << R"(,"read_gbps":)";
-        number(sample->readGBps);
-        out << R"(,"write_gbps":)";
-        number(sample->writeGBps);
-      } else {
-        out << R"(,"sm_occupancy_percent":)";
-        number(sample->smOccupancyPercent);
-        out << R"(,"dram_utilization_percent":)";
-        number(sample->dramUtilizationPercent);
-      }
-      out << '}';
-    } else
-      out << "null";
-    out << R"(,"hardware_counters":)";
-    if (const auto &range = drained.graphicsRange) {
-      out << std::setprecision(17)
-          << R"({"source":"NVIDIA_NvPerf_DX12","scope":"graphics_queue_range","submission":)"
-          << range->submission << R"(,"shader_occupancy_percent":)";
-      number(range->shaderOccupancyPercent);
-      out << R"(,"memory_bandwidth_gbps":)";
-      number(range->memoryBandwidthGBps);
-      out << '}';
-    } else if (drained.shaderOccupancyPercent || drained.memoryBandwidthGBps ||
-               drained.localVideoMemoryBytes) {
-      const bool amd = observed.backend == Nexora::Presentation::SurfaceBackend::Dx12;
-      out << std::setprecision(17) << R"({"source":")"
-          << (amd ? "AMD_GPUPerfAPI_DX12" : "VK_KHR_performance_query")
-          << R"(","scope":"graphics_command_buffer","submission":)" << drained.completedSubmission
-          << R"(,"shader_occupancy_percent":)";
-      number(drained.shaderOccupancyPercent);
-      out << R"(,"memory_bandwidth_gbps":)";
-      number(drained.memoryBandwidthGBps);
-      if (amd) {
-        out << R"(,"local_video_memory_bytes":)";
-        number(drained.localVideoMemoryBytes);
-        out << R"(,"local_video_memory_only":)"
-            << (drained.localVideoMemoryOnly ? "true" : "false");
-      }
-      out << '}';
-    } else
-      out << "null";
-    out << R"(,"pipeline_statistics":)";
-    if (const auto &stats = drained.pipelineStatistics) {
-      out << R"({"submission":)" << drained.completedSubmission << R"(,"scope":")"
-          << (stats->singleRenderPass ? "render_pass" : "frame") << R"(","vertex_invocations":)"
-          << stats->vertexInvocations << R"(,"fragment_invocations":)" << stats->fragmentInvocations
-          << R"(,"compute_invocations":)";
-      if (stats->computeInvocations)
-        out << *stats->computeInvocations;
+    const auto writeCounters = [&](const Timing &record) {
+      out << R"(,"device_counters":)";
+      if (const auto &sample = record.deviceCounters) {
+        const bool intel = sample->readGBps.has_value();
+        out << std::setprecision(17) << R"({"source":")"
+            << (intel ? "Intel_IGCL" : "NVIDIA_NVML_GPM")
+            << R"(","scope":"device","observed_submission":)" << sample->observedSubmission
+            << R"(,"interval_ms":)" << sample->intervalMilliseconds;
+        if (intel) {
+          out << R"(,"read_gbps":)";
+          number(sample->readGBps);
+          out << R"(,"write_gbps":)";
+          number(sample->writeGBps);
+        } else {
+          out << R"(,"sm_occupancy_percent":)";
+          number(sample->smOccupancyPercent);
+          out << R"(,"dram_utilization_percent":)";
+          number(sample->dramUtilizationPercent);
+        }
+        out << '}';
+      } else
+        out << "null";
+      out << R"(,"hardware_counters":)";
+      if (const auto &range = record.graphicsRange) {
+        out << std::setprecision(17)
+            << R"({"source":"NVIDIA_NvPerf_DX12","scope":"graphics_queue_range","submission":)"
+            << range->submission << R"(,"shader_occupancy_percent":)";
+        number(range->shaderOccupancyPercent);
+        out << R"(,"memory_bandwidth_gbps":)";
+        number(range->memoryBandwidthGBps);
+        out << '}';
+      } else if (record.shaderOccupancyPercent || record.memoryBandwidthGBps ||
+                 record.localVideoMemoryBytes) {
+        const bool amd = observed.backend == Nexora::Presentation::SurfaceBackend::Dx12;
+        out << std::setprecision(17) << R"({"source":")"
+            << (amd ? "AMD_GPUPerfAPI_DX12" : "VK_KHR_performance_query")
+            << R"(","scope":"graphics_command_buffer","submission":)" << record.completedSubmission
+            << R"(,"shader_occupancy_percent":)";
+        number(record.shaderOccupancyPercent);
+        out << R"(,"memory_bandwidth_gbps":)";
+        number(record.memoryBandwidthGBps);
+        if (amd) {
+          out << R"(,"local_video_memory_bytes":)";
+          number(record.localVideoMemoryBytes);
+          out << R"(,"local_video_memory_only":)"
+              << (record.localVideoMemoryOnly ? "true" : "false");
+        }
+        out << '}';
+      } else
+        out << "null";
+      out << R"(,"pipeline_statistics":)";
+      if (const auto &stats = record.pipelineStatistics) {
+        out << R"({"submission":)" << record.completedSubmission << R"(,"scope":")"
+            << (stats->singleRenderPass ? "render_pass" : "frame") << R"(","vertex_invocations":)"
+            << stats->vertexInvocations << R"(,"fragment_invocations":)"
+            << stats->fragmentInvocations << R"(,"compute_invocations":)";
+        if (stats->computeInvocations)
+          out << *stats->computeInvocations;
+        else
+          out << "null";
+        out << '}';
+      } else
+        out << "null";
+      out << R"(,"render_cycles":)";
+      if (const auto &cycles = record.renderCycles)
+        out << R"({"submission":)" << record.completedSubmission
+            << R"(,"scope":"render_pass","vertex":)" << cycles->vertex << R"(,"fragment":)"
+            << cycles->fragment << R"(,"render_target":)" << cycles->renderTarget << '}';
       else
         out << "null";
-      out << '}';
-    } else
-      out << "null";
-    out << R"(,"render_cycles":)";
-    if (const auto &cycles = drained.renderCycles)
-      out << R"({"submission":)" << drained.completedSubmission
-          << R"(,"scope":"render_pass","vertex":)" << cycles->vertex << R"(,"fragment":)"
-          << cycles->fragment << R"(,"render_target":)" << cycles->renderTarget << '}';
-    else
-      out << "null";
+    };
+    writeCounters(drained);
     const auto &completed = drained.completedFrames;
     out << R"(,"completed_frames":{"graphics":)" << completed.graphics << R"(,"graphics_timed":)"
         << completed.graphicsTimed << R"(,"compute":)" << completed.compute
@@ -524,6 +550,8 @@ public:
       duration(sample.copyMilliseconds);
       out << R"(,"copy_overlap_ms":)";
       duration(sample.copyOverlapMilliseconds);
+      writeCounters(sample);
+      out << std::setprecision(12);
       out << '}';
     }
     out << "]}";

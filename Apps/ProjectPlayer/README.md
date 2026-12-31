@@ -171,6 +171,13 @@ executable code from a tool call. Native acceptance remains pending.
 
 ## GPU inspection
 
+The Player retains up to 600 observed submissions per device generation.
+Each timing sample includes the available pipeline statistics, render cycles,
+hardware counters and device interval observed at that submission. A delayed
+NvPerf range updates its original sample if still retained. Missing submissions
+are never synthesized. Cached device intervals appear only at their original
+observation in the history. The top-level fields preserve the latest report.
+
 The most recent completed submission can include native pipeline statistics.
 The Player preserves the render pass or whole-frame scope and reports absent
 measurements as null. Metal can also expose per-pass stage cycles when

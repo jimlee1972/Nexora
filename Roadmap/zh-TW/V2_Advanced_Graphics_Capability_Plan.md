@@ -1,6 +1,6 @@
 # V2 進階圖形能力計畫
 
-Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 Metal 單一渲染通道計數器。Metal 可量測單一渲染通道各階段的週期，佇列時間窗區分各自執行與重疊的時間。Vulkan 可在相容驅動上單次量測著色器佔用率與記憶體頻寬。D3D12 可選用 AMD GPUPerfAPI 量測波前佔用率與本機顯示記憶體流量，僅在計數器排除快取流量時換算頻寬。D3D12 可另行取樣 Intel IGCL 記憶體讀寫速率或 NVIDIA NVML GPM 的 SM 佔用率及 DRAM 頻寬使用率，與單筆繪圖提交分開呈現。另可透過 NVIDIA Nsight Perf SDK 量測單筆 D3D12 繪圖提交的佔用率與 DRAM 頻寬，延遲解碼時保留原提交編號。CLI 與 MCP 可依顯示表面與提交標記比對外部提供的 Intel D3D12 與 Metal 繪圖量測。Player 可透過 CLI 或 MCP 擷取最後一幀，供 PIX 分析 D3D12 或 Xcode 分析 Metal。PIX 擷取使用獨立提交標記比對外部量測。Intel D3D12 與 Metal 單筆提交的佔用率及頻寬直接讀取與硬體驗收仍待完成。
+Player 透過 CLI 與 MCP 提供可選的 D3D12、Vulkan 整幀管線統計與 Metal 單一渲染通道計數器。Player 在每次裝置重建後重新累積，最多保留 600 筆已觀測提交的計數器。CLI 與 MCP 依指標統計實測筆數，並區分裝置區間與單筆提交的量測。Metal 可量測單一渲染通道各階段的週期，佇列時間窗區分各自執行與重疊的時間。Vulkan 可在相容驅動上單次量測著色器佔用率與記憶體頻寬。D3D12 可選用 AMD GPUPerfAPI 量測波前佔用率與本機顯示記憶體流量，僅在計數器排除快取流量時換算頻寬。D3D12 可另行取樣 Intel IGCL 記憶體讀寫速率或 NVIDIA NVML GPM 的 SM 佔用率及 DRAM 頻寬使用率，與單筆繪圖提交分開呈現。另可透過 NVIDIA Nsight Perf SDK 量測單筆 D3D12 繪圖提交的佔用率與 DRAM 頻寬，延遲解碼時保留原提交編號。CLI 與 MCP 可依顯示表面與提交標記比對外部提供的 Intel D3D12 與 Metal 繪圖量測。Player 可透過 CLI 或 MCP 擷取最後一幀，供 PIX 分析 D3D12 或 Xcode 分析 Metal。PIX 擷取使用獨立提交標記比對外部量測。Intel D3D12 與 Metal 單筆提交的佔用率及頻寬直接讀取與硬體驗收仍待完成。
 
 ### 匯出導航容量：編譯修正待驗（2026-12-04）
 

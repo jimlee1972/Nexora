@@ -549,6 +549,100 @@ class Commands(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(dict(report, backend="vulkan"))
 
+    def test_submission_counter_history(self):
+        summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
+        first = {"submission": 1, "milliseconds": 2.0}
+        last = {"submission": 3, "milliseconds": 1.0}
+        gpu = {"backend": "dx12", "last_submission": 3, "samples": [first, last]}
+        summarize(gpu)
+        self.assertNotIn("counter_coverage", gpu)
+        stats = {
+            "scope": "frame",
+            "submission": 1,
+            "vertex_invocations": 2,
+            "fragment_invocations": 6,
+            "compute_invocations": None,
+        }
+        nv = {
+            "source": "NVIDIA_NvPerf_DX12",
+            "scope": "graphics_queue_range",
+            "submission": 1,
+            "shader_occupancy_percent": 0,
+            "memory_bandwidth_gbps": 125.5,
+        }
+        first.update(hardware_counters=nv, pipeline_statistics=stats)
+        gpu.update(
+            hardware_counters=nv.copy(), pipeline_statistics=stats | {"submission": 3}
+        )
+        summarize(gpu)
+        self.assertEqual(stats["shader_occupancy_percent"], 0)
+        self.assertEqual(gpu["hardware_counters"]["submissions_since_measurement"], 2)
+        self.assertIsNone(gpu["pipeline_statistics"]["memory_bandwidth_gbps"])
+        self.assertEqual(
+            gpu["counter_coverage"],
+            {
+                "retained_samples": 2,
+                "pipeline_statistics": 1,
+                "render_cycles": 0,
+                "device_counters": 0,
+                "hardware_counters": 1,
+                "shader_occupancy_percent": 1,
+                "memory_bandwidth_gbps": 1,
+            },
+        )
+        with self.assertRaises(ValueError):
+            summarize(dict(gpu, samples=[first, last | {"hardware_counters": nv}]))
+
+        device = {
+            "source": "Intel_IGCL",
+            "scope": "device",
+            "interval_ms": 10,
+            "observed_submission": 1,
+            "read_gbps": 0,
+            "write_gbps": 4,
+        }
+        sample = {"submission": 1, "milliseconds": 2, "device_counters": device}
+        report = {"backend": "dx12", "last_submission": 3, "samples": [sample, last]}
+        summarize(report)
+        self.assertEqual(device["total_gbps"], 4)
+        self.assertEqual(report["counter_coverage"]["device_counters"], 1)
+        self.assertEqual(report["counter_coverage"]["memory_bandwidth_gbps"], 0)
+        with self.assertRaises(ValueError):
+            summarize(
+                dict(report, samples=[sample, last | {"device_counters": device}])
+            )
+
+        amd = {
+            "source": "AMD_GPUPerfAPI_DX12",
+            "scope": "graphics_command_buffer",
+            "submission": 1,
+            "local_video_memory_only": True,
+            "local_video_memory_bytes": 2000000,
+            "memory_bandwidth_gbps": 1,
+            "shader_occupancy_percent": None,
+        }
+        sample.pop("device_counters")
+        sample["hardware_counters"] = amd
+        summarize(report)
+        self.assertEqual(report["counter_coverage"]["shader_occupancy_percent"], 0)
+        amd["memory_bandwidth_gbps"] = 2
+        with self.assertRaises(ValueError):
+            summarize(report)
+
+        cycles = {
+            "submission": 1,
+            "scope": "render_pass",
+            "vertex": 0,
+            "fragment": 5,
+            "render_target": 5,
+        }
+        sample.pop("hardware_counters")
+        sample["render_cycles"] = cycles
+        report["backend"] = "metal"
+        summarize(report)
+        self.assertEqual(report["counter_coverage"]["render_cycles"], 1)
+        self.assertEqual(cycles["highest_cycle_stages"], ["fragment", "render_target"])
+
     def test_hardware_counters(self):
         summarize = runpy.run_path(str(CLIENT))["summarize_gpu"]
         hardware = {

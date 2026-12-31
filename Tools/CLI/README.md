@@ -792,6 +792,19 @@ counts observed samples with `compute_submitted`. The first skin dispatch is
 already part of the compute batch or, for inline dispatch, the graphics interval.
 `copy_submitted` and `copy_overlap_ms` refer to same-frame uploads.
 
+Each entry in `gpu.samples` can include `pipeline_statistics`, `render_cycles`,
+`hardware_counters` and `device_counters`. Use `gpu.counter_coverage` to see
+how many of the `retained_samples` (up to 600 in the current device generation)
+have each record and how many have a measured `shader_occupancy_percent` or
+`memory_bandwidth_gbps`. Zero counts as measured. Device-wide rates do not
+count toward these two metrics. Older reports without counter history omit
+`counter_coverage`.
+
+A delayed NvPerf range appears on its original submission if retained. A
+device interval appears only on the sample where it was observed and can span
+multiple submissions. The top-level fields can repeat these values and are
+excluded from the counts. Gaps in observed submissions remain gaps.
+
 `gpu.pipeline_statistics` is null or a native sample matching the last completed
 submission. Its `scope` is `frame` on D3D12 and Vulkan or `render_pass` on
 Metal. It reports vertex, fragment and optional compute shader invocations.

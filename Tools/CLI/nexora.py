@@ -1272,16 +1272,17 @@ def correlate_counters(args):
     }
 
 
-def summarize_device_counters(gpu, last):
-    counters = gpu.get("device_counters")
+def summarize_device_counters(record, backend, last, history):
+    counters = record.get("device_counters")
     if counters is None:
         return
     require(
         isinstance(counters, dict)
-        and gpu.get("backend") == "dx12"
+        and backend == "dx12"
         and counters.get("scope") == "device"
         and type(counters.get("observed_submission")) is int
         and 0 < counters["observed_submission"] <= last
+        and (not history or counters["observed_submission"] == last)
         and type(counters.get("interval_ms")) in (int, float)
         and 0 < counters["interval_ms"] <= sys.float_info.max,
         "Invalid GPU device counter window",
@@ -1324,7 +1325,132 @@ def summarize_device_counters(gpu, last):
     counters["submissions_since_observation"] = last - counters["observed_submission"]
 
 
+def summarize_submission_counters(record, backend, last, duration, history=False):
+    cycles = record.get("render_cycles")
+    if cycles is not None:
+        stages = ("vertex", "fragment", "render_target")
+        require(
+            isinstance(cycles, dict)
+            and cycles.get("scope") == "render_pass"
+            and type(cycles.get("submission")) is int
+            and 0 < cycles["submission"] == last
+            and all(
+                type(cycles.get(k)) is int and 0 <= cycles[k] < (1 << 64) - 1
+                for k in stages
+            ),
+            "Invalid GPU render stage cycles",
+        )
+        peak = max(cycles[k] for k in stages)
+        cycles["highest_cycle_stages"] = [
+            k for k in stages if peak and cycles[k] == peak
+        ]
+    summarize_device_counters(record, backend, last, history)
+    hardware = record.get("hardware_counters")
+    occupancy = bandwidth = None
+    if hardware is not None:
+        require(isinstance(hardware, dict), "Invalid GPU hardware counter record")
+        source = hardware.get("source")
+        queue_range = source == "NVIDIA_NvPerf_DX12"
+        require(
+            (backend, source, hardware.get("scope"))
+            in (
+                ("vulkan", "VK_KHR_performance_query", "graphics_command_buffer"),
+                ("dx12", "AMD_GPUPerfAPI_DX12", "graphics_command_buffer"),
+                ("dx12", "NVIDIA_NvPerf_DX12", "graphics_queue_range"),
+            )
+            and type(hardware.get("submission")) is int
+            and 0 < hardware["submission"] <= last
+            and ((queue_range and not history) or hardware["submission"] == last)
+            and (
+                source == "AMD_GPUPerfAPI_DX12"
+                or (
+                    "local_video_memory_bytes" not in hardware
+                    and "local_video_memory_only" not in hardware
+                )
+            )
+            and "shader_occupancy_percent" in hardware
+            and "memory_bandwidth_gbps" in hardware,
+            "Invalid GPU hardware counter source",
+        )
+        occupancy = hardware["shader_occupancy_percent"]
+        bandwidth = hardware["memory_bandwidth_gbps"]
+        local_bytes = hardware.get("local_video_memory_bytes")
+        require(
+            (occupancy is not None or bandwidth is not None or local_bytes is not None)
+            and type(hardware.get("local_video_memory_only", False)) is bool
+            and (not hardware.get("local_video_memory_only") or local_bytes is not None)
+            and (
+                local_bytes is None
+                or (
+                    backend == "dx12"
+                    and type(local_bytes) in (int, float)
+                    and 0 <= local_bytes < 1 << 64
+                )
+            )
+            and (
+                occupancy is None
+                or (type(occupancy) in (int, float) and 0 <= occupancy <= 100)
+            )
+            and (
+                bandwidth is None
+                or (
+                    type(bandwidth) in (int, float)
+                    and 0 <= bandwidth <= sys.float_info.max / 1e9
+                )
+            ),
+            "Invalid GPU hardware counter values",
+        )
+        if queue_range:
+            hardware["submissions_since_measurement"] = last - hardware["submission"]
+            if hardware["submission"] != last:
+                occupancy = bandwidth = None
+        if source == "AMD_GPUPerfAPI_DX12" and bandwidth is not None:
+            require(
+                hardware.get("local_video_memory_only") is True
+                and duration is not None
+                and duration > 0
+                and math.isclose(bandwidth, local_bytes / duration / 1e6, rel_tol=1e-8),
+                "Invalid GPU local memory rate",
+            )
+    stats = record.get("pipeline_statistics")
+    if stats is not None:
+        require(
+            isinstance(stats, dict)
+            and stats.get("scope") in ("frame", "render_pass")
+            and type(stats.get("submission")) is int
+            and 0 < stats["submission"] == last
+            and "compute_invocations" in stats
+            and (stats["scope"] == "frame" or stats["compute_invocations"] is None),
+            "Invalid GPU statistics scope",
+        )
+        for stage in ("vertex", "fragment", "compute"):
+            value = stats.get(stage + "_invocations")
+            if stage == "compute" and value is None:
+                continue
+            require(
+                type(value) is int and 0 <= value < 1 << 64,
+                "Invalid shader invocation count",
+            )
+        vertices = stats["vertex_invocations"]
+        stats["fragments_per_vertex"] = (
+            stats["fragment_invocations"] / vertices if vertices else None
+        )
+        # These values come only from a separate, matched graphics queue sample.
+        require(
+            hardware is None or stats["scope"] == "frame",
+            "Incompatible GPU counter scopes",
+        )
+        stats["shader_occupancy_percent"] = occupancy
+        stats["memory_bandwidth_gbps"] = bandwidth
+
+
 def summarize_gpu(gpu):
+    require(
+        isinstance(gpu.get("samples"), list)
+        and len(gpu["samples"]) <= 600
+        and all(isinstance(sample, dict) for sample in gpu["samples"]),
+        "Invalid GPU sample history",
+    )
     times = []
     intervals = {
         key: [] for key in ("copy_ms", "skin_ms", "copy_overlap_ms", "compute_ms")
@@ -1786,123 +1912,34 @@ def summarize_gpu(gpu):
             "Capture label does not match GPU submission",
         )
         gpu["capture_labels"] = labels
-    cycles = gpu.get("render_cycles")
-    if cycles is not None:
-        stages = ("vertex", "fragment", "render_target")
-        require(
-            isinstance(cycles, dict)
-            and cycles.get("scope") == "render_pass"
-            and type(cycles.get("submission")) is int
-            and 0 < cycles["submission"] == last
-            and all(
-                type(cycles.get(k)) is int and 0 <= cycles[k] < (1 << 64) - 1
-                for k in stages
-            ),
-            "Invalid GPU render stage cycles",
-        )
-        peak = max(cycles[k] for k in stages)
-        cycles["highest_cycle_stages"] = [
-            k for k in stages if peak and cycles[k] == peak
-        ]
-    summarize_device_counters(gpu, last)
-    hardware = gpu.get("hardware_counters")
-    occupancy = bandwidth = None
-    if hardware is not None:
-        require(isinstance(hardware, dict), "Invalid GPU hardware counter record")
-        source = hardware.get("source")
-        queue_range = source == "NVIDIA_NvPerf_DX12"
-        require(
-            (gpu.get("backend"), source, hardware.get("scope"))
-            in (
-                ("vulkan", "VK_KHR_performance_query", "graphics_command_buffer"),
-                ("dx12", "AMD_GPUPerfAPI_DX12", "graphics_command_buffer"),
-                ("dx12", "NVIDIA_NvPerf_DX12", "graphics_queue_range"),
+    backend = gpu.get("backend")
+    summarize_submission_counters(
+        gpu, backend, last, gpu["samples"][-1].get("milliseconds") if last else None
+    )
+    counter_keys = (
+        "hardware_counters",
+        "device_counters",
+        "pipeline_statistics",
+        "render_cycles",
+    )
+    gpu.pop("counter_coverage", None)
+    if any(any(key in sample for key in counter_keys) for sample in gpu["samples"]):
+        coverage = dict.fromkeys(counter_keys, 0)
+        coverage.update(shader_occupancy_percent=0, memory_bandwidth_gbps=0)
+        for sample in gpu["samples"]:
+            summarize_submission_counters(
+                sample,
+                backend,
+                sample["submission"],
+                sample["milliseconds"],
+                history=True,
             )
-            and type(hardware.get("submission")) is int
-            and 0 < hardware["submission"] <= last
-            and (queue_range or hardware["submission"] == last)
-            and (
-                source == "AMD_GPUPerfAPI_DX12"
-                or (
-                    "local_video_memory_bytes" not in hardware
-                    and "local_video_memory_only" not in hardware
-                )
-            )
-            and "shader_occupancy_percent" in hardware
-            and "memory_bandwidth_gbps" in hardware,
-            "Invalid GPU hardware counter source",
-        )
-        occupancy = hardware["shader_occupancy_percent"]
-        bandwidth = hardware["memory_bandwidth_gbps"]
-        local_bytes = hardware.get("local_video_memory_bytes")
-        require(
-            (occupancy is not None or bandwidth is not None or local_bytes is not None)
-            and type(hardware.get("local_video_memory_only", False)) is bool
-            and (not hardware.get("local_video_memory_only") or local_bytes is not None)
-            and (
-                local_bytes is None
-                or (
-                    gpu["backend"] == "dx12"
-                    and type(local_bytes) in (int, float)
-                    and 0 <= local_bytes < 1 << 64
-                )
-            )
-            and (
-                occupancy is None
-                or (type(occupancy) in (int, float) and 0 <= occupancy <= 100)
-            )
-            and (
-                bandwidth is None
-                or (
-                    type(bandwidth) in (int, float)
-                    and 0 <= bandwidth <= sys.float_info.max / 1e9
-                )
-            ),
-            "Invalid GPU hardware counter values",
-        )
-        if queue_range:
-            hardware["submissions_since_measurement"] = last - hardware["submission"]
-            if hardware["submission"] != last:
-                occupancy = bandwidth = None
-        if source == "AMD_GPUPerfAPI_DX12" and bandwidth is not None:
-            duration = gpu["samples"][-1].get("milliseconds")
-            require(
-                hardware.get("local_video_memory_only") is True
-                and duration is not None
-                and duration > 0
-                and math.isclose(bandwidth, local_bytes / duration / 1e6, rel_tol=1e-8),
-                "Invalid GPU local memory rate",
-            )
-    stats = gpu.get("pipeline_statistics")
-    if stats is not None:
-        require(
-            isinstance(stats, dict)
-            and stats.get("scope") in ("frame", "render_pass")
-            and type(stats.get("submission")) is int
-            and 0 < stats["submission"] == last
-            and "compute_invocations" in stats
-            and (stats["scope"] == "frame" or stats["compute_invocations"] is None),
-            "Invalid GPU statistics scope",
-        )
-        for stage in ("vertex", "fragment", "compute"):
-            value = stats.get(stage + "_invocations")
-            if stage == "compute" and value is None:
-                continue
-            require(
-                type(value) is int and 0 <= value < 1 << 64,
-                "Invalid shader invocation count",
-            )
-        vertices = stats["vertex_invocations"]
-        stats["fragments_per_vertex"] = (
-            stats["fragment_invocations"] / vertices if vertices else None
-        )
-        # These values come only from a separate, matched graphics queue sample.
-        require(
-            hardware is None or stats["scope"] == "frame",
-            "Incompatible GPU counter scopes",
-        )
-        stats["shader_occupancy_percent"] = occupancy
-        stats["memory_bandwidth_gbps"] = bandwidth
+            for key in counter_keys:
+                coverage[key] += int(sample.get(key) is not None)
+            hardware = sample.get("hardware_counters") or {}
+            for metric in ("shader_occupancy_percent", "memory_bandwidth_gbps"):
+                coverage[metric] += int(hardware.get(metric) is not None)
+        gpu["counter_coverage"] = {"retained_samples": len(gpu["samples"]), **coverage}
     if "completed_frames" in gpu:
         counts = gpu["completed_frames"]
         observed = {
