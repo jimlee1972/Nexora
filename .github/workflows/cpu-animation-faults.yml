@@ -1,6 +1,5 @@
-name: CPU Animation Fault Reference
+name: 子流程｜CPU 動畫故障復原
 on:
-  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
@@ -9,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   faults:
+    name: 記憶體配置失敗與復原（${{ matrix.platform }}）
     if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
@@ -37,7 +37,7 @@ jobs:
           python-version: '3.12'
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
-      - name: Configure monolithic CPU allocation interception
+      - name: 設定單體版 CPU 記憶體配置攔截
         shell: bash
         run: >-
           cmake -S . -B "$FAULT_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Development
@@ -54,14 +54,14 @@ jobs:
           -DNEXORA_ENABLE_AI_RUNTIME_BRIDGE=OFF -DNEXORA_ENABLE_LARGE_WORLD=OFF
           -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
           -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
-      - name: Build existing allocation fault producers
+      - name: 建置記憶體配置故障測試程式
         shell: bash
         run: >-
           cmake --build "$FAULT_BUILD" --target NexoraRootRotationTests NexoraRotationWarpTests
           NexoraOrientedCharacterTests NexoraRotationRetargetTests NexoraContinuousRotationTests
           NexoraTransformRetargetTests NexoraAuthoredRotationTests NexoraStateRotationTests NexoraStateWorldTests
           NexoraMatchedRotationTests NexoraMatchedWorldTests NexoraOrientedObservationTests
-      - name: Require actual bad allocation rollback and retry evidence
+      - name: 驗證配置失敗後的復原與重試
         shell: bash
         run: >-
           python3 Tools/Hardening/RunCpuAnimationFaultAcceptance.py --build "$FAULT_BUILD"

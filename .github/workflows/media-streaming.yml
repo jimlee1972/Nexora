@@ -1,10 +1,11 @@
-name: Media Streaming Acceptance
+name: 08 驗證｜媒體串流
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   linux-media:
+    name: Linux 媒體串流
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -14,11 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Install actual transfer, XML and encoded-media fixture dependencies
+      - name: 安裝傳輸、XML 與編碼媒體測試相依套件
         run: |
           sudo apt-get update
           sudo apt-get install --yes ninja-build libx11-dev libcurl4-openssl-dev libxml2-dev ffmpeg
-      - name: Configure enabled transport
+      - name: 啟用傳輸功能
         run: >-
           cmake -S . -B build/media-streaming -G Ninja
           -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
@@ -27,13 +28,13 @@ jobs:
           -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_ENABLE_EDITOR_SDK=OFF
           -DNEXORA_ENABLE_ASSET_PIPELINE=OFF -DNEXORA_ENABLE_2D=OFF
           -DNEXORA_FEATURE_API_SAMPLES=OFF -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
-      - name: Build actual transport tests
+      - name: 建置傳輸測試
         run: cmake --build build/media-streaming --target NexoraMediaStreamingTests --parallel 2
-      - name: Run policy and independent HTTP media tests
+      - name: 執行原則與獨立 HTTP 媒體測試
         run: >-
           ctest --test-dir build/media-streaming --output-on-failure --no-tests=error
           -R '^media_streaming\.' --output-junit "$GITHUB_WORKSPACE/build/media-streaming/media-streaming.xml"
-      - name: Require both tests without skipped codecs or fixtures
+      - name: 確認兩項測試均執行且未略過編解碼器或測試資料
         shell: python
         run: |
           import xml.etree.ElementTree as ET
@@ -41,7 +42,7 @@ jobs:
           assert {case.get('name') for case in root.iter('testcase')} == {
               'media_streaming.policy', 'media_streaming.http_process'}
           assert not any(list(root.iter(tag)) for tag in ('skipped', 'failure', 'error'))
-      - name: Configure feature disabled
+      - name: 停用媒體串流
         run: >-
           cmake -S . -B build/media-streaming-off -G Ninja
           -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
@@ -50,11 +51,11 @@ jobs:
           -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
           -DNEXORA_ENABLE_2D=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
           -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
-      - name: Build and inspect stripped Runtime
+      - name: 建置並檢查精簡版執行環境
         run: |
           cmake --build build/media-streaming-off --target NexoraRuntime --parallel 2
           ninja -C build/media-streaming-off -t targets all > build/media-streaming-off/targets.txt
-      - name: Require transport target stripping
+      - name: 確認已移除媒體傳輸目標
         shell: python
         run: |
           from pathlib import Path

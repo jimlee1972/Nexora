@@ -37,7 +37,10 @@ so Unicode project/output paths do not pass through the legacy compiler's narrow
 job. That job physically denies access to renamed VS/Windows SDK installations, uses fresh Zig
 caches and has no engine source checkout. The producer and consumer are separate jobs. A tagged
 release promotes the tested ZIP bytes; `release` publication never rebuilds or overwrites an SDK.
-Release requires a successful manual **Full Validation** run on the exact source commit.
+在同一份來源提交手動執行 **02 驗證｜完整驗證** 和 **03 SDK｜建立 Windows 2D 候選版**。
+兩者最近一次手動執行都成功後，為該提交建立與 sdk.json 版本相符的標籤，例如
+`sdk-2d-windows-x64-v0.3.1`。在 **04 SDK｜發布 Windows 2D 正式版** 填入該標籤。
+若發布工作流程使用不同提交，該提交也須通過完整驗證。
 
 The original0.1.0 consumer evidence covers an asset-bearing script-only fixture, portable PE
 checks and two independent finite headless host runs. Its historical native/physical scope is

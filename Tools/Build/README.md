@@ -4,14 +4,14 @@ Push reviewed changes directly after the applicable static checks. Record the co
 the results. Delivery requires no pull request. Historical pull request links identify the
 sources and checks used at the time.
 
-**Actions > Desktop Compile > Run workflow** compiles and links the Linux, Windows and macOS
+**Actions > 01 建置｜桌面編譯 > Run workflow** compiles and links the Linux, Windows and macOS
 Development profiles with tests disabled. This manual check produces no release artifacts.
 
-**Actions > Full Validation > Run workflow** runs the existing complete cross-platform pipeline
+**Actions > 02 驗證｜完整驗證 > Run workflow** runs the existing complete cross-platform pipeline
 at the chosen ref: documentation/workflow checks, CTest, native Editor/display acceptance,
 sanitizers, Shipping/package checks and cloud integration. The workflow remains `build.yml`,
 with the existing job/artifact identities, so release gates and historical evidence still resolve
-the same producer. Standalone focused/native/audit Actions remain available for their named scopes.
+the same producer. Focused native checks share the cloud integration selector.
 Audits inspect retained evidence without rerunning native tests. Releases require successful manual validation of the exact source.
 Existing GitHub branch protection is not changed or bypassed.
 
@@ -58,7 +58,7 @@ The standalone 1x/2x widget case also passes at main `48c7e4fd` with byte-identi
 that separate source is recorded explicitly. Artifact inspection, full current-head CI, native
 2x and physical-host acceptance remain pending. Earlier-source probe passes do not validate this port.
 
-The existing manual **2D Native Regression Diagnostics** entry also builds the controls fixture,
+The **10 驗證｜2D 原生診斷** entry also builds the controls fixture,
 requires all seven Linux cases (the prior six plus Sprite feedback layout), and uploads Atlas/Clip
 outputs. Its Windows cases are unchanged. This focused run supplies only its selected scope;
 full acceptance requires a separate run.
@@ -156,7 +156,7 @@ do not launch them. Agents must not invoke local builds or dispatch Actions with
 an explicit request to run them. Existing build/packaging scripts remain the implementation used
 by Actions; Editor project Build/Play remains an explicit user action.
 
-Use **Actions > Full Validation > Run workflow** for full cross-platform validation at the selected ref.
+Use **Actions > 02 驗證｜完整驗證 > Run workflow** for full cross-platform validation at the selected ref.
 Historical references to full Build below refer to this unchanged `build.yml` producer.
 **Windows 2D SDK** builds and verifies a candidate; **Publish tested Windows 2D SDK** takes an
 existing `sdk-2d-windows-x64-vMAJOR.MINOR.PATCH` tag and promotes its tested bytes. Publication
@@ -164,16 +164,16 @@ requires the latest manual candidate and full Build at the tagged SHA to have co
 successfully. A different publisher SHA also requires its own successful latest manual Build.
 Creating a tag or recovery branch does not start anything.
 
-**Actions > Release > Run workflow** accepts `platform`: `all` (default), `windows-x64`,
+**Actions > 05 發布｜展示專案打包與草稿 > Run workflow** accepts `platform`: `all` (default), `windows-x64`,
 `linux-x64` or `macos-arm64`. Only selected Shipping/Full Showcase packages are built.
 An empty `release_tag` uploads artifacts only. An existing `vMAJOR.MINOR.PATCH[-suffix]` tag
-at the run's exact SHA requests a draft containing only selected platform assets. Run **Full Validation**
+at the run's exact SHA requests a draft containing only selected platform assets. Run **02 驗證｜完整驗證**
 manually at that SHA first; its latest run must succeed before draft creation. Drafts require
 separate publication by a person.
 
 For a downloadable standalone Editor, use **Editor Release**, currently Windows x64 DX12.
 An empty `release_tag` produces an artifact. For a draft, first create an
-`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **Full Validation** at its SHA and require the latest
+`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **02 驗證｜完整驗證** at its SHA and require the latest
 run to succeed. Select that tag and supply it as `release_tag`. The workflow calls
 **Windows Editor package** under the same manual event, including extracted ZIP startup and
 Build/Play verification. See [Editor download instructions](../Editor/README.md#editor-release-download).
@@ -282,7 +282,7 @@ translation equivalence. When the comparison is unavailable,
 changed-document validation is unavailable and full CI is required.
 
 Existing build check names remain available as skipped checks on documentation-only changes.
-`CI result` aggregates manual Full Validation.
+`CI result` aggregates manual 02 驗證｜完整驗證.
 This change does not edit repository protection settings. The whole workflow is not filtered with `paths-ignore`, avoiding
 required workflow checks left pending by an omitted run.
 
@@ -319,7 +319,7 @@ cleanup error handling are unchanged; cleanup failures still fail the tests.
 permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/editor-ci-cleanup.test.cjs`
 驗證八個 guard case。
 
-`Full Validation`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
+`02 驗證｜完整驗證`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
 完整文件／建置／測試／封裝。以下文件差異分類僅是保留的工具規則；手動入口一律選完整範圍。
 純 `.md` 可走文件路線，但 `.github/`、`Tests/`、`Content/`、
 `AGENTS.md`、`CLAUDE.md`、其他副檔名、混合變更、未知／空白比較與 tag 都保留完整 CI。
@@ -334,7 +334,7 @@ permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/edit
 
 `CI result` 固定回報結果，分類失敗或應執行工作失敗／取消皆會失敗。既有建置工作在純文件
 變更時呈現 skipped。可將 `CI result` 作為 branch protection 的彙總檢查；本變更不修改
-保護設定。Release 維持手動，發佈仍要求相同來源的完整手動 Full Validation；tag 不會觸發建置。
+保護設定。Release 維持手動，發佈仍要求相同來源的完整手動 02 驗證｜完整驗證；tag 不會觸發建置。
 
 Routing test 的短期 Git fixture 在第一個 commit 前以自己的 local config 關閉自動
 maintenance／GC，避免 detached housekeeping 超出 fixture lifetime 並與嚴格 cleanup 競爭。
@@ -443,6 +443,26 @@ for testing this clean default configuration. This changes initialization order,
 timeouts, build feature dependencies or Shipping acceptance requirements.
 
 
+## 手動工作流程
+
+| Actions 入口 | 使用時機 |
+| --- | --- |
+| 01 建置｜桌面編譯 | 只編譯及連結三個桌面平台 |
+| 02 驗證｜完整驗證 | 跨平台完整驗證及發布前檢查 |
+| 03 SDK｜建立 Windows 2D 候選版 | 封裝 SDK，驗證獨立專案能使用該套件 |
+| 04 SDK｜發布 Windows 2D 正式版 | 指定既有版本標籤，發布通過 02 和 03 的套件 |
+| 05 發布｜展示專案打包與草稿 | 選擇平台，保留產物或建立草稿 |
+| 06 驗證｜雲端整合與專項診斷 | 在範圍選單選擇整合驗證或單一專項 |
+| 07 驗證｜無頭模式整合與長時間測試 | 短測、連續 24 小時或收集紀錄 |
+| 08 驗證｜媒體串流 | 傳輸與停用模組檢查 |
+| 09 驗證｜執行階段文字排版 | 字形、繪製與停用模組檢查 |
+| 10 驗證｜2D 原生診斷 | 圖形介面、光線追蹤與輸入、編譯器關閉或資產處理程序 |
+
+原生網路、GPU 蒙皮和 CPU 動畫故障復原只由 06 呼叫。整合驗證預設不加跑專項。
+選擇含動畫的組合會同時執行 GPU 蒙皮與 CPU 動畫故障復原。命令列改用
+`gh workflow run cloud-integration.yml -f scope="原生網路"` 等選單值。
+原先的網路及動畫布林輸入改用 `scope`，2D 診斷統一從 10 選擇 `native_suite`。發布工具繼續透過工作流程檔名取得結果。
+
 ## Integrated cloud acceptance entry
 
 After the cloud-priorities candidate merged into main, its branch-only wrapper was removed from
@@ -454,15 +474,14 @@ routing failure observed in manual Build run 46892041992 without changing its st
 
 ## Focused native 2D regression diagnostics
 
-The manual **2D Native Regression Diagnostics** workflow builds the actual graphical Editor and
+The **10 驗證｜2D 原生診斷** workflow builds the actual graphical Editor and
 runs reflected numeric/array controls, the real compiler diagnostic route and Sprite-mask GPU
 pixels. It retains native screenshots/streams and reports the pinned Zig compiler's invalid-build
 exit code after the native gesture test, so the probe does not warm its measured startup path.
 The existing native gesture deadlines, Save/Undo/Redo/readonly checks and pixel assertions remain.
 The compiler fixture uses the separately observed argv `build-obj build.zig` to verify syntax
 error/location transport without timing Zig 0.17's unrelated cold build-runner bootstrap.
-Before a newly added workflow is registered on main, the existing manual Cloud Priorities entry
-can call it with `native_2d_diagnostics=true`; the default cloud profile matrix is unchanged.
+Select a 2D scope to run just its diagnostic jobs. The default cloud profile matrix is unchanged.
 The Windows diagnostics job compiles the actual pinned-Zig native wait fixture, then exercises
 GUI source invalidation/cancellation and state-export writer ownership with their original bounds.
 Each GUI click observes actual Editor focus, pointer, press and release before testing its result;
@@ -474,7 +493,7 @@ messages consistent. The state-export C# writer is compiled
 as `NexoraShowcaseStateExportFixture` during test-host build; the functional test loads its DLL,
 retaining its twenty-second outer bound and five-second incomplete-publication check without
 including cold Roslyn compilation in that budget.
-Focused diagnostics supplement Full Validation and require an explicit user request.
+Focused diagnostics supplement 02 驗證｜完整驗證 and require an explicit user request.
 
 ### ✅ Later source-bound diagnostic and Editor evidence
 

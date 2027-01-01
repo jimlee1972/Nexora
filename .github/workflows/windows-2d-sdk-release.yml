@@ -1,22 +1,23 @@
-name: Publish tested Windows 2D SDK
+name: 04 SDK｜發布 Windows 2D 正式版
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing sdk-2d-windows-x64-vMAJOR.MINOR.PATCH tag to publish
+        description: 輸入已建立的標籤，例如 sdk-2d-windows-x64-v0.3.1
         required: true
         type: string
 permissions:
   contents: read
 jobs:
   publish:
+    name: 核對測試證據與發布套件
     runs-on: ubuntu-latest
     permissions:
       contents: write
       actions: read
     steps:
       - uses: actions/checkout@v4
-      - name: Find successful candidate and full Build at the tagged commit
+      - name: 查找標籤對應提交的候選版與完整驗證結果
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -48,7 +49,7 @@ jobs:
           gh run download "$candidate" --repo "$GH_REPO" --name Windows-2D-SDK-candidate --dir release
           gh run download "$candidate" --repo "$GH_REPO" --name SDK-consumer-evidence --dir evidence
           echo "Source: $source; tag: $release_tag; publisher: $GITHUB_SHA; candidate run: $candidate; full Build run: $full" > release/validation.txt
-      - name: Verify and publish identical tested bytes
+      - name: 核對並發布原先測試通過的套件
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

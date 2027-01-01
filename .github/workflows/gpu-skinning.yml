@@ -1,6 +1,5 @@
-name: GPU Skinning Reference
+name: 子流程｜GPU 蒙皮
 on:
-  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
@@ -9,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   acceptance:
+    name: 蒙皮驗證（${{ matrix.platform }}、${{ matrix.link_mode }}）
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +44,7 @@ jobs:
           python-version: '3.12'
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
-      - name: Install explicit Linux software Vulkan dependencies
+      - name: 安裝 Linux 軟體 Vulkan 相依套件
         if: runner.os == 'Linux'
         run: |
           set -euo pipefail
@@ -54,7 +54,7 @@ jobs:
           icd="${icd_candidates%%$'\n'*}"
           test -n "$icd"
           echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
-      - name: Install pinned Slang on Unix
+      - name: 在 Unix 安裝指定版本的 Slang
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -74,7 +74,7 @@ jobs:
           test -n "$compiler"
           dirname "$compiler" >> "$GITHUB_PATH"
           echo "NEXORA_SKINNING_SDK_ARCHIVE=$archive" >> "$GITHUB_ENV"
-      - name: Install pinned Slang on Windows
+      - name: 在 Windows 安裝指定版本的 Slang
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -88,7 +88,7 @@ jobs:
           if ($null -eq $compiler) { throw 'slangc.exe missing' }
           Add-Content -Path $env:GITHUB_PATH -Value $compiler.DirectoryName
           Add-Content -Path $env:GITHUB_ENV -Value "NEXORA_SKINNING_SDK_ARCHIVE=$archive"
-      - name: Retain actual compiler and SDK identities
+      - name: 記錄編譯器與 SDK 版本
         shell: python
         run: |
           import hashlib, json, os, shutil, subprocess
@@ -121,7 +121,7 @@ jobs:
           -DNEXORA_ENABLE_POSE_SEARCH=ON -DNEXORA_ENABLE_MOTION_MATCHING=ON -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
           -DNEXORA_ENABLE_MOTION_MATCHING_RUNTIME_BRIDGE=ON
           -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
-      - name: Compile the reference and selected native regressions
+      - name: 編譯參考程式與選定的原生回歸測試
         shell: bash
         run: |
           set -euo pipefail
@@ -131,7 +131,7 @@ jobs:
           else
             cmake --build "$SKINNING_BUILD" --target NexoraMotionFeatureObserverTests NexoraMotionFeaturePacketTests NexoraMotionFeatureBakerTests NexoraDeferredRenderGraphTests NexoraParallelRenderGraphTests NexoraRenderGraphBufferTests NexoraOwnedSubmissionTests NexoraGpuSkinningTests NexoraPoseSamplingTests NexoraAnimatedSkinningTests NexoraPoseBlendingTests NexoraSynchronizedSkinningTests NexoraAdditivePoseGpuTests NexoraGPUDrivenTests
           fi
-      - name: Compile translated Metal offline with the actual Apple SDK
+      - name: 使用 Apple SDK 離線編譯轉譯後的 Metal 程式
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -145,7 +145,7 @@ jobs:
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseBlend.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseBlend.air"
           xcrun -sdk macosx metal -fno-fast-math -c "$SKINNING_BUILD/Shaders/ComputePoseAdditive.metal" -o "$SKINNING_BUILD/Shaders/ComputePoseAdditive.air"
           xcrun -sdk macosx --show-sdk-version > "$SKINNING_BUILD/skinning-acceptance/metal-sdk-version.txt"
-      - name: Require exact current-source native or offline-Metal evidence
+      - name: 核對本次原生或離線 Metal 驗證紀錄
         shell: bash
         run: >-
           python3 Tools/Hardening/RunGpuSkinningAcceptance.py --build "$SKINNING_BUILD"

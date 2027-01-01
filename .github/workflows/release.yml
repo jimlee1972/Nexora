@@ -1,4 +1,4 @@
-name: Release
+name: 05 發布｜展示專案打包與草稿
 
 # Manual packages; an optional existing version tag requests a draft release.
 # Publication requires a successful manually initiated full Build at the same commit.
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Showcase package platform
+        description: 選擇展示專案的打包平台
         type: choice
         default: all
         options:
@@ -16,7 +16,7 @@ on:
           - macos-arm64
 
       release_tag:
-        description: Existing vMAJOR.MINOR.PATCH tag at this commit; empty uploads artifacts only
+        description: 填入此提交已有的 v主版.次版.修訂版 標籤以建立草稿，留空只上傳產物
         type: string
         default: ''
 
@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   platforms:
+    name: 選擇平台
     runs-on: ubuntu-latest
     outputs:
       windows: ${{ steps.select.outputs.windows }}
@@ -62,6 +63,7 @@ jobs:
             ]});
 
   windows-package:
+    name: Windows 套件
     needs: platforms
     if: needs.platforms.outputs.windows == 'true'
     runs-on: windows-latest
@@ -75,7 +77,7 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cmake --preset windows-showcase-shipping
       - run: cmake --build --preset windows-showcase-shipping --target NexoraShowcasePackageShippingEvidence --parallel 4
-      - name: Native Windows isolated-copy visual acceptance
+      - name: 驗證 Windows 獨立副本畫面
         shell: pwsh
         run: |
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools/Package/AcceptShowcaseWindows.ps1 -PackageRoot build/windows-showcase-shipping/package/NexoraShowcase-Shipping -EvidenceDirectory build/windows-showcase-shipping/artifacts/showcase-windows-v1 -ExpectedBuildId ($env:GITHUB_SHA.Substring(0, 12)) -AllowUnavailableDisplay
@@ -91,10 +93,10 @@ jobs:
           cache: true
       - run: cmake --preset windows-showcase-vulkan-shipping
       - run: cmake --build --preset windows-showcase-vulkan-shipping --target NexoraShowcasePackageShippingEvidence --parallel 4
-      - name: Set up checksum-verified Windows lavapipe
+      - name: 核對校驗碼並設定 Windows lavapipe
         shell: pwsh
         run: ./Tools/Build/SetupWindowsVulkanLavapipe.ps1 -Directory "$env:RUNNER_TEMP/nexora-mesa"
-      - name: Native Vulkan isolated-copy screenshots and full guided tour
+      - name: 擷取 Vulkan 獨立副本畫面並完成導覽
         shell: pwsh
         run: |
           $evidence = 'build/windows-showcase-vulkan-shipping/artifacts/showcase-windows-v1'
@@ -110,7 +112,7 @@ jobs:
           if ($accepted.status -ne 'PASS' -or -not $accepted.native.software_rasterizer -or $accepted.physical_display_verified -or $accepted.clean_host_verified) {
             throw 'Expected native Vulkan software-driver acceptance without target-host attestations.'
           }
-      - name: Remove hosted-runner lavapipe registration
+      - name: 移除執行環境的 lavapipe 註冊
         if: always()
         shell: pwsh
         run: ./Tools/Build/SetupWindowsVulkanLavapipe.ps1 -Directory "$env:RUNNER_TEMP/nexora-mesa" -RemoveRegistration
@@ -119,7 +121,7 @@ jobs:
         with:
           name: release-evidence-windows-vulkan
           path: build/windows-showcase-vulkan-shipping/artifacts/showcase-windows-v1/
-      - name: Assemble release bundle
+      - name: 組裝發布套件
         shell: pwsh
         run: |
           $out = "release-bundle"
@@ -147,6 +149,7 @@ jobs:
           path: release-bundle/
 
   posix-package:
+    name: 平台套件（${{ matrix.platform }}）
     needs: platforms
     if: needs.platforms.outputs.posix == 'true'
     strategy:
@@ -160,14 +163,14 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      - name: Install Linux native prerequisites
+      - name: 安裝 Linux 原生相依套件
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes libvulkan-dev mesa-vulkan-drivers libx11-dev xvfb xdotool
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }} --target NexoraShowcasePackageShippingEvidence --parallel 4
-      - name: Verify native isolated-copy package
+      - name: 驗證原生套件的獨立副本
         shell: bash
         run: |
           set +e
@@ -181,7 +184,7 @@ jobs:
             exit 0
           fi
           exit "$code"
-      - name: Assemble platform release bundle
+      - name: 組裝各平台發布套件
         shell: bash
         env:
           RELEASE_PLATFORM: ${{ matrix.platform }}
@@ -203,6 +206,7 @@ jobs:
           path: release-bundle/
 
   require-passing-build:
+    name: 確認完整驗證通過
     if: inputs.release_tag != ''
     needs: platforms
     runs-on: ubuntu-latest
@@ -210,7 +214,7 @@ jobs:
       actions: read
       contents: read
     steps:
-      - name: Require the latest manually initiated Build at this commit
+      - name: 確認此提交最近一次手動完整驗證已通過
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -241,6 +245,7 @@ jobs:
           name: release-bundle-contracts
           path: release-bundle/
   draft-release:
+    name: 建立發布草稿
     if: >-
       ${{ !cancelled() && inputs.release_tag != '' &&
           needs.platforms.result == 'success' && needs.require-passing-build.result == 'success' &&
@@ -256,7 +261,7 @@ jobs:
           pattern: release-bundle-*
           merge-multiple: true
           path: release-bundle
-      - name: Create DRAFT release (a person publishes it)
+      - name: 建立發布草稿，等待人工發布
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}

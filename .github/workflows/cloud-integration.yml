@@ -1,26 +1,31 @@
-name: Cloud Priorities Integration Acceptance
+name: 06 驗證｜雲端整合與專項診斷
 on:
   workflow_dispatch:
     inputs:
-      native_network:
-        description: Also run focused Linux/macOS/Windows mimalloc native networking acceptance
-        type: boolean
-        default: false
-      gpu_skinning:
-        description: Also run native GPU, offline Metal and monolithic CPU animation fault acceptance
-        type: boolean
-        default: false
-      native_2d_diagnostics:
-        description: Run focused native 2D diagnostics instead of the cloud-priorities matrix
-        type: boolean
-        default: false
+      scope:
+        description: 選擇驗證範圍，專項只執行所選測試
+        type: choice
+        default: 整合驗證
+        options:
+          - 整合驗證
+          - 整合驗證與網路
+          - 整合驗證與動畫
+          - 整合驗證與網路及動畫
+          - 原生網路
+          - GPU 蒙皮
+          - CPU 動畫故障復原
   workflow_call:
+    inputs:
+      scope:
+        type: string
+        default: 整合驗證
 permissions:
   contents: read
   actions: read
 jobs:
   acceptance:
-    if: github.event_name == 'workflow_dispatch' && !inputs.native_2d_diagnostics
+    name: 整合驗證（${{ matrix.profile }}、${{ matrix.link }}）
+    if: startsWith(inputs.scope, '整合驗證')
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -35,17 +40,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check pinned source composition without executing native tests
+      - name: 核對指定版本的來源組成
         run: python3 Tools/Hardening/VerifyCloudIntegration.py
       - uses: lukka/get-cmake@latest
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install explicit native acceptance dependencies
+      - name: 安裝原生驗證相依套件
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ninja-build pkg-config libssl-dev openssl libx11-dev libfreetype6-dev libharfbuzz-dev libicu-dev librecast-dev libcurl4-openssl-dev libxml2-dev fonts-dejavu-core ffmpeg libavformat-dev libavcodec-dev libavutil-dev libswscale-dev spirv-tools ripgrep
-      - name: Retain actual Recast cooker SDK identity
+      - name: 記錄 Recast 資產處理 SDK 版本
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
         shell: python
@@ -64,7 +69,7 @@ jobs:
               'version': version, 'headers': headers, 'library': library.name,
               'library_sha256': hashlib.sha256(library.read_bytes()).hexdigest(),
               'native_execution': False}, sort_keys=True) + '\n')
-      - name: Retain actual CPU codec SDK identity
+      - name: 記錄 CPU 編解碼 SDK 版本
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
         shell: python
@@ -82,7 +87,7 @@ jobs:
           target.mkdir(parents=True, exist_ok=True)
           (target / 'ffmpeg-sdk.json').write_text(json.dumps({'components': components,
               'native_execution': False}, sort_keys=True) + '\n')
-      - name: Retain actual paragraph SDK and font identities
+      - name: 記錄段落排版 SDK 與字型資訊
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
         shell: python
@@ -104,7 +109,7 @@ jobs:
           target.mkdir(parents=True, exist_ok=True)
           (target / 'paragraph-sdk.json').write_text(json.dumps({'components': components,
               'fonts': fonts, 'native_execution': False}, sort_keys=True) + '\n')
-      - name: Install verified CPU inference SDK and model fixture dependencies
+      - name: 安裝已驗證的 CPU 推論 SDK 與模型測試相依套件
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
         run: |
@@ -120,7 +125,7 @@ jobs:
           "$RUNNER_TEMP/onnx-fixture-python/bin/python3" -m pip install --disable-pip-version-check --only-binary=:all: -r Tools/AI/onnx-fixture-requirements.txt
           echo "$RUNNER_TEMP/onnx-fixture-python/bin" >> "$GITHUB_PATH"
           echo "NEXORA_ONNX_FIXTURE_PYTHON=$RUNNER_TEMP/onnx-fixture-python/bin/python3" >> "$GITHUB_ENV"
-      - name: Install the pinned actual Slang worker SDK
+      - name: 安裝指定版本的 Slang 工作程序 SDK
         if: matrix.profile == 'client'
         env:
           SLANG_VERSION: 2026.18
@@ -136,7 +141,7 @@ jobs:
           test -n "$compiler"
           dirname "$compiler" >> "$GITHUB_PATH"
           "$compiler" -v
-      - name: Configure all client backends in the same source
+      - name: 以相同來源設定所有用戶端後端
         if: matrix.profile == 'client'
         run: >-
           cmake -S . -B build/cloud-client -G Ninja -DCMAKE_BUILD_TYPE=Development
@@ -149,7 +154,7 @@ jobs:
           -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
           -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF
           -DNEXORA_RUNTIME_TEXT_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
-      - name: Configure renderer-free integration from the same source
+      - name: 以相同來源設定無渲染器整合
         if: matrix.profile == 'headless'
         run: >-
           cmake -S . -B build/cloud-headless -G Ninja -DCMAKE_BUILD_TYPE=Development
@@ -157,17 +162,17 @@ jobs:
           -DPython3_EXECUTABLE="$NEXORA_ONNX_FIXTURE_PYTHON"
           -DNEXORA_ENABLE_RUNTIME_TEXT=OFF -DNEXORA_RUNTIME_TEXT_LAYOUT_PROFILE_TESTS=ON -DNEXORA_ENABLE_MEDIA_STREAMING=OFF -DNEXORA_MEDIA_DECODER_PROFILE_TESTS=ON
           -DNEXORA_NETWORK_DTLS_BACKEND=OPENSSL
-      - name: Build the selected configured source
+      - name: 依選定設定建置
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
         run: cmake --build "build/cloud-$CLOUD_PROFILE" --parallel 2
-      - name: Require exact registry, execute required tests and reject all skips
+      - name: 核對測試清單並執行全部必要測試，禁止略過
         env:
           CLOUD_PROFILE: ${{ matrix.profile }}
         run: >-
           python3 Tools/Hardening/RunCloudAcceptance.py --profile "$CLOUD_PROFILE"
           --build "build/cloud-$CLOUD_PROFILE" --link-mode "${{ matrix.link }}" --source-sha "$GITHUB_SHA"
-      - name: Configure client Runtime with both optional native modules stripped
+      - name: 設定移除兩個選用原生模組的用戶端
         if: matrix.profile == 'client'
         run: >-
           cmake -S . -B build/cloud-client-off -G Ninja -DCMAKE_BUILD_TYPE=Development
@@ -177,12 +182,12 @@ jobs:
           -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
           -DNEXORA_ENABLE_2D=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
           -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF
-      - name: Build stripped Runtime and inspect target closure
+      - name: 建置精簡版執行環境並檢查相依目標
         if: matrix.profile == 'client'
         run: |
           cmake --build build/cloud-client-off --target NexoraRuntime --parallel 2
           ninja -C build/cloud-client-off -t targets all > build/cloud-client-off/targets.txt
-      - name: Require stripping while client Runtime still exists
+      - name: 確認移除選用模組後仍保留用戶端執行環境
         if: matrix.profile == 'client'
         shell: python
         run: |
@@ -204,17 +209,16 @@ jobs:
             build/cloud-client-off/stripping.json
             build/cloud-client-off/targets.txt
 
-  native-2d-diagnostics:
-    if: github.event_name == 'workflow_dispatch' && inputs.native_2d_diagnostics
-    uses: ./.github/workflows/twod-native-diagnostics.yml
-
   gpu-skinning:
-    if: github.event_name == 'workflow_dispatch' && inputs.gpu_skinning && !inputs.native_2d_diagnostics
+    name: GPU 蒙皮
+    if: endsWith(inputs.scope, '動畫') || inputs.scope == 'GPU 蒙皮'
     uses: ./.github/workflows/gpu-skinning.yml
   native-network:
-    if: github.event_name == 'workflow_dispatch' && inputs.native_network && !inputs.native_2d_diagnostics
+    name: 原生網路
+    if: contains(inputs.scope, '網路')
     uses: ./.github/workflows/native-network.yml
 
   cpu-animation-faults:
-    if: github.event_name == 'workflow_dispatch' && inputs.gpu_skinning && !inputs.native_2d_diagnostics
+    name: CPU 動畫故障復原
+    if: endsWith(inputs.scope, '動畫') || inputs.scope == 'CPU 動畫故障復原'
     uses: ./.github/workflows/cpu-animation-faults.yml

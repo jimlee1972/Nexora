@@ -1,4 +1,4 @@
-name: Full Validation
+name: 02 驗證｜完整驗證
 on:
   workflow_dispatch:
 concurrency:
@@ -7,7 +7,7 @@ concurrency:
 
 jobs:
   changes:
-    name: Documentation and change detection
+    name: 文件與變更偵測
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -18,26 +18,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Cancel superseded session runs
+      - name: 取消同一工作已被取代的執行
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v7
         with:
           script: |
             const {cleanup} = require('./Tools/Build/editor-ci-cleanup.cjs');
             await cleanup({github, context, core});
-      - name: Test session CI cleanup guards
+      - name: 測試工作階段清理規則
         run: node Tools/Build/tests/editor-ci-cleanup.test.cjs
-      - name: Install pinned Markdown and YAML parsers
+      - name: 安裝指定版本的 Markdown 與 YAML 解析器
         run: python3 -m pip install --requirement Tools/Build/documentation-requirements.txt
-      - name: Check local reusable workflow permissions
+      - name: 檢查共用工作流程權限
         run: |
           python3 Tools/Build/TestWorkflowPermissions.py
           python3 Tools/Build/WorkflowPermissions.py
-      - name: Check manual compilation and validation workflows
+      - name: 檢查手動編譯與驗證流程
         run: python3 Tools/Build/TestWorkflowSeparation.py
-      - name: Test documentation routing
+      - name: 測試文件變更分流
         run: python3 Tools/Build/TestDocumentationCI.py
-      - name: Validate changed documentation and select build scope
+      - name: 檢查文件變更並選擇建置範圍
         id: route
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -66,10 +66,10 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      - name: Set up MSVC environment (Windows)
+      - name: 設定 Windows MSVC 環境
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Slang (Linux and macOS)
+      - name: 安裝 Slang（Linux 與 macOS）
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -93,7 +93,7 @@ jobs:
           fi
           echo "$(dirname "${slangc}")" >> "${GITHUB_PATH}"
           "${slangc}" -v
-      - name: Install Slang (Windows)
+      - name: 安裝 Slang（Windows）
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -111,22 +111,22 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_PATH -Value $slangc.DirectoryName
           & $slangc.FullName -v
-      - name: Install Vulkan and X11 development packages (Linux)
+      - name: 安裝 Linux Vulkan 與 X11 開發套件
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes libvulkan1 libvulkan-dev mesa-vulkan-drivers libx11-dev xvfb xdotool glslang-tools python3-pil
           python3 -c 'from PIL import Image'
       - run: cmake --preset ${{ matrix.preset }} -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_D3D12_WORK_GRAPHS=${{ runner.os == 'Windows' && 'ON' || 'OFF' }} -DNEXORA_ENABLE_VULKAN_BACKEND=${{ runner.os == 'Windows' && 'OFF' || 'ON' }} -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON
-      - name: Build Windows native ray and feedback preflight
+      - name: 建置 Windows 光線追蹤與回饋預檢工具
         if: runner.os == 'Windows'
         run: cmake --build --preset ${{ matrix.preset }} --target NexoraSamplerFeedbackTests NexoraRayTracingTests
-      - name: Validate ray/refit and feedback admission before the full desktop build
+      - name: 預檢光線追蹤、加速結構更新與回饋功能
         if: runner.os == 'Windows'
         run: ctest --preset ${{ matrix.preset }} -V -R '^renderer\.(sampler_feedback|ray_tracing)(_enhanced_barriers)?$'
       - id: desktop_build
         run: cmake --build --preset ${{ matrix.preset }}
-      - name: Collect remaining compiler diagnostics
+      - name: 收集其餘編譯診斷
         if: failure() && steps.desktop_build.outcome == 'failure'
         # The original failed step remains failed. Keep strict compiler warnings and collect
         # remaining translation-unit diagnostics on every Ninja desktop preset.
@@ -135,13 +135,13 @@ jobs:
         shell: bash
         run: |
           ctest --preset ${{ matrix.preset }} -N -R '^editor\.(imgui_contract|layout_restart)$' | grep -q 'Total Tests: 2'
-      - name: Require the Windows DPI and IME contract
+      - name: 檢查 Windows DPI 與輸入法規範
         if: runner.os == 'Windows'
         shell: bash
         run: |
           ctest --preset ${{ matrix.preset }} -N -R '^editor\.windows_dpi_ime_contract$' | grep -q 'Total Tests: 1'
       - run: ctest --preset ${{ matrix.preset }} -V --output-log build/${{ matrix.preset }}/development-tests.log
-      - name: Verify Development Showcase package
+      - name: 驗證開發版展示套件
         run: cmake --build --preset ${{ matrix.preset }} --target NexoraShowcasePackageDevelopmentEvidence
       - name: Configure graphical Editor without test access
         run: cmake --preset ${{ matrix.preset }} -DBUILD_TESTING=OFF
@@ -176,7 +176,7 @@ jobs:
             build/${{ matrix.preset }}/Tests/Editor/editor-startup-splash*.bmp
             build/${{ matrix.preset }}/Tests/Editor/windows-build-workflow/
 
-      - name: Retain bounded cook worker failure evidence
+      - name: 保留資產處理程序失敗紀錄
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -357,6 +357,7 @@ jobs:
           if-no-files-found: warn
 
   zig-mobile-cross-build:
+    name: Zig 物件檔驗證（${{ matrix.target }}）
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     name: Zig object smoke (${{ matrix.target }})
@@ -372,7 +373,7 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      - name: Build Zig GameModule object
+      - name: 建置 Zig 遊戲模組物件檔
         run: >-
           zig build-obj
           --dep nexora
@@ -383,6 +384,7 @@ jobs:
           -femit-bin=${{ runner.temp }}/nexora-${{ matrix.target }}.o
 
   showcase-windows-shipping-package:
+    name: Windows 正式版展示套件
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     runs-on: windows-latest
@@ -395,19 +397,19 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cmake --preset windows-showcase-shipping
       - run: cmake --build --preset windows-showcase-shipping --target NexoraShowcasePackageShippingEvidence --parallel 4
-      - name: Build standalone 2D Shipping validation host
+      - name: 建置獨立 2D 正式版驗證宿主
         run: cmake --build --preset windows-showcase-shipping --target NexoraZigTwoD NexoraZigTwoDSharedBuild NexoraTwoDPlayer NexoraTwoDAssetCompiler --parallel 4
-      - name: Stage standalone cooked 2D Shipping package
+      - name: 準備獨立 2D 正式版資產套件
         run: python Tools/TwoD/StageProductValidation.py --runtime build/windows-showcase-shipping/bin/NexoraZigTwoD.exe --compiler build/windows-showcase-shipping/bin/NexoraTwoDAssetCompiler.exe --output build/windows-showcase-shipping/package/NexoraTwoD-Shipping
-      - name: Verify cooked 2D Shipping services without device claims
+      - name: 驗證 2D 正式版服務，不含實機驗收
         run: python Tests/TwoD/ProductAcceptance.py --app build/windows-showcase-shipping/bin/NexoraZigTwoD.exe --compiler build/windows-showcase-shipping/bin/NexoraTwoDAssetCompiler.exe --evidence-dir build/windows-showcase-shipping/artifacts/twod-product-shipping --shipping
-      - name: Export and launch a separate Zig module with the general Shipping Player
+      - name: 匯出獨立 Zig 模組並以通用正式版播放器啟動
         shell: pwsh
         run: |
           $crt = Get-ChildItem -Path (Join-Path $env:VCToolsRedistDir 'x64') -Directory -Filter 'Microsoft.VC*.CRT' | Sort-Object Name -Descending | Select-Object -First 1
           if (!$crt) { throw 'MSVC x64 redistributable directory is unavailable.' }
           python Tests/TwoD/ZigProjectAcceptance.py --app build/windows-showcase-shipping/bin/NexoraTwoDPlayer.exe --module build/windows-showcase-shipping/Gameplay/Zig/NexoraZigTwoD.dll --compiler build/windows-showcase-shipping/bin/NexoraTwoDAssetCompiler.exe --output build/windows-showcase-shipping/artifacts/zig-game-project-shipping --shipping --vc-redist $crt.FullName
-      - name: Native Windows isolated-copy visual acceptance
+      - name: 驗證 Windows 獨立副本畫面
         shell: pwsh
         run: |
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools/Package/AcceptShowcaseWindows.ps1 -PackageRoot build/windows-showcase-shipping/package/NexoraShowcase-Shipping -EvidenceDirectory build/windows-showcase-shipping/artifacts/showcase-windows-v1 -ExpectedBuildId ($env:GITHUB_SHA.Substring(0, 12)) -AllowUnavailableDisplay
@@ -437,6 +439,7 @@ jobs:
   # A pinned lavapipe CPU driver executes native Win32 Vulkan acceptance on hosted runners.
   # This is software-driver coverage; physical GPU acceptance remains separate.
   showcase-windows-vulkan-package:
+    name: Windows Vulkan 展示套件
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     runs-on: windows-latest
@@ -454,7 +457,7 @@ jobs:
           install_runtime: false
           cache: true
       - run: cmake --preset windows-showcase-vulkan-shipping
-      - name: Build Vulkan package
+      - name: 建置 Vulkan 套件
         shell: pwsh
         run: |
           cmake --build --preset windows-showcase-vulkan-shipping --target NexoraShowcasePackageShippingEvidence --parallel 4 2>&1 | Tee-Object -FilePath vulkan-build.log
@@ -463,10 +466,10 @@ jobs:
             Select-String -Path vulkan-build.log -Pattern 'error' | Select-Object -First 10 | ForEach-Object { Write-Host "::error::$($_.Line.Trim())" }
           }
           exit $code
-      - name: Set up checksum-verified Windows lavapipe
+      - name: 核對校驗碼並設定 Windows lavapipe
         shell: pwsh
         run: ./Tools/Build/SetupWindowsVulkanLavapipe.ps1 -Directory "$env:RUNNER_TEMP/nexora-mesa"
-      - name: Native Vulkan isolated-copy screenshots and full guided tour
+      - name: 擷取 Vulkan 獨立副本畫面並完成導覽
         shell: pwsh
         run: |
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools/Package/TestShowcaseStateExport.ps1
@@ -495,7 +498,7 @@ jobs:
           if ($accepted.status -ne 'PASS' -or -not $accepted.native.software_rasterizer -or $accepted.physical_display_verified -or $accepted.clean_host_verified) {
             throw 'Expected native Vulkan software-driver acceptance without target-host attestations.'
           }
-      - name: Remove hosted-runner lavapipe registration
+      - name: 移除執行環境的 lavapipe 註冊
         if: always()
         shell: pwsh
         run: ./Tools/Build/SetupWindowsVulkanLavapipe.ps1 -Directory "$env:RUNNER_TEMP/nexora-mesa" -RemoveRegistration
@@ -508,6 +511,7 @@ jobs:
             build/windows-showcase-vulkan-shipping/artifacts/showcase-windows-v1/
 
   showcase-posix-shipping-package:
+    name: 展示套件（${{ matrix.preset }}）
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     strategy:
@@ -526,14 +530,14 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      - name: Install Linux native prerequisites
+      - name: 安裝 Linux 原生相依套件
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes libvulkan-dev mesa-vulkan-drivers libx11-dev xvfb xdotool
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }} --target NexoraShowcasePackageShippingEvidence --parallel 4
-      - name: Verify native isolated-copy package
+      - name: 驗證原生套件的獨立副本
         shell: bash
         run: |
           set +e
@@ -547,7 +551,7 @@ jobs:
             exit 0
           fi
           exit "$code"
-      - name: Measure Shipping courtyard quality matrix (Linux software Vulkan)
+      - name: 測量正式版庭院畫質（Linux 軟體 Vulkan）
         if: runner.os == 'Linux'
         run: |
           # Full repeated evidence on release tags; bounded native integration on branches.
@@ -571,6 +575,7 @@ jobs:
             build/${{ matrix.preset }}/artifacts/quality-benchmark/
 
   mimalloc-smoke:
+    name: mimalloc backend (${{ matrix.preset }})
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     name: mimalloc backend (${{ matrix.preset }})
@@ -588,10 +593,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Set up MSVC environment (Windows)
+      - name: 設定 Windows MSVC 環境
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Vulkan and X11 development packages (Linux)
+      - name: 安裝 Linux Vulkan 與 X11 開發套件
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -600,7 +605,7 @@ jobs:
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
 
-      - name: Retain bounded cook worker failure evidence
+      - name: 保留資產處理程序失敗紀錄
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -609,6 +614,7 @@ jobs:
           if-no-files-found: ignore
 
   mobile-configure-smoke:
+    name: 行動平台設定驗證（${{ matrix.preset }}）
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     name: CMake configure smoke (${{ matrix.preset }})
@@ -624,18 +630,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Install Android NDK
+      - name: 安裝 Android NDK
         if: matrix.preset == 'android-development'
         id: setup-ndk
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r26d
-      - name: Configure ${{ matrix.preset }}
+      - name: 設定 ${{ matrix.preset }}
         env:
           ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: cmake --preset ${{ matrix.preset }}
 
   build-contract:
+    name: 建置規範檢查
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     runs-on: ubuntu-latest
@@ -645,7 +652,7 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      - name: Install Vulkan and X11 development packages
+      - name: 安裝 Vulkan 與 X11 開發套件
         run: |
           sudo apt-get update
           sudo apt-get install --yes libvulkan1 libvulkan-dev mesa-vulkan-drivers libx11-dev
@@ -664,14 +671,14 @@ jobs:
       - run: cmake -DROOT=$PWD -P Tools/Build/ValidateModuleGraph.cmake
       - run: cmake -DROOT=$PWD -P Tools/Build/ValidatePluginManifests.cmake
       - run: cmake -DROOT=$PWD -P Tools/Build/ValidateShaderContract.cmake
-      - name: Test Vulkan failure diagnostics
+      - name: 測試 Vulkan 失敗診斷
         run: |
           python3 Tools/Build/tests/test_vulkan_sanitizer_diagnostics.py -v
           python3 Tools/Build/tests/test_vulkan_icd_order.py -v
           python3 Tools/Build/tests/test_vulkan_sanitizer_control.py -v
       - run: cmake --preset linux-sanitizers -DNEXORA_BUILD_VULKAN_SANITIZER_CONTROL=ON
       - run: cmake --build --preset linux-sanitizers
-      - name: Prepare complete Vulkan ICD order and require native sanitizer gates
+      - name: 設定 Vulkan ICD 順序並檢查原生偵錯工具
         id: vulkan_icds
         run: |
           set -euo pipefail
@@ -691,24 +698,24 @@ jobs:
         id: sanitizers
         env:
           VK_DRIVER_FILES: ${{ steps.vulkan_icds.outputs.driver_files }}
-      - name: Report native sanitizer positive control
+      - name: 回報原生偵錯工具陽性對照結果
         if: success()
         run: cat build/linux-sanitizers/artifacts/vulkan-sanitizer-positive-control/positive-control.json
-      - name: Retain ALSA sanitizer lifetime evidence
+      - name: 保留 ALSA 生命週期檢測紀錄
         if: always() && (steps.sanitizers.outcome == 'success' || steps.sanitizers.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: alsa-sanitizer-lifetime-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/linux-sanitizers/artifacts/gameplay-alsa
           retention-days: 7
-      - name: Retain native sanitizer positive control
+      - name: 保留原生偵錯工具陽性對照紀錄
         if: always() && (steps.sanitizers.outcome == 'success' || steps.sanitizers.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: vulkan-sanitizer-positive-control-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/linux-sanitizers/artifacts/vulkan-sanitizer-positive-control
           retention-days: 7
-      - name: Diagnose native Vulkan sanitizer failure
+      - name: 診斷 Vulkan 原生檢測失敗原因
         if: failure() && steps.sanitizers.outcome == 'failure'
         timeout-minutes: 2
         env:
@@ -717,7 +724,7 @@ jobs:
           python3 Tools/Build/DiagnoseVulkanSanitizers.py
           --build-dir build/linux-sanitizers
           --output-dir build/vulkan-sanitizer-diagnostics
-      - name: Retain failed Vulkan sanitizer evidence
+      - name: 保留 Vulkan 檢測失敗紀錄
         if: always() && steps.sanitizers.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
@@ -730,7 +737,7 @@ jobs:
       - run: cmake --build --preset linux-thread-sanitizer
       - run: ctest --preset linux-thread-sanitizer
 
-      - name: Retain bounded cook worker sanitizer failure evidence
+      - name: 保留資產處理程序檢測失敗紀錄
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -758,7 +765,7 @@ jobs:
       - cloud-priorities-candidate
     runs-on: ubuntu-latest
     steps:
-      - name: Require all jobs selected by the route to succeed
+      - name: 確認所有選定工作均成功
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
         run: |
@@ -775,6 +782,7 @@ jobs:
           PYTHON
 
   modern-shaders-preview:
+    name: 新式著色器預覽
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     runs-on: windows-latest
@@ -782,10 +790,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
       - uses: ilammy/msvc-dev-cmd@v1
-      - name: Stage verified preview SDK, software adapter and compiler
+      - name: 準備已驗證的預覽 SDK、軟體顯示卡與編譯器
         shell: pwsh
         run: python Tools/Build/PrepareD3D12Preview.py --destination "$env:RUNNER_TEMP/nexora-preview"
-      - name: Install pinned Slang for native graphics and lower-profile references
+      - name: 安裝原生圖形與低階設定所需的指定版 Slang
         shell: pwsh
         run: |
           $archive = Join-Path $env:RUNNER_TEMP "slang-ser.zip"
@@ -796,12 +804,12 @@ jobs:
           if ($null -eq $slangc) { throw "pinned Slang compiler is missing" }
           Add-Content -Path $env:GITHUB_PATH -Value $slangc.DirectoryName
           & $slangc.FullName -v
-      - name: Enable experimental shaders on the disposable test host
+      - name: 在臨時測試主機啟用實驗性著色器
         shell: pwsh
         run: |
           New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -Force | Out-Null
           New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
-      - name: Configure isolated opt-in runtime
+      - name: 設定獨立的選用執行環境
         shell: pwsh
         run: cmake --preset windows-development -DNEXORA_ENABLE_D3D12_PREVIEW=ON -DNEXORA_ENABLE_D3D12_SER=ON -DNEXORA_ENABLE_D3D12_OPACITY_MICROMAPS=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_D3D12_WORK_GRAPHS=ON "-DNEXORA_DXC_EXECUTABLE=$env:RUNNER_TEMP/nexora-preview/dxc/bin/x64/dxc.exe" "-DNEXORA_D3D12_PREVIEW_ROOT=$env:RUNNER_TEMP/nexora-preview" -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_WINDOW_PRESENTATION=OFF -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=OFF
       - run: cmake --build --preset windows-development --target NexoraModernShaderTests NexoraSerRayTests NexoraShadingRateImagePreviewTests NexoraSamplerFeedbackPreviewTests NexoraD3D12AdapterPreviewTests
@@ -816,7 +824,7 @@ jobs:
             build/windows-development/Shaders/SER/ReorderedRays.manifest.json
 
   cloud-priorities-candidate:
-    name: Cloud priorities candidate acceptance
+    name: 雲端整合驗證
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
     permissions:

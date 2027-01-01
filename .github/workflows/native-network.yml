@@ -1,6 +1,5 @@
-name: Native Network Cloud Acceptance
+name: 子流程｜原生網路
 on:
-  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
@@ -9,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   acceptance:
+    name: 網路驗證（${{ matrix.os }}、${{ matrix.link_mode }}）
     strategy:
       fail-fast: false
       matrix:
@@ -30,19 +30,19 @@ jobs:
           python-version: '3.12'
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
-      - name: Install explicit Linux OpenSSL dependencies
+      - name: 安裝 Linux OpenSSL 相依套件
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends ninja-build pkg-config libssl-dev
-      - name: Select explicit macOS OpenSSL SDK
+      - name: 選擇 macOS OpenSSL SDK
         if: runner.os == 'macOS'
         run: |
           set -euo pipefail
           sdk="$(brew --prefix openssl@3)"
           test -f "$sdk/include/openssl/opensslv.h"
           echo "OPENSSL_ROOT_DIR=$sdk" >> "$GITHUB_ENV"
-      - name: Select and retain explicit full Windows OpenSSL SDK
+      - name: 選擇並保留完整 Windows OpenSSL SDK
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -64,7 +64,7 @@ jobs:
           [ordered]@{ openssl_cli_version = "$version"; runtime_files = $records } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 -LiteralPath (Join-Path $evidence 'windows-openssl-runtime.json')
           Add-Content -LiteralPath $env:GITHUB_ENV -Value "OPENSSL_ROOT_DIR=$sdk"
           Add-Content -LiteralPath $env:GITHUB_PATH -Value $sdkBin
-      - name: Configure isolated mimalloc and authenticated native transport
+      - name: 設定獨立 mimalloc 與原生傳輸驗證
         shell: bash
         run: >-
           cmake -S . -B "$NETWORK_BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Development
@@ -79,12 +79,12 @@ jobs:
           -DNEXORA_ENABLE_PRESENTATION=OFF -DNEXORA_ENABLE_CRYPTOGRAPHY=OFF
           -DNEXORA_ENABLE_LARGE_WORLD=OFF -DNEXORA_ENABLE_PLATFORM=OFF -DNEXORA_ENABLE_SHIPPING=OFF
           -DNEXORA_FEATURE_EXAMPLE_PLUGIN=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
-      - name: Compile only actual Core and Network tests
+      - name: 只編譯核心與網路測試
         shell: bash
         run: >-
           cmake --build "$NETWORK_BUILD" --target NexoraCoreTests NexoraNetworkTests
           NexoraNativeNetworkTests NexoraSessionEpochTests NexoraRemoteDiagnosticsTests NexoraDatagramRouterTests
-      - name: Require exact native profile and fifty unchanged-deadline UDP repeats
+      - name: 核對原生設定並在相同時限下重複測試 UDP 50 次
         shell: bash
         run: >-
           python3 Tools/Hardening/RunNativeNetworkAcceptance.py --build "$NETWORK_BUILD"

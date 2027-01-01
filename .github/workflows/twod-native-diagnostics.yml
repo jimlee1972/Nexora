@@ -1,9 +1,9 @@
-name: 2D Native Regression Diagnostics
+name: 10 驗證｜2D 原生診斷
 on:
   workflow_dispatch:
     inputs:
       native_suite:
-        description: Focused native diagnostic scope
+        description: 選擇診斷範圍（圖形介面、光線追蹤與輸入、編譯器關閉、資產處理程序）
         type: choice
         default: editor
         options:
@@ -104,6 +104,7 @@ jobs:
           if-no-files-found: warn
 
   windows-ray-input:
+    name: Windows 光線追蹤與輸入
     if: inputs.native_suite == 'ray-input'
     runs-on: windows-latest
     timeout-minutes: 45
@@ -116,7 +117,7 @@ jobs:
         with:
           version: 0.17.1
       - uses: ilammy/msvc-dev-cmd@v1
-      - name: Install pinned Slang
+      - name: 安裝指定版本的 Slang
         shell: pwsh
         run: |
           $package = "slang-$env:SLANG_VERSION-windows-x86_64.zip"
@@ -130,11 +131,11 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value $slangc.DirectoryName
           & $slangc.FullName -v
           if ($LASTEXITCODE -ne 0) { throw 'Pinned Slang did not start.' }
-      - name: Configure the integrated native Windows host
+      - name: 設定 Windows 原生整合宿主
         run: cmake --preset windows-development -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_PHYSICS_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_VULKAN_BACKEND=OFF -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON
-      - name: Build native ray and feedback oracles
+      - name: 建置原生光線追蹤與回饋驗證工具
         run: cmake --build --preset windows-development --target NexoraRayTracingTests NexoraSamplerFeedbackTests --parallel 4
-      - name: Require original native oracles and actual input readback self-checks
+      - name: 檢查原生驗證結果與輸入回讀
         shell: pwsh
         run: |
           $selection = '^renderer[.](ray_tracing|sampler_feedback|ray_input_readback)(_enhanced_barriers)?$'
@@ -272,6 +273,7 @@ jobs:
           if-no-files-found: warn
 
   windows-cook-worker:
+    name: Windows 資產處理程序
     if: inputs.native_suite == 'cook-worker'
     runs-on: windows-latest
     timeout-minutes: 5
@@ -281,15 +283,15 @@ jobs:
         with:
           python-version: '3.15.2'
       # Run the original positive fixture first, without warming it with a control or retry.
-      - name: Require the original independent cook worker acceptance
+      - name: 確認獨立資產處理程序驗證通過
         run: python Tools/Production/TestDistributedBuild.py
-      - name: Check failure evidence guards without worker execution
+      - name: 檢查失敗紀錄保護機制，不執行工作程序
         if: always()
         run: python Tools/Production/TestDistributedBuildEvidence.py -v
-      - name: Require actual negative control retention after fixture cleanup
+      - name: 確認清除測試資料後仍保留陰性對照
         if: always()
         run: python Tools/Production/TestDistributedBuildFailureRetention.py
-      - name: Retain bounded cook worker JSON postmortems
+      - name: 保留資產處理程序的 JSON 失敗紀錄
         if: always()
         uses: actions/upload-artifact@v4
         with:

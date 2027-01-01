@@ -1,10 +1,11 @@
-name: Runtime Text Acceptance
+name: 09 驗證｜執行階段文字排版
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   linux-text:
+    name: Linux 文字排版
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -14,11 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: lukka/get-cmake@latest
-      - name: Install native text dependencies and real font fixture
+      - name: 安裝原生文字相依套件與測試字型
         run: |
           sudo apt-get update
           sudo apt-get install --yes ninja-build libx11-dev libfreetype6-dev libharfbuzz-dev fonts-dejavu-core
-      - name: Configure selected text backend
+      - name: 設定選定的文字後端
         run: >-
           cmake -S . -B build/runtime-text -G Ninja
           -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
@@ -28,13 +29,13 @@ jobs:
           -DNEXORA_ENABLE_ASSET_PIPELINE=OFF -DNEXORA_ENABLE_2D=OFF
           -DNEXORA_FEATURE_API_SAMPLES=OFF -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
           -DNEXORA_RUNTIME_TEXT_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
-      - name: Build real text backend and consumer
+      - name: 建置文字後端與使用端
         run: cmake --build build/runtime-text --target NexoraRuntimeTextTests --parallel 2
-      - name: Test actual shaping and CPU draw packet consumption
+      - name: 測試字形塑形與 CPU 繪製資料
         run: >-
           ctest --test-dir build/runtime-text --output-on-failure --no-tests=error
           -R '^runtime_text\.native_shaping_packets$' --output-junit "$GITHUB_WORKSPACE/build/runtime-text/runtime-text.xml"
-      - name: Require real-font execution without skips
+      - name: 確認使用實際字型且未略過測試
         shell: python
         run: |
           import xml.etree.ElementTree as ET
@@ -42,7 +43,7 @@ jobs:
           cases = list(root.iter('testcase'))
           assert len(cases) == 1 and cases[0].get('name') == 'runtime_text.native_shaping_packets'
           assert not any(list(root.iter(tag)) for tag in ('skipped', 'failure', 'error'))
-      - name: Configure module disabled
+      - name: 停用文字模組
         run: >-
           cmake -S . -B build/runtime-text-off -G Ninja
           -DCMAKE_BUILD_TYPE=Development -DNEXORA_LINK_MODE=${{ matrix.link }}
@@ -51,11 +52,11 @@ jobs:
           -DNEXORA_ENABLE_EDITOR_SDK=OFF -DNEXORA_ENABLE_ASSET_PIPELINE=OFF
           -DNEXORA_ENABLE_2D=OFF -DNEXORA_FEATURE_API_SAMPLES=OFF
           -DNEXORA_FEATURE_EDITOR_API_SAMPLES=OFF
-      - name: Build stripped Runtime and inspect available targets
+      - name: 建置精簡版執行環境並檢查可用目標
         run: |
           cmake --build build/runtime-text-off --target NexoraRuntime --parallel 2
           ninja -C build/runtime-text-off -t targets all > build/runtime-text-off/targets.txt
-      - name: Require text target stripping
+      - name: 確認已移除文字目標
         shell: python
         run: |
           from pathlib import Path

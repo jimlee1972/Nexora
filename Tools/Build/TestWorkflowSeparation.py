@@ -26,7 +26,7 @@ class WorkflowSeparationTests(unittest.TestCase):
 
     def test_manual_desktop_compile_omits_tests_and_packaging(self):
         desktop = workflow('desktop-compile.yml')
-        self.assertEqual(desktop['name'], 'Desktop Compile')
+        self.assertEqual(desktop['name'], '01 建置｜桌面編譯')
         self.assertEqual(set(desktop['on']), {'workflow_dispatch'})
         self.assertEqual(desktop['permissions'], {'contents': 'read'})
         self.assertEqual(set(desktop['jobs']), {'compile', 'compile-result'})
@@ -58,9 +58,31 @@ class WorkflowSeparationTests(unittest.TestCase):
                                  env=dict(os.environ, COMPILE_RESULT=result), capture_output=True)
             self.assertEqual(run.returncode == 0, result == 'success', result)
 
+    def test_specialists_share_the_cloud_entry(self):
+        cloud = workflow('cloud-integration.yml')
+        selection = cloud['on']['workflow_dispatch']['inputs']['scope']
+        self.assertEqual(selection['default'], '整合驗證')
+        self.assertEqual(cloud['on']['workflow_call']['inputs']['scope']['default'], selection['default'])
+        self.assertEqual(workflow('build.yml')['jobs']['ci-result']['name'], 'CI result')
+        for job, file, option in (
+            ('gpu-skinning', 'gpu-skinning.yml', 'GPU 蒙皮'),
+            ('native-network', 'native-network.yml', '原生網路'),
+            ('cpu-animation-faults', 'cpu-animation-faults.yml', 'CPU 動畫故障復原'),
+        ):
+            self.assertEqual(set(workflow(file)['on']), {'workflow_call'})
+            self.assertEqual(cloud['jobs'][job]['uses'], './.github/workflows/' + file)
+            self.assertIn(option, selection['options'])
+        self.assertNotIn('native-2d-diagnostics', cloud['jobs'])
+        diagnostics = workflow('twod-native-diagnostics.yml')
+        self.assertIn('workflow_dispatch', diagnostics['on'])
+        self.assertEqual(diagnostics['jobs']['linux-compiler-close']['name'], 'Linux SDK compiler close')
+        build = workflow('build.yml')['jobs']
+        self.assertNotIn('name', build['desktop'])
+        self.assertEqual(build['mimalloc-smoke']['name'], 'mimalloc backend (${{ matrix.preset }})')
+
     def test_full_validation_retains_independent_manual_producer(self):
         full = workflow('build.yml')
-        self.assertEqual(full['name'], 'Full Validation')
+        self.assertEqual(full['name'], '02 驗證｜完整驗證')
         self.assertEqual(set(full['on']), {'workflow_dispatch'})
         self.assertIn('ci-result', full['jobs'])
         desktop = '\n'.join(step.get('run', '') for step in full['jobs']['desktop']['steps'])

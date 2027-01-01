@@ -1,4 +1,4 @@
-name: Desktop Compile
+name: 01 建置｜桌面編譯
 on:
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   compile:
-    name: Compile (${{ matrix.preset }})
+    name: 桌面編譯（${{ matrix.preset }}）
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
@@ -32,10 +32,10 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      - name: Set up MSVC environment (Windows)
+      - name: 設定 Windows MSVC 環境
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Slang (Linux and macOS)
+      - name: 安裝 Slang（Linux 與 macOS）
         if: runner.os != 'Windows'
         shell: bash
         run: |
@@ -59,7 +59,7 @@ jobs:
           fi
           echo "$(dirname "${slangc}")" >> "${GITHUB_PATH}"
           "${slangc}" -v
-      - name: Install Slang (Windows)
+      - name: 安裝 Slang（Windows）
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -77,22 +77,22 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_PATH -Value $slangc.DirectoryName
           & $slangc.FullName -v
-      - name: Install Vulkan and X11 development packages (Linux)
+      - name: 安裝 Linux Vulkan 與 X11 開發套件
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes libvulkan-dev libx11-dev glslang-tools
       - run: cmake --preset ${{ matrix.preset }} -DBUILD_TESTING=OFF -DNEXORA_ENABLE_ZIG_GAMEPLAY=ON -DNEXORA_ENABLE_SLANG=ON -DNEXORA_ENABLE_D3D12_WORK_GRAPHS=${{ runner.os == 'Windows' && 'ON' || 'OFF' }} -DNEXORA_ENABLE_VULKAN_BACKEND=${{ runner.os == 'Windows' && 'OFF' || 'ON' }} -DNEXORA_ENABLE_EDITOR_GRAPHICAL_SHELL=ON -DNEXORA_BUILD_PROJECT_PLAYER=ON -DNEXORA_ENABLE_PROJECT_PLAYER_NATIVE=ON
-      - name: Compile and link
+      - name: 編譯與連結
         run: cmake --build --preset ${{ matrix.preset }}
 
   compile-result:
-    name: Desktop compile result
+    name: 桌面編譯結果
     if: always()
     needs: compile
     runs-on: ubuntu-latest
     steps:
-      - name: Require every compile job to succeed
+      - name: 確認所有編譯工作均成功
         env:
           COMPILE_RESULT: ${{ needs.compile.result }}
         run: |
