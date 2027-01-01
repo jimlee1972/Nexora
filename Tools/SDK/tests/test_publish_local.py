@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import PublishLocal as local
+import UpdateMain as checkout
 
 
 class PublishTests(unittest.TestCase):
@@ -23,7 +24,7 @@ class PublishTests(unittest.TestCase):
     tag = 'sdk-2d-windows-x64-v0.3.1'
 
     def test_dirty_checkout_is_not_staged(self):
-        with patch.object(local, 'command', side_effect=['https://github.com/' + local.REPO] * 2 +
+        with patch.object(checkout, 'command', side_effect=['https://github.com/' + local.REPO] * 2 +
                           ['?? secret.txt']) as git:
             with self.assertRaisesRegex(ValueError, 'secret.txt'):
                 local.source_commit()
@@ -108,8 +109,9 @@ class MainUpdateTests(unittest.TestCase):
                 return 'https://github.com/' + local.REPO + '.git'
             return real(*args, **kwargs)
 
-        for mock in (patch.object(local, 'ROOT', self.checkout),
-                     patch.object(local, 'command', side_effect=fixture_command),
+        for mock in (patch.object(checkout, 'ROOT', self.checkout),
+                     patch.object(local, 'ROOT', self.checkout),
+                     patch.object(checkout, 'command', side_effect=fixture_command),
                      patch('builtins.print')):
             mock.start()
             self.addCleanup(mock.stop)
@@ -123,29 +125,29 @@ class MainUpdateTests(unittest.TestCase):
     def test_fast_forward_and_repeat(self):
         remote = self.commit(self.remote, 'updated')
         for _ in range(2):
-            local.update_main(io.StringIO())
+            checkout.update_main(io.StringIO())
             self.assertEqual(local.source_commit(), remote)
             self.assertEqual((self.checkout / 'source.txt').read_text(), 'updated')
 
     def test_preserve_local_commits_and_stop_on_divergence(self):
         head = self.commit(self.checkout, 'local')
-        local.update_main(io.StringIO())
+        checkout.update_main(io.StringIO())
         self.assertEqual(local.source_commit(), head)
         self.commit(self.remote, 'remote')
         with self.assertRaisesRegex(ValueError, '各有新提交'):
-            local.update_main(io.StringIO())
+            checkout.update_main(io.StringIO())
         self.assertEqual(local.source_commit(), head)
 
     def test_other_branch_and_dirty_checkout(self):
         self.commit(self.remote, 'updated')
         self.git(self.checkout, 'switch', '-qc', 'feature')
         with self.assertRaisesRegex(ValueError, 'main'):
-            local.update_main(io.StringIO())
+            checkout.update_main(io.StringIO())
         self.git(self.checkout, 'switch', '-q', 'main')
         source = self.checkout / 'source.txt'
         source.write_text('unfinished')
         with self.assertRaisesRegex(ValueError, 'source.txt'):
-            local.update_main(io.StringIO())
+            checkout.update_main(io.StringIO())
         self.assertEqual(source.read_text(), 'unfinished')
         self.assertEqual(self.git(self.checkout, 'rev-parse', 'HEAD'), self.initial)
 
@@ -154,3 +156,22 @@ class MainUpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '重新執行'):
             local.preflight(self.initial, 'fixture')
         self.assertEqual(local.source_commit(), self.initial)
+
+    def test_build_launcher_updates_before_build_without_publishing(self):
+        script = (Path(__file__).resolve().parents[3] / 'BuildNexoraSDK.cmd').read_text(encoding='utf-8')
+        tail = script.split('setlocal EnableDelayedExpansion', 1)[1]
+        update = tail.index(r'"Tools\SDK\UpdateMain.py"')
+        status = tail.index('set "RESULT=!ERRORLEVEL!"', update)
+        gate = tail.index('if "!RESULT!"=="0" (', status)
+        self.assertGreater(tail.index(r'"Tools\SDK\BuildLocal.py"'), gate)
+        self.assertNotIn('PublishLocal.py', script)
+        self.assertIs(local.update_main, checkout.update_main)
+
+    def test_managed_shallow_checkout_updates(self):
+        self.checkout = self.checkout.parent / 'Nexora-local'
+        self.git(self.checkout.parent, 'clone', '-q', '--depth', '1', '--single-branch',
+                 '--branch', 'main', self.remote.as_uri(), self.checkout)
+        remote = self.commit(self.remote, 'new main')
+        with patch.object(checkout, 'ROOT', self.checkout):
+            checkout.update_main(io.StringIO())
+            self.assertEqual(checkout.source_commit(), remote)

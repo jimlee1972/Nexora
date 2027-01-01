@@ -71,6 +71,8 @@ release promotes the tested ZIP bytes; `release` publication never rebuilds or o
 ## Windows 本機試建
 
 將 `BuildNexoraSDK.cmd` 放在完整 Nexora Git 專案根目錄或空資料夾，雙擊執行。
+每次建置前會自動檢查 GitHub main。遠端領先時先快轉，再用更新後的腳本建置。本機領先時保留本機提交。
+若工作目錄有修改、分支不是 main、歷史分岔或無法更新，會停止建置。更新紀錄在 `build/windows-sdk/update.log`。
 空資料夾模式會下載及快轉更新工具管理的 `Nexora-local`。請準備 Git for Windows、64 位元 Python 3.10 以上、
 CMake 3.25 以上、Visual Studio 2022 的 C++ 桌面開發工具及 Windows SDK。需有讀取 Nexora 和下載 Ninja 的網路權限。
 
