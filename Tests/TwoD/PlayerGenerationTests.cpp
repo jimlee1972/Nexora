@@ -145,9 +145,20 @@ int main(int argc, char **argv) try {
       "Main", 8, [&content](auto id) { return content.ResolveClip(id); });
   player::detail::GenerationHost host(std::move(values), services, "Main",
                                       player::detail::CreatePlayerHost);
-  runtime::GameplayModuleHost module(host.Host(), {}, host.Transaction());
+  const auto allocator = host.Host();
+  runtime::GameplayModuleHost module(allocator, {}, host.Transaction());
   Require(!host.Load(module, root / "missing-module.so") && host.Context().allocated == 0,
           "Missing library snapshot invoked gameplay callbacks");
+  {
+    constexpr auto tag = NEXORA_ALLOCATION_OWNER_GAMEPLAY_STATE;
+    constexpr std::uint64_t limit = 32ULL * 1024 * 1024;
+    auto *block = allocator.allocate(allocator.context, tag, limit, 16);
+    Require(block != nullptr, "Player rejected an in-budget large gameplay state");
+    allocator.deallocate(allocator.context, tag, block, limit, 16);
+    Require(!allocator.allocate(allocator.context, tag, limit + 1, 16) &&
+                host.Context().allocated == host.Context().freed,
+            "Player gameplay state allocation limit or ownership mismatch");
+  }
   Require(host.Load(module, Path(argv[1])), "Player generation initial SDK load");
   Require(host.LoadedLibrary() != Path(argv[1]) &&
               std::filesystem::is_regular_file(host.LoadedLibrary()),

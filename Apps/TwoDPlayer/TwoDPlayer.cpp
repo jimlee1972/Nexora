@@ -29,6 +29,7 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -116,14 +117,27 @@ NexoraGameplayHostV3 CreatePlayerHost(Context &c) {
     return Call(p, [&](auto &s) { return s.GetTwoD(api); });
   };
   h.allocate = [](void *p, uint64_t owner, uint64_t size, uint64_t alignment) -> void * {
-    if (!p || owner != NEXORA_ALLOCATION_OWNER_GAMEPLAY_STATE || !size || size > 16 * 1024 * 1024 ||
-        !alignment || alignment > 4096 || (alignment & (alignment - 1)))
+    if (!p || owner != NEXORA_ALLOCATION_OWNER_GAMEPLAY_STATE || !size || !alignment ||
+        alignment > 4096 || (alignment & (alignment - 1)))
       return nullptr;
+    // The Zig instance includes persistent simulation buffers and its fixed-step draft.
+    constexpr uint64_t maxStateBytes = 32ULL * 1024 * 1024;
+    if (size > maxStateBytes) {
+      char message[128]{};
+      std::snprintf(message, sizeof(message),
+                    "Gameplay state exceeds limit: requested %llu bytes, maximum %llu bytes",
+                    static_cast<unsigned long long>(size),
+                    static_cast<unsigned long long>(maxStateBytes));
+      core::WriteDiagnostic(core::LogLevel::Error, "TwoDPlayer", message);
+      return nullptr;
+    }
     auto *memory =
         ::operator new(static_cast<std::size_t>(size),
                        std::align_val_t{static_cast<std::size_t>(alignment)}, std::nothrow);
     if (memory)
       ++static_cast<Context *>(p)->allocated;
+    else
+      core::WriteDiagnostic(core::LogLevel::Error, "TwoDPlayer", "Gameplay state allocation failed");
     return memory;
   };
   h.deallocate = [](void *p, uint64_t, void *memory, uint64_t, uint64_t alignment) {

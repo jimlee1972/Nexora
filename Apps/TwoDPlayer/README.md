@@ -1,5 +1,9 @@
 # Standalone 2D gameplay Player
 
+The standalone Player allows up to 32 MiB per gameplay state allocation, including
+the Zig instance context and simulation scratch buffers. Requests above that size
+are rejected with the requested and allowed byte counts in `game.log`.
+
 Startup and device replacement use [bounded GPU budget recovery](../../Engine/Presentation/README.md#surface-creation-under-pressure).
 After a refusal, the host retries at the current size before requesting smaller
 windowed client extents. Fixed and borderless windows keep their size.
