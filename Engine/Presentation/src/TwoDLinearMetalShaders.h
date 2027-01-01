@@ -579,7 +579,8 @@ float spriteMaskCoverage_0(float2 screen_0, KernelContext_0 thread* kernelContex
         {
 
 #line 108
-            alpha_1 = ((kernelContext_0->spriteMaskTexture5_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_5), level((0.0f)))).w;
+)NEXORA_TWOD"
+R"NEXORA_TWOD(            alpha_1 = ((kernelContext_0->spriteMaskTexture5_0).sample((kernelContext_0->spriteMaskNearest_0), (sampledUv_5), level((0.0f)))).w;
 
 #line 108
         }
@@ -1067,7 +1068,8 @@ struct pixelInput_0
             }
 
 #line 152
-            illumination_0 = illumination_0 + light_1.color_0.xyz * float3((light_1.positionRadiusIntensity_0.w * attenuation_1 * (&kernelContext_2)->lighting_0->ambientStrength_0.w)) ;
+)NEXORA_TWOD"
+R"NEXORA_TWOD(            illumination_0 = illumination_0 + light_1.color_0.xyz * float3((light_1.positionRadiusIntensity_0.w * attenuation_1 * (&kernelContext_2)->lighting_0->ambientStrength_0.w)) ;
 
 #line 139
             i_0 = i_0 + 1U;

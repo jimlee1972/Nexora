@@ -1965,3 +1965,11 @@ and is provided to the U.S. Government only as a commercial end item.
 Consistent with 48 C.F.R.12.212 and 48 C.F.R. 227.7202-1 through
 227.7202-4 (JUNE 1995), all U.S. Government End Users acquire the
 source code with only those rights set forth herein.
+
+### MSVC shader embedding
+
+The 2D shader generator emits adjacent UTF-8 raw literals of at most 12,000
+bytes to avoid C2026. Static verification rejoined the HLSL and Metal chunks
+byte-for-byte and checked long lines and multibyte input. Sparse atlas heat
+updates convert Boolean flags to unsigned before bitwise OR to avoid C4805
+under /WX. Native Windows SDK validation requires a manual Actions run.

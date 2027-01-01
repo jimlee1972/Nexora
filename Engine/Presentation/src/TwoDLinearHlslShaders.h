@@ -642,7 +642,8 @@ float spriteMaskCoverage_0(float2 screen_0)
         {
 
 #line 122
-            alpha_1 = spriteMaskTexture6_0.SampleLevel(spriteMaskLinear_0, sampledUv_6, 0.0f).w;
+)NEXORA_TWOD"
+R"NEXORA_TWOD(            alpha_1 = spriteMaskTexture6_0.SampleLevel(spriteMaskLinear_0, sampledUv_6, 0.0f).w;
 
 #line 122
         }

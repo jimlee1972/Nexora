@@ -767,9 +767,9 @@ private:
         stats_.tileProbeHits += hit;
         ++stats_.probesByMip[a.live[i].level];
         stats_.hitsByMip[a.live[i].level] += hit;
-        a.heat[i] |= hit;
+        a.heat[i] |= static_cast<unsigned>(hit);
       } else
-        a.heat[i] |= visible;
+        a.heat[i] |= static_cast<unsigned>(visible);
       ++applied;
     }
     if (applied) {
