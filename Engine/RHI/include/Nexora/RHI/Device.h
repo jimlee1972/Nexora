@@ -25,6 +25,10 @@ class D3D12HardwareUnavailableError final : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
 };
+#if defined(_MSC_VER) && !defined(NEXORA_RHI_STATIC)
+// Keep the exception type exported across DLLs. Its standard base uses the shared MSVC CRT.
+#pragma warning(suppress : 4275)
+#endif
 class NEXORA_RHI_API DeviceLostError final : public std::runtime_error {
 public:
   using std::runtime_error::runtime_error;
@@ -82,6 +86,10 @@ struct GpuMemoryStatistics final {
   bool adapter_usage_retained{};
 };
 
+#if defined(_MSC_VER) && !defined(NEXORA_RHI_STATIC)
+// Keep the exception type exported across DLLs. Its standard base uses the shared MSVC CRT.
+#pragma warning(suppress : 4275)
+#endif
 class NEXORA_RHI_API GpuBudgetExceeded final : public std::length_error {
 public:
   GpuBudgetExceeded() : std::length_error("GPU resource budget exhausted") {}

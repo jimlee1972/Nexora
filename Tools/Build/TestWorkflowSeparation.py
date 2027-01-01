@@ -1,8 +1,11 @@
 """Static CI policy checks; never configure, compile or dispatch Actions."""
+from graphlib import TopologicalSorter
 from pathlib import Path
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 import yaml
@@ -91,6 +94,125 @@ class WorkflowSeparationTests(unittest.TestCase):
         build = workflow('build.yml')['jobs']
         self.assertNotIn('name', build['desktop'])
         self.assertEqual(build['mimalloc-smoke']['name'], 'mimalloc backend (${{ matrix.preset }})')
+
+    def test_job_dependencies_and_outputs(self):
+        for path in sorted((ROOT / '.github/workflows').glob('*.yml')):
+            if path.stem.startswith('editor-'):
+                continue
+            jobs = workflow(path.name)['jobs']
+            graph = {}
+            for name, job in jobs.items():
+                with self.subTest(workflow=path.name, job=name):
+                    needs = job.get('needs', [])
+                    direct = [needs] if isinstance(needs, str) else needs
+                    graph[name] = direct
+                    self.assertEqual(len(direct), len(set(direct)))
+                    self.assertFalse(set(direct) - jobs.keys())
+                    for source, output in re.findall(r'\bneeds\.([\w-]+)\.(?:result|outputs\.([\w-]+))', str(job)):
+                        self.assertIn(source, direct)
+                        if output:
+                            self.assertIn(output, jobs[source].get('outputs', {}))
+            tuple(TopologicalSorter(graph).static_order())
+
+    def test_cloud_routes(self):
+        cloud = workflow('cloud-integration.yml')
+        options = cloud['on']['workflow_dispatch']['inputs']['scope']['options']
+        self.assertEqual(set(options), {
+            '整合驗證', '整合驗證與網路', '整合驗證與動畫', '整合驗證與網路及動畫',
+            '原生網路', 'GPU 蒙皮', 'CPU 動畫故障復原',
+        })
+        self.assertEqual({key: job['if'] for key, job in cloud['jobs'].items()}, {
+            'acceptance': "startsWith(inputs.scope, '整合驗證')",
+            'gpu-skinning': "endsWith(inputs.scope, '動畫') || inputs.scope == 'GPU 蒙皮'",
+            'native-network': "contains(inputs.scope, '網路')",
+            'cpu-animation-faults': "endsWith(inputs.scope, '動畫') || inputs.scope == 'CPU 動畫故障復原'",
+        })
+        for job in cloud['jobs'].values():
+            if 'uses' in job:
+                child = workflow(Path(job['uses']).name)
+                for task in child['jobs'].values():
+                    self.assertNotIn('github.event_name', task.get('if', ''))
+
+    def test_showcase_release_gates(self):
+        jobs = workflow('release.yml')['jobs']
+        draft = jobs['draft-release']
+        self.assertEqual(set(draft['needs']), set(jobs) - {'draft-release'})
+        for family in ('windows', 'posix'):
+            flag = 'needs.platforms.outputs.' + family
+            self.assertEqual(jobs[family + '-package']['if'], flag + " == 'true'")
+            for enabled, result in [('true', 'success'), ('false', 'skipped')]:
+                self.assertIn(f"{flag} == '{enabled}' && needs.{family}-package.result == '{result}'",
+                              draft['if'])
+        self.assertIn("needs.require-passing-build.result == 'success'", draft['if'])
+
+    def test_desktop_evidence_by_platform(self):
+        desktop = workflow('build.yml')['jobs']['desktop']
+        upload = next(s['with'] for s in desktop['steps']
+                      if 'LastTest.log' in s.get('with', {}).get('path', ''))
+        check = workflow('release.yml')['jobs']['require-passing-build']['steps'][0]['run']
+        # Exercise the log selection only, without downloading or archiving anything.
+        script = check.split("<<'PYLOGS'\n", 1)[1].split('with tarfile.open(', 1)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'build-contract-evidence'
+            logs = {}
+            for row in desktop['strategy']['matrix']['include']:
+                name = upload['name'].replace('${{ matrix.preset }}', row['preset'])
+                log = root / name / 'Testing/Temporary/LastTest.log'
+                log.parent.mkdir(parents=True)
+                log.write_text('fixture')
+                logs[row['preset']] = log
+
+            def validate():
+                return subprocess.run([sys.executable, '-c', script], cwd=directory, capture_output=True)
+
+            result = validate()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            logs['windows-development'].rename(root / 'LastTest.log')
+            self.assertNotEqual(validate().returncode, 0)
+
+    def test_windows_vulkan_sdk_matches_release(self):
+        versions = []
+        for name in ('build.yml', 'release.yml'):
+            pins = [step['with']['vulkan_version'] for job in workflow(name)['jobs'].values()
+                    for step in job.get('steps', [])
+                    if step.get('uses', '').startswith('jakoch/install-vulkan-sdk-action@')]
+            self.assertEqual(len(pins), 1)
+            self.assertRegex(pins[0], r'^\d+\.\d+\.\d+\.\d+$')
+            self.assertNotEqual(pins[0], '1.3.296.0')
+            versions.append(pins[0])
+        self.assertEqual(*versions)
+
+    def test_showcase_bundle_selection(self):
+        release = workflow('release.yml')
+        options = release['on']['workflow_dispatch']['inputs']['platform']['options']
+        steps = release['jobs']['draft-release']['steps']
+        check = next(s['run'] for s in steps if s.get('shell') == 'python')
+        suffixes = {'windows-x64': ['', '-Vulkan'], 'linux-x64': ['-linux-x64'],
+                    'macos-arm64': ['-macos-arm64']}
+        self.assertEqual(set(options), set(suffixes) | {'all'})
+        for option in options:
+            with self.subTest(option=option), tempfile.TemporaryDirectory() as directory:
+                bundle = Path(directory) / 'release-bundle'
+                bundle.mkdir()
+                evidence = bundle / 'build-contract-evidence.tar.gz'
+                evidence.write_bytes(b'fixture')
+                for key in suffixes if option == 'all' else [option]:
+                    for suffix in suffixes[key]:
+                        archive = bundle / f'NexoraShowcase-Shipping{suffix}.zip'
+                        archive.write_bytes(b'fixture')
+                        archive.with_suffix('.zip.sha256').write_bytes(b'fixture')
+
+                def validate():
+                    return subprocess.run([sys.executable, '-c', check], cwd=directory,
+                                          env=dict(os.environ, PLATFORM=option), capture_output=True)
+
+                result = validate()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                evidence.write_bytes(b'')
+                self.assertNotEqual(validate().returncode, 0)
+                evidence.write_bytes(b'fixture')
+                archive.unlink()
+                self.assertNotEqual(validate().returncode, 0)
 
     def test_sdk_release_uses_the_current_validated_archive(self):
         full = workflow('build.yml')

@@ -9,7 +9,6 @@ concurrency:
 jobs:
   faults:
     name: 記憶體配置失敗與復原（${{ matrix.platform }}）
-    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:

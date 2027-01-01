@@ -88,7 +88,7 @@ jobs:
           exit $LASTEXITCODE
       - uses: jakoch/install-vulkan-sdk-action@v1
         with:
-          vulkan_version: 1.3.296.0
+          vulkan_version: 1.4.370.0
           install_runtime: false
           cache: true
       - run: cmake --preset windows-showcase-vulkan-shipping
@@ -147,6 +147,7 @@ jobs:
         with:
           name: release-bundle-windows
           path: release-bundle/
+          if-no-files-found: error
 
   posix-package:
     name: 平台套件（${{ matrix.platform }}）
@@ -204,6 +205,7 @@ jobs:
         with:
           name: release-bundle-${{ matrix.platform }}
           path: release-bundle/
+          if-no-files-found: error
 
   require-passing-build:
     name: 確認完整驗證通過
@@ -227,15 +229,19 @@ jobs:
             echo 'Manually run Build at this commit and require its latest run to succeed.' >&2; exit 1;
           }
           gh run download "${build_run_id}" --repo "${GITHUB_REPOSITORY}" \
-            --pattern 'showcase-*-package-evidence' --dir build-contract-evidence
+            --pattern 'showcase-*-development-package-evidence' --dir build-contract-evidence
           mkdir release-bundle
           python3 - <<'PYLOGS'
           from pathlib import Path
           import tarfile
           root = Path("build-contract-evidence")
-          logs = sorted(root.rglob("LastTest.log"))
-          if len(logs) != 3:
-              raise SystemExit(f"Expected desktop CTest logs for Linux, Windows and macOS, got {len(logs)}")
+          logs = []
+          for platform in ("linux", "windows", "macos"):
+              artifact = root / f"showcase-{platform}-development-package-evidence"
+              log = artifact / "Testing/Temporary/LastTest.log"
+              if not log.is_file() or not log.stat().st_size:
+                  raise SystemExit(f"Missing desktop CTest log: {log}")
+              logs.append(log)
           with tarfile.open("release-bundle/build-contract-evidence.tar.gz", "w:gz") as archive:
               for log in logs:
                   archive.add(log, arcname=log.relative_to(root).as_posix())
@@ -244,13 +250,16 @@ jobs:
         with:
           name: release-bundle-contracts
           path: release-bundle/
+          if-no-files-found: error
   draft-release:
     name: 建立發布草稿
     if: >-
       ${{ !cancelled() && inputs.release_tag != '' &&
           needs.platforms.result == 'success' && needs.require-passing-build.result == 'success' &&
-          (needs.windows-package.result == 'success' || needs.windows-package.result == 'skipped') &&
-          (needs.posix-package.result == 'success' || needs.posix-package.result == 'skipped') }}
+          ((needs.platforms.outputs.windows == 'true' && needs.windows-package.result == 'success') ||
+           (needs.platforms.outputs.windows == 'false' && needs.windows-package.result == 'skipped')) &&
+          ((needs.platforms.outputs.posix == 'true' && needs.posix-package.result == 'success') ||
+           (needs.platforms.outputs.posix == 'false' && needs.posix-package.result == 'skipped')) }}
     needs: [platforms, windows-package, posix-package, require-passing-build]
     runs-on: ubuntu-latest
     permissions:
@@ -261,6 +270,29 @@ jobs:
           pattern: release-bundle-*
           merge-multiple: true
           path: release-bundle
+      - name: 核對所選平台的套件與完整驗證紀錄
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          root = Path("release-bundle")
+          bundles = {
+              "windows-x64": ["NexoraShowcase-Shipping.zip", "NexoraShowcase-Shipping-Vulkan.zip"],
+              "linux-x64": ["NexoraShowcase-Shipping-linux-x64.zip"],
+              "macos-arm64": ["NexoraShowcase-Shipping-macos-arm64.zip"],
+          }
+          platform = os.environ["PLATFORM"]
+          selected = bundles if platform == "all" else [platform]
+          expected = {name for key in selected for name in bundles[key]}
+          actual = {file.name for file in root.glob("*.zip")}
+          if actual != expected:
+              raise SystemExit(f"Unexpected release archives: {actual ^ expected}")
+          for name in expected | {name + ".sha256" for name in expected} | {"build-contract-evidence.tar.gz"}:
+              file = root / name
+              if not file.is_file() or not file.stat().st_size:
+                  raise SystemExit(f"Missing release file: {file}")
       - name: 建立發布草稿，等待人工發布
         env:
           GH_TOKEN: ${{ github.token }}

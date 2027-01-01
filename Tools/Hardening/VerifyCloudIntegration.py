@@ -31,13 +31,18 @@ def verify():
         if available:
             assert f"cherry picked from commit {component['source_commit']}" in git('show', '-s', '--format=%B', component['replayed_commit'])
         expected.update(component['source_files'])
+    mismatches = []
     for path, original in expected.items():
         assert not Path(path).is_absolute() and '..' not in Path(path).parts
         adjustment = manifest['integration_adjustments'].get(path)
         if adjustment:
             assert adjustment['reason']
             original = adjustment['integrated_blob']
-        assert git('hash-object', '--', path) == original, f'unexplained component change: {path}'
+        actual = git('hash-object', '--', path) if (ROOT / path).is_file() else 'missing'
+        if actual != original:
+            mismatches.append(f'{path}: expected {original}, found {actual}')
+    if mismatches:
+        raise AssertionError('Unexplained component changes:\n' + '\n'.join(sorted(mismatches)))
     assert set(manifest['integration_adjustments']).issubset(expected)
     modules = json.loads((ROOT / 'Config/Modules/modules.json').read_text())['modules']
     indexed = {module['name']: module for module in modules}
