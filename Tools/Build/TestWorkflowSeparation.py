@@ -80,9 +80,42 @@ class WorkflowSeparationTests(unittest.TestCase):
         self.assertNotIn('name', build['desktop'])
         self.assertEqual(build['mimalloc-smoke']['name'], 'mimalloc backend (${{ matrix.preset }})')
 
+    def test_sdk_release_uses_the_current_validated_archive(self):
+        full = workflow('build.yml')
+        mode = full['on']['workflow_dispatch']['inputs']['sdk_mode']
+        self.assertEqual(mode['default'], '僅完整驗證')
+        self.assertEqual(mode['options'], ['僅完整驗證', '建立並測試 SDK 候選版', '自動發布 SDK 正式版'])
+        jobs = full['jobs']
+        producer, consumer, publish = (jobs['sdk-' + key] for key in ('producer', 'consumer', 'publish'))
+        self.assertEqual(set(producer['needs']), {'changes', 'ci-result'})
+        self.assertIn("needs.changes.outputs.full_build == 'true'", producer['if'])
+        self.assertNotIn(mode['default'], producer['if'])
+        for option in mode['options'][1:]:
+            self.assertIn("inputs.sdk_mode == '" + option + "'", producer['if'])
+        self.assertEqual(consumer['needs'], 'sdk-producer')
+        self.assertFalse(any('checkout' in step.get('uses', '') for step in consumer['steps']))
+        self.assertEqual(set(publish['needs']), {'changes', 'ci-result', 'sdk-producer', 'sdk-consumer'})
+        for role in ('ci-result', 'sdk-producer', 'sdk-consumer'):
+            self.assertIn("needs." + role + ".result == 'success'", publish['if'])
+        self.assertIn("github.ref == 'refs/heads/main'", publish['if'])
+        self.assertIn("inputs.sdk_mode == '自動發布 SDK 正式版'", publish['if'])
+        self.assertEqual(producer['permissions'], {'contents': 'read'})
+        self.assertEqual(consumer['permissions'], {'contents': 'read'})
+        self.assertEqual(publish['permissions']['contents'], 'write')
+        downloads = [s['with'] for s in publish['steps'] if 'download-artifact' in s.get('uses', '')]
+        self.assertEqual({d['name'] for d in downloads}, {'Windows-2D-SDK-candidate', 'SDK-consumer-evidence'})
+        self.assertTrue(all(set(d) == {'name', 'path'} for d in downloads))
+        commands = '\n'.join(step.get('run', '') for step in publish['steps'])
+        self.assertLess(commands.index('VerifyPromotion.py'), commands.index('gh release create'))
+        self.assertIn('--verify-tag', commands)
+        self.assertNotIn('cmake --build', commands)
+        self.assertNotIn('--clobber', commands)
+        for retired in ('windows-2d-sdk.yml', 'windows-2d-sdk-release.yml'):
+            self.assertFalse((ROOT / '.github/workflows' / retired).exists())
+
     def test_full_validation_retains_independent_manual_producer(self):
         full = workflow('build.yml')
-        self.assertEqual(full['name'], '02 驗證｜完整驗證')
+        self.assertEqual(full['name'], '02 完整驗證與 Windows 2D SDK 發布')
         self.assertEqual(set(full['on']), {'workflow_dispatch'})
         self.assertIn('ci-result', full['jobs'])
         desktop = '\n'.join(step.get('run', '') for step in full['jobs']['desktop']['steps'])
@@ -92,7 +125,7 @@ class WorkflowSeparationTests(unittest.TestCase):
         self.assertIn('editor-linux-display', full['jobs'])
         self.assertIn('cloud-priorities-candidate', full['jobs'])
         # Only Full Validation can qualify a source for publication.
-        for name in ('release.yml', 'editor-release.yml', 'windows-2d-sdk-release.yml'):
+        for name in ('release.yml', 'editor-release.yml'):
             text = (ROOT / '.github/workflows' / name).read_text()
             self.assertIn('build.yml', text)
             self.assertIn('event=workflow_dispatch', text)

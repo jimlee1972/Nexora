@@ -1,6 +1,15 @@
-name: 02 驗證｜完整驗證
+name: 02 完整驗證與 Windows 2D SDK 發布
 on:
   workflow_dispatch:
+    inputs:
+      sdk_mode:
+        description: 完整驗證通過後的動作（正式發布僅限 main）
+        type: choice
+        default: 僅完整驗證
+        options:
+          - 僅完整驗證
+          - 建立並測試 SDK 候選版
+          - 自動發布 SDK 正式版
 concurrency:
   group: build-${{ startsWith(github.head_ref || github.ref_name, 'codex/ed-m0-') && format('{0}-{1}', github.event.pull_request.head.repo.full_name || github.repository, github.head_ref || github.ref_name) || github.run_id }}
   cancel-in-progress: true
@@ -831,3 +840,200 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/cloud-integration.yml
+
+  sdk-producer:
+    name: 建置與封裝 SDK
+    needs: [changes, ci-result]
+    if: >-
+      needs.changes.outputs.full_build == 'true' &&
+      (inputs.sdk_mode == '建立並測試 SDK 候選版' || inputs.sdk_mode == '自動發布 SDK 正式版')
+    permissions:
+      contents: read
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - name: 正式發布只允許使用主分支
+        if: inputs.sdk_mode == '自動發布 SDK 正式版' && github.ref != 'refs/heads/main'
+        shell: pwsh
+        run: throw '正式發布請選擇 main 分支'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: lukka/get-cmake@latest
+      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 測試可攜式相依套件檢查
+        run: python -m unittest discover -s Tools/SDK/tests -v
+      - name: 設定並建置正式版 SDK
+        run: >-
+          cmake --preset windows-development -B build/sdk-producer
+          -DCMAKE_BUILD_TYPE=Shipping -DNEXORA_LINK_MODE=Monolithic
+          -DNEXORA_SHIPPING_PROFILE=Full -DBUILD_TESTING=OFF
+          -DNEXORA_ENABLE_NATIVE_BACKENDS=ON -DNEXORA_ENABLE_VULKAN_BACKEND=OFF
+          -DNEXORA_ENABLE_2D=ON -DNEXORA_ENABLE_ZIG_GAMEPLAY=OFF
+          -DNEXORA_ENABLE_EDITOR=OFF -DNEXORA_BUILD_SHOWCASE=OFF
+          -DNEXORA_BUILD_PROJECT_PLAYER=OFF -DNEXORA_ENABLE_SLANG=OFF
+          -DNEXORA_2D_GAME_TARGET=NexoraGameHost "-DNEXORA_2D_GAME_PROJECT=game.nx2game"
+      - run: cmake --build build/sdk-producer --target NexoraGameHost NexoraTwoDAssetCompiler --parallel 3
+      - name: 固定 Ninja 版本並封裝候選版
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "$env:RUNNER_TEMP/ninja-win.zip"
+          Invoke-WebRequest https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant() -ne '07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65') { throw 'Ninja digest mismatch' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/sdk-ninja"
+          Invoke-WebRequest https://raw.githubusercontent.com/ninja-build/ninja/v1.13.2/COPYING -OutFile "$env:RUNNER_TEMP/sdk-ninja/COPYING"
+          $redists = @(Get-ChildItem "$env:VCToolsRedistDir/x64" -Directory -Filter 'Microsoft.VC*.CRT')
+          if ($redists.Count -ne 1) { throw 'Expected exactly one x64 CRT directory' }
+          python Tools/SDK/SDK.py package --build build/sdk-producer --output build/sdk-delivery `
+            --redist $redists[0].FullName --ninja "$env:RUNNER_TEMP/sdk-ninja/ninja.exe" `
+            --ninja-license "$env:RUNNER_TEMP/sdk-ninja/COPYING" --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-2D-SDK-candidate
+          path: |
+            build/sdk-delivery/*.zip
+            build/sdk-delivery/*.sha256
+            build/sdk-delivery/sdk.json
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SDK-consumer-tools
+          path: |
+            Tools/SDK/IsolateWindows.ps1
+            Tools/SDK/VerifyConsumer.py
+          overwrite: true
+          if-no-files-found: error
+  sdk-consumer:
+    name: 驗證獨立專案使用 SDK
+    needs: sdk-producer
+    permissions:
+      contents: read
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      # Intentionally no Nexora checkout and no producer build/cache restoration.
+      - uses: lukka/get-cmake@latest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+          use-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-2D-SDK-candidate
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: SDK-consumer-tools
+          path: tools
+      - name: 排除原生工具鏈檔案並驗證 SDK 可搬移性
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          . ./tools/IsolateWindows.ps1
+          $zip = Get-Item candidate/*.zip
+          $expected = (Get-Content -LiteralPath "$($zip.FullName).sha256" -Encoding ascii).Split(' ')[0]
+          if ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'Candidate digest mismatch' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "$env:RUNNER_TEMP/SDK 陰陽"
+          $env:ZIG_GLOBAL_CACHE_DIR = "$env:RUNNER_TEMP/sdk-consumer-global-fresh"
+          if (Test-Path $env:ZIG_GLOBAL_CACHE_DIR) { throw 'Consumer cache was not fresh' }
+          python tools/VerifyConsumer.py --sdk "$env:RUNNER_TEMP/SDK 陰陽" --archive $zip.FullName --output "$env:GITHUB_WORKSPACE/evidence"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SDK-consumer-evidence
+          overwrite: true
+          path: |
+            evidence/acceptance.json
+            evidence/report-*.json
+            evidence/hd2d-*.json
+            evidence/hd2d-*.log
+            evidence/scene-*.json
+            evidence/scene-*.log
+            evidence/HD2D relocated 陰陽/inventory.json
+            evidence/relocated game 陰陽/inventory.json
+            ${{ runner.temp }}/sdk-toolchain-isolation.json
+          if-no-files-found: error
+
+  sdk-publish:
+    name: 核對同次驗證紀錄並發布 SDK
+    needs: [changes, ci-result, sdk-producer, sdk-consumer]
+    if: >-
+      success() && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && inputs.sdk_mode == '自動發布 SDK 正式版' &&
+      needs.changes.outputs.full_build == 'true' && needs.ci-result.result == 'success' &&
+      needs.sdk-producer.result == 'success' && needs.sdk-consumer.result == 'success'
+    concurrency:
+      group: windows-2d-sdk-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: Tools/SDK
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-2D-SDK-candidate
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: SDK-consumer-evidence
+          path: evidence
+      - name: 驗證來源、使用端收據、封裝清單與 SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' release/sdk.json)
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          tag="sdk-2d-windows-x64-v$version"
+          python3 Tools/SDK/VerifyPromotion.py --release release --evidence evidence --source "$GITHUB_SHA" --tag "$tag"
+          cd release
+          archive="Nexora-2D-SDK-Windows-x64-$version.zip"
+          # Windows writes CRLF. Check only the expected archive, keeping the original sidecar.
+          [[ "$(sha256sum "$archive")" == "$(tr -d '\r' < "$archive.sha256")" ]]
+          echo "SDK_TAG=$tag" >> "$GITHUB_ENV"
+          echo "SDK_ARCHIVE=$archive" >> "$GITHUB_ENV"
+          echo "Source: $GITHUB_SHA; tag: $tag; validation and consumer run: $GITHUB_RUN_ID; attempt: $GITHUB_RUN_ATTEMPT" > validation.txt
+      - name: 自動建立版本標籤並發布已測試的原始套件
+        shell: bash
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
+          [[ "$head" == "$GITHUB_SHA" ]] || { echo 'main 已更新，請重新驗證最新提交。'; exit 1; }
+          tags=$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" --jq '.[].name')
+          latest=$(printf '%s\n' "$tags" | sed -nE '/^sdk-2d-windows-x64-v[0-9]+[.][0-9]+[.][0-9]+$/p' | sort -V | tail -1)
+          if [[ -n "$latest" && "$(printf '%s\n' "$SDK_TAG" "$latest" | sort -V | tail -1)" != "$SDK_TAG" ]]; then
+            echo "已有更新標籤 $latest，停止發布。"
+            exit 1
+          fi
+          if grep -Fxq "$SDK_TAG" <<< "$tags"; then
+            tagged=$(gh api "repos/$GH_REPO/commits/refs/tags/$SDK_TAG" --jq '.sha')
+            [[ "$tagged" == "$GITHUB_SHA" ]] || { echo '版本標籤已指向其他提交，請更新 SDK 版本。'; exit 1; }
+          else
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$SDK_TAG" -f sha="$GITHUB_SHA" --silent
+          fi
+          cat > notes.md <<'EOF'
+          Windows x64 DX12 單體式 Shipping SDK，Gameplay ABI 3。
+          使用 sdk.json 指定的 Zig、CMake 3.25 以上與 Python 3.10 以上。內附 Ninja、CRT 與授權。
+          此 ZIP 已通過完整驗證及獨立 Windows 使用端測試。實機顯示、輸入、音訊、控制器與正式遊戲驗收另計。
+          EOF
+          gh release create "$SDK_TAG" --repo "$GH_REPO" --verify-tag --target "$GITHUB_SHA" --title "Nexora 2D Windows SDK ${SDK_TAG##*v}" --notes-file notes.md "$SDK_ARCHIVE" "$SDK_ARCHIVE.sha256" sdk.json validation.txt

@@ -33,14 +33,18 @@ so Unicode project/output paths do not pass through the legacy compiler's narrow
 
 ## Release and evidence
 
-`windows-2d-sdk.yml` builds candidates on MSVC, then tests the exact ZIP in an independent Windows
+`build.yml` builds candidates on MSVC, then tests the exact ZIP in an independent Windows
 job. That job physically denies access to renamed VS/Windows SDK installations, uses fresh Zig
 caches and has no engine source checkout. The producer and consumer are separate jobs. A tagged
 release promotes the tested ZIP bytes; `release` publication never rebuilds or overwrites an SDK.
-在同一份來源提交手動執行 **02 驗證｜完整驗證** 和 **03 SDK｜建立 Windows 2D 候選版**。
-兩者最近一次手動執行都成功後，為該提交建立與 sdk.json 版本相符的標籤，例如
-`sdk-2d-windows-x64-v0.3.1`。在 **04 SDK｜發布 Windows 2D 正式版** 填入該標籤。
-若發布工作流程使用不同提交，該提交也須通過完整驗證。
+在 Actions 選擇 **02 完整驗證與 Windows 2D SDK 發布**（`build.yml`），依需求選擇 `sdk_mode` 後執行一次。
+
+- **僅完整驗證** 為預設值。保留既有跨平台驗證，不產生 SDK 或發布版本。
+- **建立並測試 SDK 候選版** 在完整驗證通過後封裝並驗證獨立 Windows 使用端，保留候選套件及測試紀錄。
+- **自動發布 SDK 正式版** 僅限 main。包含前兩項，通過後自動建立版本標籤與 GitHub Release。推送提交或標籤都不會啟動此流程。
+
+版本取自 `Tools/SDK/SDK.py` 的封裝預設值，標籤格式為 `sdk-2d-windows-x64-v主版.次版.修訂版`。
+下一次發布前需在來源中設定尚未發布的新版本。流程不自動遞增版本號。
 
 The original0.1.0 consumer evidence covers an asset-bearing script-only fixture, portable PE
 checks and two independent finite headless host runs. Its historical native/physical scope is
@@ -62,21 +66,15 @@ Release promotion also checks the consumer receipt SHA-256 against the actual ca
 its source commit, real native diagnostic result and offline rebuild. The source-free independent Windows consumer builds the actual reusable Zig scene using only the
 candidate ZIP, executes its 144-frame headless fallback and native DX12 path, validates complete
 inventories, then reuses the same SDK offline. Consumer validation is diagnostic engineering
-acceptance; physical display/input, formal assets and target-PC FPS remain NOT_RUN. Tagged release
-promotion requires the latest successful manually initiated candidate and full Build at the same source SHA;
-no release rebuild or overwrite is permitted. The game lock pins the resulting archive SHA-256.
+acceptance; physical display/input, formal assets and target-PC FPS remain NOT_RUN. Publication takes the original ZIP, SHA-256, SDK manifest and unique consumer receipt from
+the same workflow run. Only the publication job can write a release. It checks that main
+still points to the tested commit and rejects older versions or tags on other commits.
 
-## Retrying immutable publication
+## 發布失敗時
 
-The tag identifies the tested SDK source, not the publisher implementation. If publication fails
-before creating a release, retain the tag and logs. Manually run **Publish tested Windows 2D SDK**
-with the existing `sdk-2d-windows-x64-v<version>` tag in `release_tag`. Tag pushes and recovery
-branches no longer trigger builds or publication. The latest manual candidate and full Build at
-the tagged source must have completed successfully. If the selected publisher commit differs,
-its latest manual full Build must also pass. The publisher downloads the original artifacts and
-validates the unique consumer receipt recursively. Missing or multiple receipts fail. Source,
-ZIP SHA, embedded manifest, native DX12 and offline-rebuild checks remain mandatory. Publication
-does not rebuild or overwrite any release; `gh release create` rejects an existing version.
+先查看失敗步驟。若已建立標籤但尚未發布，且 main 仍指向同一提交，可重跑失敗的發布工作。
+它會重新核對原始套件和測試收據，不會重新封裝或覆寫既有 Release。
+若 main 已更新，請改用最新來源重新驗證，並避開已使用的版本號。
 
 ## 0.3.0 authored-scene candidate
 

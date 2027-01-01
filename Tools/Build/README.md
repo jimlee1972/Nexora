@@ -7,7 +7,7 @@ sources and checks used at the time.
 **Actions > 01 建置｜桌面編譯 > Run workflow** compiles and links the Linux, Windows and macOS
 Development profiles with tests disabled. This manual check produces no release artifacts.
 
-**Actions > 02 驗證｜完整驗證 > Run workflow** runs the existing complete cross-platform pipeline
+**Actions > 02 完整驗證與 Windows 2D SDK 發布 > Run workflow** runs the existing complete cross-platform pipeline
 at the chosen ref: documentation/workflow checks, CTest, native Editor/display acceptance,
 sanitizers, Shipping/package checks and cloud integration. The workflow remains `build.yml`,
 with the existing job/artifact identities, so release gates and historical evidence still resolve
@@ -156,7 +156,7 @@ do not launch them. Agents must not invoke local builds or dispatch Actions with
 an explicit request to run them. Existing build/packaging scripts remain the implementation used
 by Actions; Editor project Build/Play remains an explicit user action.
 
-Use **Actions > 02 驗證｜完整驗證 > Run workflow** for full cross-platform validation at the selected ref.
+Use **Actions > 02 完整驗證與 Windows 2D SDK 發布 > Run workflow** for full cross-platform validation at the selected ref.
 Historical references to full Build below refer to this unchanged `build.yml` producer.
 **Windows 2D SDK** builds and verifies a candidate; **Publish tested Windows 2D SDK** takes an
 existing `sdk-2d-windows-x64-vMAJOR.MINOR.PATCH` tag and promotes its tested bytes. Publication
@@ -167,13 +167,13 @@ Creating a tag or recovery branch does not start anything.
 **Actions > 05 發布｜展示專案打包與草稿 > Run workflow** accepts `platform`: `all` (default), `windows-x64`,
 `linux-x64` or `macos-arm64`. Only selected Shipping/Full Showcase packages are built.
 An empty `release_tag` uploads artifacts only. An existing `vMAJOR.MINOR.PATCH[-suffix]` tag
-at the run's exact SHA requests a draft containing only selected platform assets. Run **02 驗證｜完整驗證**
+at the run's exact SHA requests a draft containing only selected platform assets. Run **02 完整驗證與 Windows 2D SDK 發布**
 manually at that SHA first; its latest run must succeed before draft creation. Drafts require
 separate publication by a person.
 
 For a downloadable standalone Editor, use **Editor Release**, currently Windows x64 DX12.
 An empty `release_tag` produces an artifact. For a draft, first create an
-`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **02 驗證｜完整驗證** at its SHA and require the latest
+`editor-vMAJOR.MINOR.PATCH[-suffix]` tag, manually run **02 完整驗證與 Windows 2D SDK 發布** at its SHA and require the latest
 run to succeed. Select that tag and supply it as `release_tag`. The workflow calls
 **Windows Editor package** under the same manual event, including extracted ZIP startup and
 Build/Play verification. See [Editor download instructions](../Editor/README.md#editor-release-download).
@@ -282,7 +282,7 @@ translation equivalence. When the comparison is unavailable,
 changed-document validation is unavailable and full CI is required.
 
 Existing build check names remain available as skipped checks on documentation-only changes.
-`CI result` aggregates manual 02 驗證｜完整驗證.
+`CI result` aggregates manual 02 完整驗證與 Windows 2D SDK 發布.
 This change does not edit repository protection settings. The whole workflow is not filtered with `paths-ignore`, avoiding
 required workflow checks left pending by an omitted run.
 
@@ -319,7 +319,7 @@ cleanup error handling are unchanged; cleanup failures still fail the tests.
 permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/editor-ci-cleanup.test.cjs`
 驗證八個 guard case。
 
-`02 驗證｜完整驗證`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
+`02 完整驗證與 Windows 2D SDK 發布`（保留 `build.yml`）須由 Actions 手動啟動，執行原本
 完整文件／建置／測試／封裝。以下文件差異分類僅是保留的工具規則；手動入口一律選完整範圍。
 純 `.md` 可走文件路線，但 `.github/`、`Tests/`、`Content/`、
 `AGENTS.md`、`CLAUDE.md`、其他副檔名、混合變更、未知／空白比較與 tag 都保留完整 CI。
@@ -334,7 +334,7 @@ permission 與 ED-M0 清單維持原樣。可執行 `node Tools/Build/tests/edit
 
 `CI result` 固定回報結果，分類失敗或應執行工作失敗／取消皆會失敗。既有建置工作在純文件
 變更時呈現 skipped。可將 `CI result` 作為 branch protection 的彙總檢查；本變更不修改
-保護設定。Release 維持手動，發佈仍要求相同來源的完整手動 02 驗證｜完整驗證；tag 不會觸發建置。
+保護設定。Release 維持手動，發佈仍要求相同來源的完整手動 02 完整驗證與 Windows 2D SDK 發布；tag 不會觸發建置。
 
 Routing test 的短期 Git fixture 在第一個 commit 前以自己的 local config 關閉自動
 maintenance／GC，避免 detached housekeeping 超出 fixture lifetime 並與嚴格 cleanup 競爭。
@@ -448,9 +448,7 @@ timeouts, build feature dependencies or Shipping acceptance requirements.
 | Actions 入口 | 使用時機 |
 | --- | --- |
 | 01 建置｜桌面編譯 | 只編譯及連結三個桌面平台 |
-| 02 驗證｜完整驗證 | 跨平台完整驗證及發布前檢查 |
-| 03 SDK｜建立 Windows 2D 候選版 | 封裝 SDK，驗證獨立專案能使用該套件 |
-| 04 SDK｜發布 Windows 2D 正式版 | 指定既有版本標籤，發布通過 02 和 03 的套件 |
+| 02 完整驗證與 Windows 2D SDK 發布 | 預設僅驗證，也可選擇加做候選版測試或通過後自動發布正式版 |
 | 05 發布｜展示專案打包與草稿 | 選擇平台，保留產物或建立草稿 |
 | 06 驗證｜雲端整合與專項診斷 | 在範圍選單選擇整合驗證或單一專項 |
 | 07 驗證｜無頭模式整合與長時間測試 | 短測、連續 24 小時或收集紀錄 |
@@ -493,7 +491,7 @@ messages consistent. The state-export C# writer is compiled
 as `NexoraShowcaseStateExportFixture` during test-host build; the functional test loads its DLL,
 retaining its twenty-second outer bound and five-second incomplete-publication check without
 including cold Roslyn compilation in that budget.
-Focused diagnostics supplement 02 驗證｜完整驗證 and require an explicit user request.
+Focused diagnostics supplement 02 完整驗證與 Windows 2D SDK 發布 and require an explicit user request.
 
 ### ✅ Later source-bound diagnostic and Editor evidence
 
