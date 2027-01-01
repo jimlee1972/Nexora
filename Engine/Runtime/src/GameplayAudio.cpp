@@ -727,7 +727,9 @@ std::optional<std::vector<std::byte>> GameplayAudio::Checkpoint() const try {
     out.Put(indices.at(v.sample.get()));
     out.Put(v.cursor);
     out.Put(v.bus);
-    out.Put(static_cast<std::uint32_t>(v.loop | (v.paused << 1) | (v.render.downmix << 2)));
+    const std::uint32_t flags = (v.loop ? 1u : 0u) | (v.paused ? 2u : 0u) |
+                                (v.render.downmix ? 4u : 0u);
+    out.Put(flags);
     out.Put(v.gain);
     out.Put(v.render.left);
     out.Put(v.render.right);

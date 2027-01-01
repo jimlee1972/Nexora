@@ -24,6 +24,16 @@ git.exe -C "%DIR%" fetch --no-tags origin main || goto leave
 git.exe -C "%DIR%" merge --ff-only FETCH_HEAD || goto leave
 :enter
 cd /d "%DIR%" || goto leave
+goto project
+:missing_git
+echo 請安裝 Git for Windows。
+goto leave
+:unmanaged
+echo Nexora-local 有本機修改或不是此工具管理的副本，已保留原檔。請使用另一個空資料夾。
+goto leave
+:stale
+echo 請更新 Nexora 專案，或將這個 CMD 放到空資料夾。
+goto leave
 :project
 if not exist "Tools\SDK\BuildLocal.py" goto stale
 set "TMPDIR=%CD%\build\tmp"
@@ -41,21 +51,11 @@ python.exe -B -X utf8 "Tools\SDK\BuildLocal.py"
 :done
 set "RESULT=%ERRORLEVEL%"
 if not "%RESULT%"=="0" echo SDK 建置失敗，請查看上方訊息與 "%CD%\build\windows-sdk\build.log"。
-goto leave
-:missing_git
-echo 請安裝 Git for Windows。
-goto leave
-:unmanaged
-echo Nexora-local 有本機修改或不是此工具管理的副本，已保留原檔。請使用另一個空資料夾。
-goto leave
-:stale
-echo 請更新 Nexora 專案，或將這個 CMD 放到空資料夾。
 :leave
 popd
 :finish
 if defined NOPAUSE goto exit
 echo 請按 Q 結束。
-"%SystemRoot%\System32\choice.exe" /C Q /N <CON
-if errorlevel 2 pause <CON
+"%SystemRoot%\System32\choice.exe" /C Q /N
 :exit
 exit /b %RESULT%

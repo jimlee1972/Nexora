@@ -117,3 +117,10 @@ sets `gamepad_device_notifications=true`. Promotion of 0.3.1 or newer requires t
 to the existing exact source/archive, HD2D, offline rebuild and authored-scene checks. The candidate
 still requires full CI and immutable publication. A physical game stutter/PS4 hotplug retest is a
 separate gate; registration and unit scheduling tests do not establish physical acceptance.
+
+### MSVC SDK diagnostics
+
+Audio snapshot flags retain the loop, paused and downmix bits (1, 2, 4).
+Static checks covered all eight combinations and verified launcher label targets.
+The launcher preserves the Python exit code and uses inherited console input
+for Q. Windows compilation and interactive console behavior await native validation.
