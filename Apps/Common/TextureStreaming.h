@@ -31,12 +31,12 @@ class TextureStreaming final {
   unsigned level_{};
   std::filesystem::path textureDirectory_;
   static bool Companion(Upload &item, std::vector<std::byte> &bytes,
-                        const std::filesystem::path &textureDirectory_, unsigned level_) {
-    if (textureDirectory_.empty() || !(item.atlasHigh || item.atlasLow))
+                        const std::filesystem::path &directory, unsigned requestedMip) {
+    if (directory.empty() || !(item.atlasHigh || item.atlasLow))
       return false;
     const auto stem = std::to_string(item.atlasHigh) + "-" + std::to_string(item.atlasLow);
     for (auto extension : {".ktx2", ".dds"}) {
-      const auto path = textureDirectory_ / (stem + extension);
+      const auto path = directory / (stem + extension);
       if (!std::filesystem::exists(path))
         continue;
       std::ifstream stream(path, std::ios::binary | std::ios::ate);
@@ -52,7 +52,7 @@ class TextureStreaming final {
       if (chain.width != item.width || chain.height != item.height || item.width > 4096 ||
           item.height > 4096)
         throw std::invalid_argument("Atlas companion extent mismatch");
-      const auto base = (std::min)(std::size_t(level_), chain.levels.size() - 1);
+      const auto base = (std::min)(std::size_t(requestedMip), chain.levels.size() - 1);
 
       for (auto i = base; i < chain.levels.size(); ++i)
         bytes.insert(bytes.end(), chain.levels[i].begin(), chain.levels[i].end());

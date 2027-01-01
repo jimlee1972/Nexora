@@ -518,22 +518,22 @@ int main(int argc, char **argv) {
       if (draw.offscreen)
         Require(surface->CompositeScene() == SurfaceStatus::Ready, "material composite failed");
       Require(surface->Present() == SurfaceStatus::Ready, "material present failed");
-      bool batchPixels = false;
-      const auto batchDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
-      while (!batchPixels && std::chrono::steady_clock::now() < batchDeadline) {
+      bool rangePixels = false;
+      const auto rangeDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+      while (!rangePixels && std::chrono::steady_clock::now() < rangeDeadline) {
         XSync(display, False);
         auto *image = XGetImage(display, native, 0, 0, width, height, AllPlanes, ZPixmap);
         Require(image != nullptr, "mesh batches readback failed");
         const auto left = XGetPixel(image, width / 4, height / 2);
         const auto right = XGetPixel(image, width * 3 / 4, height / 2);
-        batchPixels =
+        rangePixels =
             Channel(left, image->red_mask) > 150 && Channel(left, image->green_mask) < 20 &&
             Channel(right, image->green_mask) > 150 && Channel(right, image->red_mask) < 20;
         XDestroyImage(image);
-        if (!batchPixels)
+        if (!rangePixels)
           std::this_thread::sleep_for(std::chrono::milliseconds(2));
       }
-      Require(batchPixels, "mesh geometry/instance ranges did not produce independent pixels");
+      Require(rangePixels, "mesh geometry/instance ranges did not produce independent pixels");
     }
     draw.materials = {};
     draw.textureUploads = {};
@@ -641,8 +641,8 @@ int main(int argc, char **argv) {
     draw.offscreen = true;
     draw.textureUploads = uploads;
     for (unsigned materialFrame = 0; materialFrame < 3; ++materialFrame) {
-      const bool green = materialFrame == 2;
-      if (green) {
+      const bool expectGreen = materialFrame == 2;
+      if (expectGreen) {
         width = 480;
         height = 360;
         Require(windows->Resize(created.handle, width, height) == Window::WindowError::None,
@@ -652,7 +652,7 @@ int main(int argc, char **argv) {
       }
       static_cast<void>(windows->PumpEvents());
       for (auto &vertex : vertices) {
-        vertex.uv[0] = green ? 0.75F : 0.25F;
+        vertex.uv[0] = expectGreen ? 0.75F : 0.25F;
         vertex.uv[1] = 0.5F;
       }
       Require(surface->Acquire() == SurfaceStatus::Ready, "material acquire failed");
@@ -697,8 +697,8 @@ int main(int argc, char **argv) {
         const auto center = XGetPixel(image, width / 2, height / 2);
         const auto redChannel = Channel(center, image->red_mask);
         const auto greenChannel = Channel(center, image->green_mask);
-        materialPixels =
-            green ? greenChannel > 150 && redChannel < 20 : redChannel > 150 && greenChannel < 20;
+        materialPixels = expectGreen ? greenChannel > 150 && redChannel < 20
+                                     : redChannel > 150 && greenChannel < 20;
         XDestroyImage(image);
         if (!materialPixels)
           std::this_thread::sleep_for(std::chrono::milliseconds(2));

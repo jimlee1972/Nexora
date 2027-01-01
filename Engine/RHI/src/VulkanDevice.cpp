@@ -2415,12 +2415,13 @@ void VulkanDevice::TransferTexture(TextureHandle texture, std::span<std::byte> d
           const auto &level = chain->levels[i];
           const auto block = chain->encoding == TextureEncoding::Raw ? 1u : 4u;
           const auto unit = level.pitch / ((level.width + block - 1) / block);
-          const auto pitch = ((region.imageExtent.width + block - 1) / block) * unit;
+          const auto regionPitch = ((region.imageExtent.width + block - 1) / block) * unit;
           auto *dst = static_cast<std::byte *>(mapped) + region.bufferOffset;
           for (unsigned y = 0; y < (region.imageExtent.height + block - 1) / block; ++y) {
             const auto start = (region.imageOffset.y / block + y) * level.pitch +
                                region.imageOffset.x / block * unit;
-            detail::StageColor(dst + y * pitch, pitch, level.bytes.subspan(start, pitch), pitch,
+            detail::StageColor(dst + y * regionPitch, regionPitch,
+                               level.bytes.subspan(start, regionPitch), regionPitch,
                                descriptor.format);
           }
         }

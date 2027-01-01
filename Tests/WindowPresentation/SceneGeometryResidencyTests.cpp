@@ -448,20 +448,20 @@ void CheckSparseAtlas() {
                   [](SparseAtlas &) { return false; },
                   [](const UiTextureUpload &) { return false; }),
               "tile map admission failed");
-      SparseAtlasCache::Visibility batch{};
-      Require(mapped.Track(batch, 1, draw.world, cmd), "missing map candidates");
-      auto constants = mapped.Probe(batch, cmd);
-      Require(constants && constants->FitsMap() &&
-                  constants->grid == std::array<unsigned, 4>{w, h, 128, 128},
+      SparseAtlasCache::Visibility mapBatch{};
+      Require(mapped.Track(mapBatch, 1, draw.world, cmd), "missing map candidates");
+      auto mapConstants = mapped.Probe(mapBatch, cmd);
+      Require(mapConstants && mapConstants->FitsMap() &&
+                  mapConstants->grid == std::array<unsigned, 4>{w, h, 128, 128},
               "wrong tile map grid");
-      constants->grid = {4096, 4096, 32, 64};
-      Require(!constants->FitsMap(), "oversized grid admitted");
-      batch.mapRecorded = batch.submitted = true;
+      mapConstants->grid = {4096, 4096, 32, 64};
+      Require(!mapConstants->FitsMap(), "oversized grid admitted");
+      mapBatch.mapRecorded = mapBatch.submitted = true;
       SparseAtlasCache::Visibility::TileMap bits{};
       // The odd edge spans two base tiles (70,71) and one per secondary mip.
       for (unsigned bit : {71U, 4096U + 15, 8192U + 3})
         bits[bit / 32] |= 1U << (bit % 32);
-      mapped.ApplyVisibility(batch, std::array<std::uint64_t, 2>{1, 1}, &bits);
+      mapped.ApplyVisibility(mapBatch, std::array<std::uint64_t, 2>{1, 1}, &bits);
       const auto result = mapped.Diagnostics();
       Require(result.tileMaps == 1 && result.mapTiles == 4 && result.tileProbes == 4 &&
                   result.tileProbeHits == 3 &&
