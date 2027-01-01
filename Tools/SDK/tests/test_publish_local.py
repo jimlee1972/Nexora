@@ -1,8 +1,8 @@
 """Check publication ordering and update disposable local clones without calling GitHub."""
-import hashlib
+import zipfile
 import io
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 import tempfile
 import unittest
@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import PublishLocal as local
+import VerifyConsumer as consumer
 import UpdateMain as checkout
 
 
@@ -26,7 +27,8 @@ class PublishTests(unittest.TestCase):
     def test_consumer_windows_environment(self):
         for root_key in ('SYSTEMROOT', 'SystemRoot', 'windir'):
             env = {root_key: 'D:/Windows', 'Path': 'unwanted', 'Gh_Token': 'fixture',
-                   'WindowsSdkDir': 'sdk', 'Include': 'compiler', 'ZIG_LIB_DIR': 'old'}
+                   'WindowsSdkDir': 'sdk', 'Include': 'compiler', 'ZIG_LIB_DIR': 'old',
+                   'CMake_Toolchain_File': 'old', 'PYTHONPATH': 'old', 'NEXORA_PLAYER_TEXTURE_DIR': 'old'}
             with self.subTest(key=root_key), patch.object(local.os, 'environ', env), \
                     patch.object(local.shutil, 'which', return_value='tools/cmake.exe'):
                 child = local.consumer_env(Path('zig/zig.exe'), Path('temp'))
@@ -34,6 +36,9 @@ class PublishTests(unittest.TestCase):
                 self.assertIn(str(Path('D:/Windows/System32')), child['PATH'])
                 self.assertNotIn('unwanted', child['PATH'])
                 self.assertFalse({'GH_TOKEN', 'WINDOWSSDKDIR', 'INCLUDE', 'ZIG_LIB_DIR'} & child.keys())
+                self.assertFalse({'CMAKE_TOOLCHAIN_FILE','PYTHONPATH','NEXORA_PLAYER_TEXTURE_DIR'} & child.keys())
+                self.assertEqual(child['PYTHONUTF8'], '1')
+                self.assertEqual(child['TEMP'], 'temp')
                 self.assertEqual(env['Path'], 'unwanted')
 
     def test_missing_windows_directory_blocks_build(self):
@@ -78,39 +83,107 @@ class PublishTests(unittest.TestCase):
                 local.main(io.StringIO())
             publish.assert_not_called()
 
+    def test_windows_tool_paths(self):
+        root = PureWindowsPath('G:/proj/SDK 陰陽')
+        args = consumer.configure_command(root/'cmake.exe', root/'src', root/'build', root, root/'zig.exe')
+        self.assertIn('-DZIG_EXECUTABLE:FILEPATH=G:/proj/SDK 陰陽/zig.exe', args)
+        self.assertIn('-DCMAKE_MAKE_PROGRAM:FILEPATH=G:/proj/SDK 陰陽/Tools/Ninja/ninja.exe', args)
+        with patch.object(consumer.shutil, 'which', return_value=None):
+            with self.assertRaisesRegex(ValueError, 'cmake'):
+                consumer.resolve_tool('cmake')
+
+    def test_local_consumer_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / f'Nexora-2D-SDK-Windows-x64-{self.version}.zip'
+            manifest = json.dumps(dict(source_commit=self.source, version=self.version, files={}))
+            (root/'sdk.json').write_text(manifest)
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr('sdk.json', manifest)
+            checksum = archive.with_suffix('.zip.sha256')
+            digest = local.file_digest(archive)
+            zig = root/'zig.exe'
+
+            def simulate(args, env, log):
+                self.assertEqual(args[args.index('--zig')+1], zig)
+                self.assertTrue((args[args.index('--sdk')+1]/'sdk.json').is_file())
+                evidence = args[args.index('--output')+1]
+                evidence.mkdir()
+                receipt = dict(status='PASS', version=self.version, source_commit=self.source,
+                               archive_sha256=digest, real_zig_hd2d=True, offline_rebuild=True,
+                               native_dx12='PASS', two_processes=True, canonical_atlas_clip=True,
+                               hd2d_reload_cycles=2, gamepad_device_notifications=True,
+                               authored_scene_headless=True, authored_scene_dx12=True)
+                (evidence/'acceptance.json').write_text(json.dumps(receipt))
+
+            with patch.object(local, 'BUILD', root), patch.object(local, 'consumer_env', return_value={}), \
+                    patch.object(local.BuildLocal, 'run', side_effect=simulate) as run:
+                args = (root, self.version, self.source, self.tag, zig, io.StringIO())
+                checksum.write_bytes(b'wrong')
+                with self.assertRaisesRegex(ValueError, 'ZIP'):
+                    local.validate(*args)
+                run.assert_not_called()
+                checksum.write_bytes((digest+'  '+archive.name+'\r\n').encode())
+                assets = local.validate(*args)
+                self.assertEqual(len(assets), 4)
+                self.assertEqual(assets[archive], digest)
+
     def test_promotion(self):
-        with tempfile.TemporaryDirectory() as temp:
-            asset = Path(temp) / 'example.zip'
-            asset.write_bytes(b'candidate')
-            for case in ('ok', 'collision', 'digest', 'new_head'):
+        for case in ('ok', 'delay', 'collision', 'modified', 'digest', 'missing', 'public',
+                     'new_head', 'new_tag', 'new_version', 'bad_response'):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temp:
                 calls = []
+                assets = {}
+                for name in ('sdk.zip', 'sdk.zip.sha256', 'sdk.json', 'validation.txt'):
+                    path = Path(temp)/name
+                    path.write_bytes(name.encode())
+                    assets[path] = local.file_digest(path)
+                if case == 'modified':
+                    path.write_bytes(b'changed')
+                uploaded = [dict(name=p.name, state='uploaded', digest='sha256:'+h) for p,h in assets.items()]
+                if case == 'digest':
+                    uploaded[0]['digest'] = 'sha256:wrong'
+                if case == 'missing':
+                    uploaded.pop()
 
                 def command(*args, **kwargs):
                     calls.append(args)
-                    if args[:2] == ('gh', 'api'):
-                        digest = hashlib.sha256(asset.read_bytes()).hexdigest()
-                        return json.dumps(dict(draft=True, assets=[dict(
-                            name=asset.name, state='uploaded',
-                            digest='sha256:' + (digest if case != 'digest' else '0' * 64))]))
                     if args[:2] == ('git', 'ls-remote'):
-                        return ('b' * 40 if case == 'new_head' else self.source) + '\trefs/heads/main'
+                        main = tag = self.source
+                        if calls.count(args) == 2:
+                            if case == 'new_head':
+                                main = 'b'*40
+                            if case == 'new_tag':
+                                tag = 'c'*40
+                        return main+'\trefs/heads/main\n'+tag+'\trefs/tags/'+self.tag
+                    if '--paginate' in args:
+                        if case == 'delay' and calls.count(args) == 1:
+                            return ''
+                        return json.dumps(dict(id=321, draft=case != 'public', assets=uploaded))
+                    if 'PATCH' in args:
+                        self.assertIn('repos/'+local.REPO+'/releases/321', args)
+                        self.assertIn('draft=false', args)
+                        return json.dumps(dict(id=321, draft=case == 'bad_response', prerelease=False,
+                                               tag_name=self.tag, assets=uploaded, html_url='published'))
+                    self.assertIn(args[:2], [('git', 'push'), ('gh', 'release')])
 
-                with self.subTest(case=case), patch.object(local, 'preflight'), \
-                        patch.object(local, 'command', side_effect=command), \
-                        patch.object(local.NextVersion, 'released_version',
-                                     return_value='0.3.2' if case == 'collision' else self.version):
-                    if case == 'ok':
-                        local.publish(self.source, self.version, self.tag, [asset])
-                        self.assertEqual(calls[0], ('git', 'push', '--atomic', 'origin',
+                versions = ['other' if case == 'collision' else self.version,
+                            'other' if case == 'new_version' else self.version]
+                with patch.object(local, 'command', side_effect=command), patch.object(local, 'preflight'), \
+                        patch.object(local.NextVersion, 'released_version', side_effect=versions), \
+                        patch.object(local.time, 'sleep'):
+                    args = (self.source, self.version, self.tag, assets)
+                    if case in ('ok', 'delay'):
+                        self.assertEqual(local.publish(*args), 'published')
+                        self.assertEqual(calls[0], ('git', 'push', '--atomic', '--no-follow-tags', 'origin',
                                          self.source + ':refs/heads/main', self.source + ':refs/tags/' + self.tag))
-                        self.assertIn('--draft', calls[1])
-                        self.assertIn('--draft=false', calls[-1])
+                        self.assertIn('--draft', calls[2])
                     else:
                         with self.assertRaises(ValueError):
-                            local.publish(self.source, self.version, self.tag, [asset])
-                        self.assertFalse(any('--draft=false' in call for call in calls))
-                        if case == 'collision':
+                            local.publish(*args)
+                        if case in ('collision', 'modified'):
                             self.assertEqual(calls, [])
+                    self.assertEqual(sum('PATCH' in call for call in calls), int(case in ('ok','delay','bad_response')))
 
 
 class MainUpdateTests(unittest.TestCase):

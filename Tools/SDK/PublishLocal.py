@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 
@@ -39,7 +40,7 @@ def preflight(source, tag):
 def zig_executable():
     found = shutil.which('zig.exe')
     if found and command(found, 'version') == ZIG:
-        return Path(found)
+        return Path(found).resolve()
     folder = BUILD / 'tools' / ('zig-' + ZIG)
     exe = folder / 'zig.exe'
     if not exe.exists():
@@ -67,10 +68,20 @@ def consumer_env(zig, temp):
     for key in ('INCLUDE', 'LIB', 'LIBPATH', 'VCINSTALLDIR', 'VCTOOLSINSTALLDIR',
                 'WINDOWSSDKDIR', 'VSINSTALLDIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'ZIG_LIB_DIR'):
         env.pop(key, None)
+    # Do not load an unrelated toolchain file, Python startup path or generator.
+    for key in list(env):
+        if key.startswith(('CMAKE_', 'NEXORA_')) or key in ('PYTHONHOME', 'PYTHONPATH', 'CC', 'CXX'):
+            del env[key]
     windows = Path(env['SYSTEMROOT'])
-    env['PATH'] = os.pathsep.join(map(str, [zig.parent, Path(shutil.which('cmake.exe')).parent,
+    cmake = shutil.which('cmake.exe')
+    if not cmake:
+        raise ValueError('找不到使用端 CMake，請確認 PATH。')
+    env['PATH'] = os.pathsep.join(map(str, [zig.parent, Path(cmake).parent,
                                            Path(sys.executable).parent, windows / 'System32', windows]))
+    env['PYTHONUTF8'] = '1'
     env['PYTHONDONTWRITEBYTECODE'] = '1'
+    env['PYTHONNOUSERSITE'] = '1'
+    env['TEMP'] = env['TMP'] = env['TMPDIR'] = str(temp)
     env['ZIG_GLOBAL_CACHE_DIR'] = str(temp / 'global')
     env['ZIG_LOCAL_CACHE_DIR'] = str(temp / 'local')
     return env
@@ -82,44 +93,99 @@ def validate(delivery, version, source, tag, zig, log):
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         temp = Path(tmp)
         sdk = temp / 'SDK 陰陽'
+        checksum = archive.with_suffix('.zip.sha256')
+        expected = checksum.read_text(encoding='ascii').strip()
+        if expected != file_digest(archive) + '  ' + archive.name:
+            raise ValueError('解壓前 SDK ZIP 校驗失敗。')
         with zipfile.ZipFile(archive) as zipped:
             zipped.extractall(sdk)
         BuildLocal.run([sys.executable, '-B', '-X', 'utf8', ROOT / 'Tools/SDK/VerifyConsumer.py',
-                        '--sdk', sdk, '--archive', archive, '--output', evidence],
+                        '--sdk', sdk, '--archive', archive, '--output', evidence, '--zig', zig],
                        consumer_env(zig, temp), log)
     receipt = VerifyPromotion.verify(delivery, evidence, source, tag)
-    checksum = archive.with_suffix('.zip.sha256')
     if checksum.read_text(encoding='ascii').strip() != receipt['archive_sha256'] + '  ' + archive.name:
         raise ValueError('SDK ZIP 校驗檔內容不符。')
+    if (receipt.get('two_processes') is not True or receipt.get('canonical_atlas_clip') is not True
+            or receipt.get('hd2d_reload_cycles') != 2):
+        raise ValueError('使用端缺少雙程序、圖集動畫或 HD2D 重載驗證。')
     record = delivery / 'validation.txt'
     record.write_text(f'Windows local SDK consumer PASS\nSource: {source}\nTag: {tag}\n'
                       'No full Actions matrix or hosted toolchain isolation was run.\n'
                       + json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
-    return [archive, checksum, delivery / 'sdk.json', record]
+    assets = {path: file_digest(path) for path in (checksum, delivery / 'sdk.json', record)}
+    assets[archive] = receipt['archive_sha256']
+    return assets
+
+
+def file_digest(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def check_assets(release, expected):
+    assets = release['assets']
+    uploaded = {a['name']: a.get('digest') for a in assets if a['state'] == 'uploaded'}
+    if len(assets) != len(expected) or uploaded != expected:
+        raise ValueError('GitHub 檔案清單或 SHA-256 不符，請檢查 Releases。')
+
+
+def verified_draft(tag, expected):
+    # GitHub can return the draft before the uploaded asset metadata is visible.
+    for attempt in range(4):
+        if attempt:
+            time.sleep(2 ** (attempt - 1))
+        raw = command('gh', 'api', '--paginate', f'repos/{REPO}/releases?per_page=100',
+                      '--jq', f'.[] | select(.tag_name == "{tag}") | {{id, draft, assets}}')
+        if not raw:
+            continue
+        draft = json.loads(raw)
+        if draft['draft'] is not True:
+            raise ValueError('版本已公開，停止變更。')
+        if len(draft['assets']) < len(expected) or any(not a.get('digest') for a in draft['assets']):
+            continue
+        check_assets(draft, expected)
+        return draft['id']
+    raise ValueError('無法確認 GitHub 草稿或上傳檔案摘要，請檢查 Releases。')
+
+
+def verify_refs(source, tag):
+    refs = ['refs/heads/main', 'refs/tags/' + tag]
+    observed = command('git', 'ls-remote', '--refs', 'origin', *refs)
+    if set(observed.splitlines()) != {source + '\t' + ref for ref in refs}:
+        raise ValueError('遠端 main 或 SDK 標籤已變更，停止發布。')
 
 
 def publish(source, version, tag, assets):
     preflight(source, tag)
     if NextVersion.released_version() != version:
         raise ValueError('GitHub SDK 版本已變更，請重新驗證。')
+    expected = {p.name: 'sha256:' + digest for p, digest in assets.items()}
+    if any(file_digest(path) != digest for path, digest in assets.items()):
+        raise ValueError('驗證後發布檔案已被修改，停止推送。')
     print('推送已驗證提交與標籤', source, tag)
-    command('git', 'push', '--atomic', 'origin', source + ':refs/heads/main',
+    command('git', 'push', '--atomic', '--no-follow-tags', 'origin', source + ':refs/heads/main',
             source + ':refs/tags/' + tag, timeout=600)
+    verify_refs(source, tag)
     print('main 與標籤已推送，開始上傳 GitHub Release。')
     command('gh', 'release', 'create', tag, '--repo', REPO, '--verify-tag', '--draft',
             '--title', 'Nexora 2D Windows SDK ' + version, '--notes',
             'Windows x64 DX12 SDK。本機使用端、Zig 離線重建與 DX12 驗證通過。未執行完整跨平台 Actions。',
             *assets, timeout=1200)
-    draft = json.loads(command('gh', 'api', '--paginate', f'repos/{REPO}/releases?per_page=100',
-                               '--jq', f'.[] | select(.tag_name == "{tag}") | {{draft, assets}}'))
-    uploaded = {a['name']: a['digest'] for a in draft['assets'] if a['state'] == 'uploaded'}
-    expected = {p.name: 'sha256:' + hashlib.sha256(p.read_bytes()).hexdigest() for p in assets}
-    if not draft['draft'] or len(draft['assets']) != len(expected) or uploaded != expected:
-        raise ValueError('上傳內容不符，保留草稿供檢查。')
-    if command('git', 'ls-remote', '--refs', 'origin', 'refs/heads/main') != source + '\trefs/heads/main':
-        raise ValueError('上傳期間 main 已更新，保留草稿。')
-    command('gh', 'release', 'edit', tag, '--repo', REPO, '--draft=false', timeout=300)
-    return f'https://github.com/{REPO}/releases/tag/{tag}'
+    release_id = verified_draft(tag, expected)
+    if NextVersion.released_version() != version:
+        raise ValueError('上傳期間 SDK 版本已變更，保留草稿。')
+    verify_refs(source, tag)
+    # Address the exact draft we verified, even if a tag lookup changes.
+    release = json.loads(command('gh', 'api', '--method', 'PATCH', f'repos/{REPO}/releases/{release_id}',
+                                 '-F', 'draft=false', timeout=300))
+    if (release['id'] != release_id or release['tag_name'] != tag or release['draft'] is not False
+            or release['prerelease'] is not False):
+        raise ValueError('GitHub 未確認正式發布狀態，請檢查 Releases。')
+    check_assets(release, expected)
+    return release['html_url']
 
 
 def main(log):

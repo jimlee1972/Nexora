@@ -62,7 +62,8 @@ release promotes the tested ZIP bytes; `release` publication never rebuilds or o
 用新的 Zig 快取及精簡 PATH 執行獨立使用端的離線重建、場景和 DX12 測試。
 不會移動 Visual Studio 或變更檔案權限，也不涵蓋完整跨平台矩陣或實機控制器測試。
 通過後再次檢查版本與來源，以一次原子推送更新 main 和版本標籤。
-上傳至 GitHub 草稿後會逐一核對檔案摘要，再將草稿公開。
+上傳至 GitHub 草稿後會核對 ZIP、校驗檔、sdk.json 和 validation.txt 的上傳狀態及 SHA-256。
+公開前再次核對下一版號、遠端 main 與版本標籤，通過後才依草稿 ID 發布並檢查正式發布結果。
 若上傳失敗，已推送的提交與標籤會保留。請在 GitHub Releases 檢查同名草稿，工具不會覆寫草稿。
 
 輸出在 `build/windows-sdk/packages/<時間戳記>/`，使用端紀錄在其 `evidence/`，

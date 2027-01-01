@@ -24,7 +24,21 @@ def load(name, path):
 
 
 def run(*args, cwd=None):
+    print('SDK consumer', *args, flush=True)
     subprocess.run([str(a) for a in args], cwd=cwd, check=True, timeout=300)
+
+
+def resolve_tool(name, explicit=None):
+    path = explicit or shutil.which(name)
+    if not path or not Path(path).is_file():
+        raise ValueError(f'Missing SDK consumer tool: {explicit or name}')
+    return Path(path).resolve()
+
+
+def configure_command(cmake, source, build, sdk, zig):
+    return [cmake, '-S', source, '-B', build, '-G', 'Ninja', '-DSDK:PATH='+sdk.as_posix(),
+            '-DCMAKE_MAKE_PROGRAM:FILEPATH='+(sdk/'Tools/Ninja/ninja.exe').as_posix(),
+            '-DZIG_EXECUTABLE:FILEPATH='+zig.as_posix()]
 
 
 def main():
@@ -32,7 +46,11 @@ def main():
     p.add_argument('--sdk', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--archive', type=Path, required=True)
+    p.add_argument('--zig', type=Path)
     a = p.parse_args()
+    os.environ.update(PYTHONDONTWRITEBYTECODE='1', PYTHONUTF8='1')
+    cmake = resolve_tool('cmake')
+    zig = resolve_tool('zig', a.zig)
     sdk, output = a.sdk.resolve(), a.output.resolve()
     check = load('sdk_check', sdk/'Tools/SDK/SDK.py')
     manifest = check.verify(sdk)
@@ -58,10 +76,9 @@ include("${SDK}/CMake/Modules/NexoraGameProject.cmake")
 nexora_add_game_module(game_module PROJECT "${CMAKE_SOURCE_DIR}/project.json" OUTPUT "${CMAKE_BINARY_DIR}/module" ZIG "${ZIG_EXECUTABLE}")
 ''', encoding='utf-8')
     build = output/'build'
-    run('cmake', '-S', source, '-B', build, '-G', 'Ninja', '-DSDK='+str(sdk), '-DCMAKE_MAKE_PROGRAM='+str(sdk/'Tools/Ninja/ninja.exe'))
-    run('cmake', '--build', build, '--target', 'game_module')
+    run(*configure_command(cmake, source, build, sdk, zig))
+    run(cmake, '--build', build, '--target', 'game_module')
     shutil.copy2(build/'module/bin/SdkFixture.dll', source/'module.dll')
-    prepare = load('prepare', sdk/'Tools/TwoD/PrepareAssets.py')
     # Explicitly procedural RGBA8 test artwork; exercise canonical preparation AND native cook.
     def chunk(kind, data):
         return struct.pack('>I', len(data))+kind+data+struct.pack('>I', zlib.crc32(kind+data))
@@ -104,7 +121,7 @@ test "diagnostic defaults are interactive" {
     try std.testing.expect(!(nx.hd2d_diagnostic.Options{}).automated);
 }
 """, encoding='utf-8')
-    run('cmake', '--build', build, '--target', 'game_module')
+    run(cmake, '--build', build, '--target', 'game_module')
     shutil.copy2(build/'module/bin/SdkFixture.dll', source/'module.dll')
     # The first package deliberately owns eager Atlas/Clip resources. Keep that fixture
     # intact; the separate HD2D package must start empty to assert its owned assets retire.
@@ -137,9 +154,10 @@ test "diagnostic defaults are interactive" {
         result = subprocess.run(command, cwd=output, capture_output=True, timeout=180)
         (output/f'hd2d-{label}.stdout.log').write_bytes(result.stdout)
         (output/f'hd2d-{label}.stderr.log').write_bytes(result.stderr)
-        if result.returncode: raise ValueError('real SDK Zig diagnostic failed: '+label)
-        observed = json.loads(report.read_text(encoding='utf-8'))
         logs = (result.stdout+result.stderr).decode('utf-8', 'replace')
+        if result.returncode:
+            raise ValueError(f'HD2D {label} exited {result.returncode} in {output}: {logs[-3000:]}')
+        observed = json.loads(report.read_text(encoding='utf-8'))
         print('HD2D consumer '+label+' '+json.dumps({key: observed[key] for key in
             ('status','allocations_balanced','asset_active_bytes','asset_staging_bytes',
              'ui_frames','native_frames','effects_completed_frame','effects_timing_mask')}), flush=True)
@@ -162,7 +180,7 @@ test "diagnostic defaults are interactive" {
             raise ValueError('headless claimed native effects')
     # Exercise the actual authored catalog through the packaged generic Shipping host.
     (source/'game.zig').write_text('const nx = @import("nexora");\npub const Game = struct {\n    state: nx.scene_diagnostic.State = .{},\n    pub fn start(self: *Game, ctx: *const nx.game.Context) !void { try self.state.start(ctx); }\n    pub fn update(self: *Game, ctx: *const nx.game.Context, _: f64) !void { try self.state.update(ctx); }\n    pub fn stop(self: *Game, ctx: *const nx.game.Context) void { self.state.stop(ctx); }\n};\n', encoding='utf-8')
-    run('cmake', '--build', build, '--target', 'game_module')
+    run(cmake, '--build', build, '--target', 'game_module')
     shutil.copy2(build/'module/bin/SdkFixture.dll', source/'module.dll')
     (source/'empty.txt').write_text('scene', encoding='utf-8')
     for name in ('Start', 'Main'):
@@ -202,7 +220,7 @@ test "diagnostic defaults are interactive" {
         for key in proxy_keys: os.environ[key] = 'http://127.0.0.1:9'
         with (source/'game.zig').open('a', encoding='utf-8') as script:
             script.write('\n// Offline independent SDK rebuild.\n')
-        run('cmake', '--build', build, '--target', 'game_module')
+        run(cmake, '--build', build, '--target', 'game_module')
     finally:
         for key, value in previous.items():
             if value is None: os.environ.pop(key, None)
