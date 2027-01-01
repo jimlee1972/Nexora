@@ -142,6 +142,11 @@ nexora_add_game_module(game_module
   ZIG "${ZIG_EXECUTABLE}")
 ```
 
+On Windows, `nexora_add_game_module` accepts `WINDOWS_TASK play` for the ReleaseSafe
+DLL only or `WINDOWS_TASK tests` for both Debug test roots only. The default
+`full` runs all three commands. Only a successful pair of tests emits
+`NEXORA_SCRIPT_TESTS_PASSED`. Non-Windows targets retain their default behavior.
+
 For large Debug fixtures, pass the optional argument
 `WINDOWS_SCRIPT_TEST_STACK_BYTES 134217728` to `nexora_add_game_module` to reserve
 128 MiB of virtual stack space for Windows `script.exe`. This sets Zig's `--stack`

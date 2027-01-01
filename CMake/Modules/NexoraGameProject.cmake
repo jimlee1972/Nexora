@@ -33,7 +33,7 @@ endfunction()
 
 # Shared by command-line projects and future Editor build actions.
 function(nexora_add_game_module target)
-  cmake_parse_arguments(GAME "" "PROJECT;OUTPUT;ZIG;WINDOWS_SCRIPT_TEST_STACK_BYTES" "" ${ARGN})
+  cmake_parse_arguments(GAME "" "PROJECT;OUTPUT;ZIG;WINDOWS_SCRIPT_TEST_STACK_BYTES;WINDOWS_TASK" "" ${ARGN})
   if(NOT GAME_PROJECT OR NOT GAME_OUTPUT OR NOT GAME_ZIG)
     message(FATAL_ERROR "nexora_add_game_module requires PROJECT, OUTPUT and ZIG")
   endif()
@@ -69,6 +69,13 @@ function(nexora_add_game_module target)
   endwhile()
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${GAME_PROJECT}")
   # Optional stack reserve applies only to the authored Windows test executable.
+  if("WINDOWS_TASK" IN_LIST GAME_KEYWORDS_MISSING_VALUES OR
+      (DEFINED GAME_WINDOWS_TASK AND NOT GAME_WINDOWS_TASK MATCHES "^(full|play|tests)$"))
+    message(FATAL_ERROR "WINDOWS_TASK must be full, play or tests")
+  endif()
+  if(NOT WIN32 OR NOT DEFINED GAME_WINDOWS_TASK)
+    set(GAME_WINDOWS_TASK full)
+  endif()
   set(script_test_args)
   if("WINDOWS_SCRIPT_TEST_STACK_BYTES" IN_LIST GAME_KEYWORDS_MISSING_VALUES)
     message(FATAL_ERROR "WINDOWS_SCRIPT_TEST_STACK_BYTES requires a byte count")
@@ -145,22 +152,26 @@ endif()
     set(module_file "${GAME_OUTPUT}/lib/lib${module_name}.so")
     file(MAKE_DIRECTORY "${GAME_OUTPUT}/lib")
   endif()
-  set(test_directory "${CMAKE_CURRENT_BINARY_DIR}/nexora-game-tests/${target}")
-  file(MAKE_DIRECTORY "${test_directory}")
   # Joining all three expanded SDK commands can make Ninja emit a UTF-8 .bat file. cmd.exe
   # then interprets its Unicode working-directory line through the active code page. Keep the
   # Ninja command short; execute each native argv vector directly through CMake instead.
-  _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}"
-    build-lib -dynamic -fcompiler-rt --name "${module_name}"
-    "-femit-bin=${module_file}" ${module_args_ReleaseSafe})
-  _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}" test
-    "-femit-bin=${test_directory}/entry${CMAKE_EXECUTABLE_SUFFIX}" ${module_args_Debug})
-  _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}" test
-    ${script_test_args} "-femit-bin=${test_directory}/script${CMAKE_EXECUTABLE_SUFFIX}"
-    --dep nexora -ODebug ${target_args} "-Mroot=${script_path}"
-    -ODebug ${target_args} "-Mnexora=${sdk_root}/Bindings/Zig/nexora.zig")
-  _nexora_game_append_command("${command_script}" "${CMAKE_COMMAND}" -E echo
-    NEXORA_SCRIPT_TESTS_PASSED)
+  if(NOT GAME_WINDOWS_TASK STREQUAL "tests")
+    _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}"
+      build-lib -dynamic -fcompiler-rt --name "${module_name}"
+      "-femit-bin=${module_file}" ${module_args_ReleaseSafe})
+  endif()
+  if(NOT GAME_WINDOWS_TASK STREQUAL "play")
+    set(test_directory "${CMAKE_CURRENT_BINARY_DIR}/nexora-game-tests/${target}")
+    file(MAKE_DIRECTORY "${test_directory}")
+    _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}" test
+      "-femit-bin=${test_directory}/entry${CMAKE_EXECUTABLE_SUFFIX}" ${module_args_Debug})
+    _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}" test
+      ${script_test_args} "-femit-bin=${test_directory}/script${CMAKE_EXECUTABLE_SUFFIX}"
+      --dep nexora -ODebug ${target_args} "-Mroot=${script_path}"
+      -ODebug ${target_args} "-Mnexora=${sdk_root}/Bindings/Zig/nexora.zig")
+    _nexora_game_append_command("${command_script}" "${CMAKE_COMMAND}" -E echo
+      NEXORA_SCRIPT_TESTS_PASSED)
+  endif()
   add_custom_target(${target}
     COMMAND "${CMAKE_COMMAND}" -P "${command_script}"
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}" VERBATIM)
