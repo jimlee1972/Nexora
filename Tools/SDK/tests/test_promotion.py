@@ -75,6 +75,7 @@ class PromotionTests(unittest.TestCase):
     def test_notification_release_requires_device_discovery_receipt(self):
         self.manifest['version'] = '0.3.1'
         self.tag = 'sdk-2d-windows-x64-v0.3.1'
+        self.receipt['version'] = self.manifest['version']
         (self.release/'sdk.json').write_text(json.dumps(self.manifest), encoding='utf-8')
         with zipfile.ZipFile(self.archive, 'w') as zipped:
             zipped.writestr('sdk.json', json.dumps(self.manifest))
@@ -88,6 +89,11 @@ class PromotionTests(unittest.TestCase):
         self.receipt['gamepad_device_notifications'] = True
         self.save()
         self.assertEqual(self.verify(), self.receipt)
+
+        self.receipt['version'] = '0.3.2'
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'consumer version mismatch'):
+            self.verify()
 
     def test_reject_changed_source_tag_hash_and_acceptance(self):
         for key, value in [('status', 'FAIL'), ('source_commit', 'b'*40),

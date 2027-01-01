@@ -369,7 +369,6 @@ jobs:
     name: Zig 物件檔驗證（${{ matrix.target }}）
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
-    name: Zig object smoke (${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:
@@ -587,7 +586,6 @@ jobs:
     name: mimalloc backend (${{ matrix.preset }})
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
-    name: mimalloc backend (${{ matrix.preset }})
     strategy:
       fail-fast: false
       matrix:
@@ -626,7 +624,6 @@ jobs:
     name: 行動平台設定驗證（${{ matrix.preset }}）
     needs: changes
     if: needs.changes.outputs.full_build == 'true'
-    name: CMake configure smoke (${{ matrix.preset }})
     strategy:
       fail-fast: false
       matrix:
@@ -844,6 +841,8 @@ jobs:
   sdk-producer:
     name: 建置與封裝 SDK
     needs: [changes, ci-result]
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     if: >-
       needs.changes.outputs.full_build == 'true' &&
       (inputs.sdk_mode == '建立並測試 SDK 候選版' || inputs.sdk_mode == '自動發布 SDK 正式版')
@@ -864,6 +863,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 計算下一個正式 SDK 修訂版號
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $version = python -B Tools/SDK/NextVersion.py
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') { throw '無法取得 SDK 版號' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "SDK_VERSION=$version" >> $env:GITHUB_ENV
+          "Windows SDK $version" >> $env:GITHUB_STEP_SUMMARY
       - name: 測試可攜式相依套件檢查
         run: python -m unittest discover -s Tools/SDK/tests -v
       - name: 設定並建置正式版 SDK
@@ -890,7 +901,7 @@ jobs:
           if ($redists.Count -ne 1) { throw 'Expected exactly one x64 CRT directory' }
           python Tools/SDK/SDK.py package --build build/sdk-producer --output build/sdk-delivery `
             --redist $redists[0].FullName --ninja "$env:RUNNER_TEMP/sdk-ninja/ninja.exe" `
-            --ninja-license "$env:RUNNER_TEMP/sdk-ninja/COPYING" --commit $env:GITHUB_SHA
+            --ninja-license "$env:RUNNER_TEMP/sdk-ninja/COPYING" --version $env:SDK_VERSION --commit $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
@@ -995,11 +1006,14 @@ jobs:
           name: SDK-consumer-evidence
           path: evidence
       - name: 驗證來源、使用端收據、封裝清單與 SHA-256
+        env:
+          PLANNED_VERSION: ${{ needs.sdk-producer.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
           version=$(jq -er '.version' release/sdk.json)
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          [[ "$version" == "$PLANNED_VERSION" ]]
           tag="sdk-2d-windows-x64-v$version"
           python3 Tools/SDK/VerifyPromotion.py --release release --evidence evidence --source "$GITHUB_SHA" --tag "$tag"
           cd release
@@ -1019,12 +1033,8 @@ jobs:
           set -euo pipefail
           head=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
           [[ "$head" == "$GITHUB_SHA" ]] || { echo 'main 已更新，請重新驗證最新提交。'; exit 1; }
+          python3 ../Tools/SDK/NextVersion.py --expect "${SDK_TAG##*v}"
           tags=$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" --jq '.[].name')
-          latest=$(printf '%s\n' "$tags" | sed -nE '/^sdk-2d-windows-x64-v[0-9]+[.][0-9]+[.][0-9]+$/p' | sort -V | tail -1)
-          if [[ -n "$latest" && "$(printf '%s\n' "$SDK_TAG" "$latest" | sort -V | tail -1)" != "$SDK_TAG" ]]; then
-            echo "已有更新標籤 $latest，停止發布。"
-            exit 1
-          fi
           if grep -Fxq "$SDK_TAG" <<< "$tags"; then
             tagged=$(gh api "repos/$GH_REPO/commits/refs/tags/$SDK_TAG" --jq '.sha')
             [[ "$tagged" == "$GITHUB_SHA" ]] || { echo '版本標籤已指向其他提交，請更新 SDK 版本。'; exit 1; }

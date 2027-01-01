@@ -43,8 +43,21 @@ release promotes the tested ZIP bytes; `release` publication never rebuilds or o
 - **建立並測試 SDK 候選版** 在完整驗證通過後封裝並驗證獨立 Windows 使用端，保留候選套件及測試紀錄。
 - **自動發布 SDK 正式版** 僅限 main。包含前兩項，通過後自動建立版本標籤與 GitHub Release。推送提交或標籤都不會啟動此流程。
 
-版本取自 `Tools/SDK/SDK.py` 的封裝預設值，標籤格式為 `sdk-2d-windows-x64-v主版.次版.修訂版`。
-下一次發布前需在來源中設定尚未發布的新版本。流程不自動遞增版本號。
+候選版與正式發布依 GitHub Releases 中最高的 Windows 2D SDK 正式版本計算下一版，僅將修訂版號加一。
+例如 `0.3.9` 之後為 `0.3.10`，起始候選版至少為 `0.3.1`。標籤格式為 `sdk-2d-windows-x64-v主版.次版.修訂版`。
+草稿、預發版、僅測試的候選版和單獨的 Git 標籤不會遞增正式版號。發布前再次比對，若已有另一個版本先發布，則停止並要求重新建置。
+若發布失敗後留下同名標籤，只有原提交可以沿用。其他提交不會覆寫標籤。
+
+## Windows 本機試建
+
+將 `BuildNexoraSDK.cmd` 放在完整 Nexora Git 專案根目錄或空資料夾，雙擊執行。
+空資料夾模式會下載及快轉更新工具管理的 `Nexora-local`。請準備 Git for Windows、64 位元 Python 3.10 以上、
+CMake 3.25 以上、Visual Studio 2022 的 C++ 桌面開發工具及 Windows SDK。需有讀取 Nexora 和下載 Ninja 的網路權限。
+
+本機以遠端 Git 標籤估算測試版號，不會建立正式版本。只建置 Windows x64 DX12 的 GameHost、素材編譯器與 SDK，
+不建置 Editor、單機遊戲或執行雲端完整驗證。輸出在專案下的 `build/windows-sdk/packages/<timestamp>/`，
+每次另存 ZIP、SHA-256、sdk.json 和解開的 sdk 目錄。日誌在 `build/windows-sdk/build.log`。
+按 Q 結束，命令列可傳入 `--no-pause`。
 
 The original0.1.0 consumer evidence covers an asset-bearing script-only fixture, portable PE
 checks and two independent finite headless host runs. Its historical native/physical scope is

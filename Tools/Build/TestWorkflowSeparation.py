@@ -11,11 +11,23 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
+class UniqueKeys(yaml.BaseLoader):
+    def construct_mapping(self, node, deep=False):
+        result = super().construct_mapping(node, deep)
+        if len(result) != len(node.value):
+            raise ValueError(f'Duplicate workflow key near {node.start_mark}')
+        return result
+
+
 def workflow(name):
-    return yaml.load((ROOT / '.github/workflows' / name).read_text(), Loader=yaml.BaseLoader)
+    return yaml.load((ROOT / '.github/workflows' / name).read_text(encoding='utf-8'), Loader=UniqueKeys)
 
 
 class WorkflowSeparationTests(unittest.TestCase):
+    def test_duplicate_job_fields_fail(self):
+        with self.assertRaisesRegex(ValueError, 'Duplicate workflow key'):
+            yaml.load('jobs: {example: {name: first, name: second}}', Loader=UniqueKeys)
+
     def test_workflows_are_manual_or_reusable(self):
         for path in (ROOT / '.github/workflows').iterdir():
             if path.suffix in ('.yml', '.yaml'):
@@ -108,6 +120,10 @@ class WorkflowSeparationTests(unittest.TestCase):
         commands = '\n'.join(step.get('run', '') for step in publish['steps'])
         self.assertLess(commands.index('VerifyPromotion.py'), commands.index('gh release create'))
         self.assertIn('--verify-tag', commands)
+        package = '\n'.join(step.get('run', '') for step in producer['steps'])
+        self.assertIn('NextVersion.py', package)
+        self.assertIn('--version $env:SDK_VERSION', package)
+        self.assertLess(commands.index('NextVersion.py --expect'), commands.index('gh release create'))
         self.assertNotIn('cmake --build', commands)
         self.assertNotIn('--clobber', commands)
         for retired in ('windows-2d-sdk.yml', 'windows-2d-sdk-release.yml'):

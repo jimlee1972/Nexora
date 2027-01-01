@@ -209,7 +209,7 @@ test "diagnostic defaults are interactive" {
             else: os.environ[key] = value
     if check.verify(sdk) != manifest:
         raise ValueError('consumer modified the SDK')
-    (output/'acceptance.json').write_text(json.dumps(dict(status='PASS', source_commit=manifest['source_commit'],
+    (output/'acceptance.json').write_text(json.dumps(dict(status='PASS', version=manifest['version'], source_commit=manifest['source_commit'],
         archive_sha256=archive_sha, two_processes=True, canonical_atlas_clip=True, real_zig_hd2d=True, hd2d_reload_cycles=2, offline_rebuild=True,
         authored_scene_headless=True, authored_scene_dx12=True,
         gamepad_device_notifications=gamepad_notifications,

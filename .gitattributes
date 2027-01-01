@@ -28,3 +28,4 @@ Assets/Brand/Export/*.json text eol=lf
 Assets/Brand/**/*.png binary
 Assets/Brand/Export/*.ico binary
 Assets/Brand/Export/*.zip binary
+/BuildNexoraSDK.cmd text eol=crlf
