@@ -1,4 +1,4 @@
-"""Exercise publication ordering without building, changing refs or calling GitHub."""
+"""Check publication ordering and update disposable local clones without calling GitHub."""
 import hashlib
 import io
 import json
@@ -82,3 +82,75 @@ class PublishTests(unittest.TestCase):
                         self.assertFalse(any('--draft=false' in call for call in calls))
                         if case == 'collision':
                             self.assertEqual(calls, [])
+
+
+class MainUpdateTests(unittest.TestCase):
+    """Use disposable local Git repositories. Never run a producer or contact GitHub."""
+
+    def setUp(self):
+        import subprocess
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.remote = root / 'remote'
+        self.checkout = root / 'Nexora local'
+        self.git = lambda path, *args: subprocess.check_output(
+            ['git', '-c', 'user.email=fixture@example.test', '-c', 'user.name=Fixture',
+             '-c', 'commit.gpgsign=false', *args], cwd=path, encoding='utf-8').strip()
+        self.git(root, 'init', '-q', '-b', 'main', self.remote)
+        self.initial = self.commit(self.remote, 'initial')
+        self.git(root, 'clone', '-q', self.remote, self.checkout)
+        real = local.command
+
+        def fixture_command(*args, **kwargs):
+            # Substitute only the identity check. All fetch/merge operations stay local.
+            if args[:3] == ('git', 'remote', 'get-url'):
+                return 'https://github.com/' + local.REPO + '.git'
+            return real(*args, **kwargs)
+
+        for mock in (patch.object(local, 'ROOT', self.checkout),
+                     patch.object(local, 'command', side_effect=fixture_command),
+                     patch('builtins.print')):
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def commit(self, path, value):
+        (path / 'source.txt').write_text(value)
+        self.git(path, 'add', 'source.txt')
+        self.git(path, 'commit', '-qm', value)
+        return self.git(path, 'rev-parse', 'HEAD')
+
+    def test_fast_forward_and_repeat(self):
+        remote = self.commit(self.remote, 'updated')
+        for _ in range(2):
+            local.update_main(io.StringIO())
+            self.assertEqual(local.source_commit(), remote)
+            self.assertEqual((self.checkout / 'source.txt').read_text(), 'updated')
+
+    def test_preserve_local_commits_and_stop_on_divergence(self):
+        head = self.commit(self.checkout, 'local')
+        local.update_main(io.StringIO())
+        self.assertEqual(local.source_commit(), head)
+        self.commit(self.remote, 'remote')
+        with self.assertRaisesRegex(ValueError, '各有新提交'):
+            local.update_main(io.StringIO())
+        self.assertEqual(local.source_commit(), head)
+
+    def test_other_branch_and_dirty_checkout(self):
+        self.commit(self.remote, 'updated')
+        self.git(self.checkout, 'switch', '-qc', 'feature')
+        with self.assertRaisesRegex(ValueError, 'main'):
+            local.update_main(io.StringIO())
+        self.git(self.checkout, 'switch', '-q', 'main')
+        source = self.checkout / 'source.txt'
+        source.write_text('unfinished')
+        with self.assertRaisesRegex(ValueError, 'source.txt'):
+            local.update_main(io.StringIO())
+        self.assertEqual(source.read_text(), 'unfinished')
+        self.assertEqual(self.git(self.checkout, 'rev-parse', 'HEAD'), self.initial)
+
+    def test_remote_advanced_during_validation(self):
+        self.commit(self.remote, 'after validation')
+        with self.assertRaisesRegex(ValueError, '重新執行'):
+            local.preflight(self.initial, 'fixture')
+        self.assertEqual(local.source_commit(), self.initial)

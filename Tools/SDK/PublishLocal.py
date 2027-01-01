@@ -34,16 +34,48 @@ def source_commit():
     dirty = command('git', 'status', '--porcelain', '--untracked-files=normal')
     if dirty:
         raise ValueError('請先提交要發布的修改，或移出無關檔案。未自動加入任何檔案。\n' + dirty)
+    if command('git', 'branch', '--show-current') != 'main':
+        raise ValueError('請切換到本機 main 分支。未變更目前分支。')
     return command('git', 'rev-parse', 'HEAD')
+
+
+def fetch_main():
+    command('git', 'fetch', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main',
+            timeout=300)
+    return command('git', 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}')
+
+
+def update_main(log):
+    """Run in a separate process so the producer imports the updated Python modules."""
+    source = source_commit()
+    print('檢查 GitHub main，本機提交 =', source)
+    remote = fetch_main()
+    if source_commit() != source:
+        raise ValueError('檢查期間本機提交已變更，請重新執行。')
+    if source == remote:
+        result = '已是最新 main'
+    else:
+        base = command('git', 'merge-base', source, remote)
+        if base == remote:
+            result = '本機 main 已包含遠端最新版，保留待發布的提交'
+        elif base == source:
+            command('git', 'merge', '--ff-only', '--no-autostash', '--no-overwrite-ignore',
+                    remote, timeout=300)
+            if source_commit() != remote:
+                raise ValueError('更新後提交不符，停止發布。')
+            result = '本機 main 已更新至 ' + remote
+        else:
+            raise ValueError('本機和遠端 main 各有新提交，請先整合。未自動合併或改寫歷史。')
+    print(result)
+    print('main', source, remote, result, file=log)
 
 
 def preflight(source, tag):
     if source_commit() != source:
         raise ValueError('驗證期間本機 HEAD 已變更，請重新執行。')
-    command('git', 'fetch', '--no-tags', 'origin', 'refs/heads/main', timeout=300)
-    base = command('git', 'rev-parse', 'FETCH_HEAD')
+    base = fetch_main()
     if subprocess.run(['git', 'merge-base', '--is-ancestor', base, source], cwd=ROOT).returncode:
-        raise ValueError('請先整合 origin/main 的新提交，再重新驗證。')
+        raise ValueError('驗證期間 GitHub main 已更新，請重新執行 PublishNexoraSDK.cmd。')
     ref = 'refs/tags/' + tag
     existing = command('git', 'ls-remote', '--refs', 'origin', ref)
     if existing and existing != source + '\t' + ref:
@@ -167,9 +199,15 @@ if __name__ == '__main__':
     if os.name != 'nt':
         sys.exit('請在 Windows x64 執行。')
     BUILD.mkdir(parents=True, exist_ok=True)
-    with (BUILD / 'publish.log').open('w', encoding='utf-8', buffering=1) as log:
+    updating = sys.argv[1:] == ['--update-main']
+    with (BUILD / 'publish.log').open('w' if updating else 'a', encoding='utf-8', buffering=1) as log:
         try:
-            main(log)
+            if updating:
+                update_main(log)
+            elif not sys.argv[1:]:
+                main(log)
+            else:
+                raise ValueError('未知的發布參數。')
         except Exception as error:
             print(error, file=log)
             sys.exit(str(error))

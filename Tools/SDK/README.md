@@ -52,8 +52,11 @@ release promotes the tested ZIP bytes; `release` publication never rebuilds or o
 
 在完整的 Nexora 專案根目錄執行 `PublishNexoraSDK.cmd`。先安裝下方試建工具和 GitHub CLI，
 執行 `gh auth login` 並確認 Git 有權推送至 `jimlee1972/Nexora`。請先提交要發布的程式碼。
-程式會檢查工作目錄及 `origin`，只接受可快轉到本機 HEAD 的遠端 main。沒有適用的 Zig 時，
-會下載 Zig 0.17.1 到專案建置目錄並核對 SHA-256。
+雙擊後會先檢查本機 main 和 origin/main。
+遠端領先時會自動快轉，再以新程序載入更新後的發布工具。本機領先時會保留待發布的提交。
+若有未提交的檔案、分支不符、雙方歷史分岔或無法連線，會在建置前停止。
+驗證期間若遠端有新提交，會停止發布。重新執行同一個 CMD 即可再次檢查更新。
+沒有適用的 Zig 時，會下載 Zig 0.17.1 到專案建置目錄並核對 SHA-256。
 
 此命令不啟動 Actions。它執行 SDK Python 測試、建置 Windows x64 SDK，並解壓新 ZIP，
 用新的 Zig 快取及精簡 PATH 執行獨立使用端的離線重建、場景和 DX12 測試。
