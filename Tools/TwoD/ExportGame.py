@@ -59,20 +59,33 @@ def local(root, name):
 
 def pe_imports(binary):
     """Read bounded PE normal/delay imports without a platform toolchain."""
-    if binary.stat().st_size > 256 * 1024 * 1024:
-        raise ValueError('PE exceeds 256 MiB')
-    data = binary.read_bytes()
+    with binary.open('rb') as stream:
+        length = os.fstat(stream.fileno()).st_size
+        try:
+            return _read_pe_imports(stream, length)
+        except ValueError as error:
+            raise ValueError(f'{binary} ({length} bytes): {error}') from error
+
+
+def _read_pe_imports(stream, length):
+    # A game DLL can contain large read-only assets. Read only the headers,
+    # import descriptors and names, even when a section starts far into the file.
+    def read_at(offset, size):
+        if offset < 0 or offset + size > length:
+            raise ValueError('truncated PE')
+        stream.seek(offset)
+        data = stream.read(size)
+        if len(data) != size:
+            raise ValueError('truncated PE')
+        return data
 
     def unpack(fmt, offset):
-        size = struct.calcsize(fmt)
-        if offset < 0 or offset + size > len(data):
-            raise ValueError('truncated PE')
-        return struct.unpack_from(fmt, data, offset)
+        return struct.unpack(fmt, read_at(offset, struct.calcsize(fmt)))
 
-    if data[:2] != b'MZ':
+    if read_at(0, 2) != b'MZ':
         raise ValueError('invalid DOS signature')
     pe, = unpack('<I', 60)
-    if data[pe:pe+4] != b'PE\0\0':
+    if read_at(pe, 4) != b'PE\0\0':
         raise ValueError('invalid PE signature')
     machine, sections, _, _, _, optional_size, _ = unpack('<HHIIIHH', pe+4)
     opt = pe+24
@@ -90,22 +103,22 @@ def pe_imports(binary):
     ranges = []
     for i in range(sections):
         _, va, size, raw = unpack('<IIII', opt+optional_size+i*40+8)
-        if raw + size > len(data):
+        if raw + size > length:
             raise ValueError('truncated PE section')
         ranges.append((va, size, raw))
 
     def offset(rva, size):
-        if 0 <= rva < headers and rva + size <= min(headers, len(data)):
+        if 0 <= rva < headers and rva + size <= min(headers, length):
             return rva
-        for va, length, raw in ranges:
-            if va <= rva and rva+size <= va+length:
+        for va, raw_size, raw in ranges:
+            if va <= rva and rva+size <= va+raw_size:
                 return raw+rva-va
         raise ValueError('unmapped PE RVA')
 
     def name_at(rva):
         name = bytearray()
         for i in range(261):
-            c = data[offset(rva+i, 1)]
+            c = read_at(offset(rva+i, 1), 1)[0]
             if c == 0:
                 value = name.decode('ascii')
                 if not re.fullmatch(r'[A-Za-z0-9_.-]+[.]dll', value, re.IGNORECASE):

@@ -42,6 +42,23 @@ class PeTests(unittest.TestCase):
             p.write_bytes(fixture())
             self.assertEqual(EXPORT.pe_imports(p), ['KERNEL32.dll', 'USER32.dll'])
 
+    def test_large_game_module_reads_only_import_metadata(self):
+        raw = 257 * 1024 * 1024
+        data = fixture()
+        struct.pack_into('<I', data, 152 + 240 + 20, raw)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / '陰陽 gameplay.dll'
+            with path.open('wb') as out:
+                out.write(data[:512])
+                out.seek(raw)
+                out.write(data[512:])
+            with mock.patch.object(Path, 'read_bytes', side_effect=AssertionError('whole-file read')):
+                self.assertEqual(EXPORT.pe_imports(path), ['KERNEL32.dll', 'USER32.dll'])
+            with path.open('r+b') as out:
+                out.truncate(raw + 1535)
+            with self.assertRaisesRegex(ValueError, 'gameplay[.]dll .*truncated PE section'):
+                EXPORT.pe_imports(path)
+
     def test_malformed_headers_rva_names_and_terminators(self):
         cases = [b'', fixture()[:300]]
         for offset, value in [(60, 999999), (152+112+8, 0xfffffff0), (512+12, 0x1ffff), (512+20, 1)]:
