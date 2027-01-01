@@ -63,11 +63,11 @@ def zig_executable():
 
 def consumer_env(zig, temp):
     # Never move installed toolchains or change system ACLs on a developer machine.
-    env = os.environ.copy()
+    env = BuildLocal.windows_environment()
     for key in ('INCLUDE', 'LIB', 'LIBPATH', 'VCINSTALLDIR', 'VCTOOLSINSTALLDIR',
                 'WINDOWSSDKDIR', 'VSINSTALLDIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'ZIG_LIB_DIR'):
         env.pop(key, None)
-    windows = Path(env['SystemRoot'])
+    windows = Path(env['SYSTEMROOT'])
     env['PATH'] = os.pathsep.join(map(str, [zig.parent, Path(shutil.which('cmake.exe')).parent,
                                            Path(sys.executable).parent, windows / 'System32', windows]))
     env['PYTHONDONTWRITEBYTECODE'] = '1'
@@ -127,6 +127,7 @@ def main(log):
     for tool in ('git.exe', 'gh.exe', 'cmake.exe'):
         if not shutil.which(tool):
             raise ValueError('找不到 ' + tool + '，請先安裝並加入 PATH。')
+    BuildLocal.windows_environment()  # Fail before downloading tools or starting the build.
     if command('gh', 'api', 'repos/' + REPO, '--jq', '.permissions.push') != 'true':
         raise ValueError('GitHub CLI 需要 Nexora 寫入權限，請確認 gh auth login。')
     source = source_commit()
@@ -154,11 +155,14 @@ if __name__ == '__main__':
     with (BUILD / 'publish.log').open('w' if updating else 'a', encoding='utf-8', buffering=1) as log:
         try:
             if updating:
+                print('先檢查並更新 origin/main。驗證通過後將推送已提交的程式碼並發布新版 SDK。')
+                print('記錄檔 =', BUILD / 'publish.log')
                 update_main(log)
             elif not sys.argv[1:]:
                 main(log)
             else:
                 raise ValueError('未知的發布參數。')
         except Exception as error:
-            print(error, file=log)
+            import traceback
+            traceback.print_exc(file=log)
             sys.exit(str(error))

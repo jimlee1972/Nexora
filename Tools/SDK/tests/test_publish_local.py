@@ -23,6 +23,34 @@ class PublishTests(unittest.TestCase):
     version = '0.3.1'
     tag = 'sdk-2d-windows-x64-v0.3.1'
 
+    def test_consumer_windows_environment(self):
+        for root_key in ('SYSTEMROOT', 'SystemRoot', 'windir'):
+            env = {root_key: 'D:/Windows', 'Path': 'unwanted', 'Gh_Token': 'fixture',
+                   'WindowsSdkDir': 'sdk', 'Include': 'compiler', 'ZIG_LIB_DIR': 'old'}
+            with self.subTest(key=root_key), patch.object(local.os, 'environ', env), \
+                    patch.object(local.shutil, 'which', return_value='tools/cmake.exe'):
+                child = local.consumer_env(Path('zig/zig.exe'), Path('temp'))
+                self.assertEqual(child['SYSTEMROOT'], 'D:/Windows')
+                self.assertIn(str(Path('D:/Windows/System32')), child['PATH'])
+                self.assertNotIn('unwanted', child['PATH'])
+                self.assertFalse({'GH_TOKEN', 'WINDOWSSDKDIR', 'INCLUDE', 'ZIG_LIB_DIR'} & child.keys())
+                self.assertEqual(env['Path'], 'unwanted')
+
+    def test_missing_windows_directory_blocks_build(self):
+        with patch.object(local.os, 'environ', {}), patch.object(local.shutil, 'which', return_value='tool'), \
+                patch.object(local.BuildLocal, 'build') as build, patch.object(local, 'publish') as publish:
+            with self.assertRaisesRegex(ValueError, 'SystemRoot.*WINDIR'):
+                local.main(io.StringIO())
+            build.assert_not_called()
+            publish.assert_not_called()
+
+    def test_cmd_launchers_keep_unicode_messages_in_python(self):
+        for name in ('BuildNexoraSDK.cmd', 'PublishNexoraSDK.cmd'):
+            script = (Path(__file__).resolve().parents[3] / name).read_bytes()
+            self.assertTrue(script.isascii(), name)
+            self.assertNotIn(b'\\xef\\xbb\\xbf', script)
+            self.assertIn(b'-X utf8', script)
+
     def test_dirty_checkout_is_not_staged(self):
         with patch.object(checkout, 'command', side_effect=['https://github.com/' + local.REPO] * 2 +
                           ['?? secret.txt']) as git:
@@ -45,7 +73,7 @@ class PublishTests(unittest.TestCase):
                 patch.object(local.NextVersion, 'released_version', return_value=self.version), \
                 patch.object(local.BuildLocal, 'run'), patch.object(local.BuildLocal, 'build'), \
                 patch.object(local, 'validate', side_effect=ValueError('consumer')), \
-                patch.object(local, 'publish') as publish, patch.dict(local.os.environ):
+                patch.object(local, 'publish') as publish, patch.dict(local.os.environ, SYSTEMROOT='C:/Windows'):
             with self.assertRaisesRegex(ValueError, 'consumer'):
                 local.main(io.StringIO())
             publish.assert_not_called()

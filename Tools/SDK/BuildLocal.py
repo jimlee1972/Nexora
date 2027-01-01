@@ -28,12 +28,23 @@ SDK_FLAGS = [
 ]
 
 
+def windows_environment():
+    # os.environ is case-insensitive on Windows, but a plain dict copy is not.
+    env = {key.upper(): value for key, value in os.environ.items()}
+    root = env.get('SYSTEMROOT') or env.get('WINDIR')
+    if not root:
+        raise ValueError('找不到 Windows 系統目錄，請檢查 SystemRoot 和 WINDIR 環境變數。')
+    env['SYSTEMROOT'] = root
+    return env
+
+
 def msvc_environment():
     """Use the developer prompt only for the SDK producer process tree."""
-    if (os.environ.get('VSCMD_ARG_TGT_ARCH') == 'x64' and os.environ.get('VCToolsRedistDir')
+    base = windows_environment()
+    if (base.get('VSCMD_ARG_TGT_ARCH') == 'x64' and base.get('VCTOOLSREDISTDIR')
             and shutil.which('cl.exe')):
-        return os.environ.copy()
-    where = Path(os.environ.get('ProgramFiles(x86)', '')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
+        return base
+    where = Path(base.get('PROGRAMFILES(X86)', '')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
     message = ('Install Visual Studio 2022 Build Tools with Desktop development with C++, '
                'MSVC x64/x86 and the Windows 10 or 11 SDK, or run in an x64 developer prompt.')
     if not where.is_file():
@@ -47,8 +58,8 @@ def msvc_environment():
     # Keep the path out of shell syntax, including spaces and parentheses in Program Files.
     output = subprocess.check_output(
         'cmd.exe /d /u /v:off /c call "%NEXORA_VC_INIT%" >nul && set',
-        executable=str(Path(os.environ['SystemRoot']) / 'System32/cmd.exe'),
-        env={**os.environ, 'NEXORA_VC_INIT': str(setup)}, encoding='utf-16-le')
+        executable=str(Path(base['SYSTEMROOT']) / 'System32/cmd.exe'),
+        env={**base, 'NEXORA_VC_INIT': str(setup)}, encoding='utf-16-le')
     env = {line.partition('=')[0].upper(): line.partition('=')[2]
            for line in output.splitlines() if '=' in line and not line.startswith('=')}
     if not env.get('VCTOOLSREDISTDIR') or not env.get('WINDOWSSDKDIR'):

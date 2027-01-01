@@ -1,6 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
+if not defined SystemRoot if defined windir set "SystemRoot=%windir%"
 set "ERRORLEVEL="
 set "RESULT=1"
 set "NOPAUSE="
@@ -28,13 +29,13 @@ git.exe -C "%DIR%" merge --ff-only --no-autostash --no-overwrite-ignore FETCH_HE
 cd /d "%DIR%" || goto leave
 goto project
 :missing_git
-echo 請安裝 Git for Windows。
+echo Install Git for Windows.
 goto leave
 :unmanaged
-echo Nexora-local 有本機修改或不是此工具管理的副本，已保留原檔。請使用另一個空資料夾。
+echo Nexora-local has local changes or is unmanaged. Use another empty directory.
 goto leave
 :stale
-echo 請更新 Nexora 專案，或將這個 CMD 放到空資料夾。
+echo Update Nexora or place this CMD in an empty directory.
 goto leave
 :project
 if not exist "Tools\SDK\UpdateMain.py" goto stale
@@ -43,9 +44,9 @@ set "TMPDIR=%CD%\build\tmp"
 if not exist "%TMPDIR%\." mkdir "%TMPDIR%" || goto leave
 set "TEMP=%TMPDIR%"
 set "TMP=%TMPDIR%"
-echo Nexora SDK 專案 = "%CD%"
-echo 暫存資料夾 = "%TMPDIR%"
-echo 更新及建置紀錄目錄 = "%CD%\build\windows-sdk"
+echo Nexora SDK project = "%CD%"
+echo Temporary directory = "%TMPDIR%"
+echo Update and build logs = "%CD%\build\windows-sdk"
 set "NX_PYTHON=python.exe"
 where py.exe >nul 2>&1
 if not errorlevel 1 set "NX_PYTHON=py.exe -3"
@@ -57,13 +58,13 @@ setlocal EnableDelayedExpansion
   if "!RESULT!"=="0" (
     %NX_PYTHON% -B -u -X utf8 "Tools\SDK\BuildLocal.py"
     set "RESULT=!ERRORLEVEL!"
-    if not "!RESULT!"=="0" echo SDK 建置失敗，請查看上方訊息與 build.log。
+    if not "!RESULT!"=="0" echo SDK build failed. See the error above and build.log.
   ) else (
-    echo 更新失敗，未執行建置。請查看上方訊息與 update.log。
+    echo Update failed. Build skipped. See the error above and update.log.
   )
   popd
   if not defined NOPAUSE (
-    echo 請按 Q 結束。
+    echo Press Q to exit.
     "%SystemRoot%\System32\choice.exe" /C Q /N
   )
   exit /b !RESULT!
@@ -72,7 +73,7 @@ setlocal EnableDelayedExpansion
 popd
 :finish
 if defined NOPAUSE goto exit
-echo 請按 Q 結束。
+echo Press Q to exit.
 "%SystemRoot%\System32\choice.exe" /C Q /N
 :exit
 exit /b %RESULT%
