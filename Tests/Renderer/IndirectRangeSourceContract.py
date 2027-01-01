@@ -24,7 +24,13 @@ for name in sys.argv[1:]:
         failures.append(f"{name}: no DrawIndirect definition found")
     elif "IndirectDrawRangeFits(" not in body:
         failures.append(f"{name}: DrawIndirect does not check IndirectDrawRangeFits")
-    if not re.search(r"indirect_size_ = record\.descriptor\.size|BufferSize\(buffer\)", source):
+    binding = re.search(r"::BindIndirectBuffer\([^)]*\)\s*\{(.*?)\n\}", source, re.DOTALL)
+    bound = binding.group(1) if binding else ""
+    relative = "indirect_size_ = record.descriptor.size;" in bound
+    queried = "device_.BufferSize(buffer)" in bound and "indirect_size_ = size;" in bound
+    absolute = ("indirect_offset_ = record.Offset() + offset;" in bound and
+                "indirect_size_ = record.Offset() + record.descriptor.size;" in bound)
+    if not (relative or queried or absolute):
         failures.append(f"{name}: BindIndirectBuffer does not record the bound buffer's size")
 if failures:
     raise SystemExit("\n".join(failures))

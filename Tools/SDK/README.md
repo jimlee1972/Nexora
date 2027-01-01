@@ -48,6 +48,23 @@ release promotes the tested ZIP bytes; `release` publication never rebuilds or o
 草稿、預發版、僅測試的候選版和單獨的 Git 標籤不會遞增正式版號。發布前再次比對，若已有另一個版本先發布，則停止並要求重新建置。
 若發布失敗後留下同名標籤，只有原提交可以沿用。其他提交不會覆寫標籤。
 
+## Windows 本機驗證與正式發布
+
+在完整的 Nexora 專案根目錄執行 `PublishNexoraSDK.cmd`。先安裝下方試建工具和 GitHub CLI，
+執行 `gh auth login` 並確認 Git 有權推送至 `jimlee1972/Nexora`。請先提交要發布的程式碼。
+程式會檢查工作目錄及 `origin`，只接受可快轉到本機 HEAD 的遠端 main。沒有適用的 Zig 時，
+會下載 Zig 0.17.1 到專案建置目錄並核對 SHA-256。
+
+此命令不啟動 Actions。它執行 SDK Python 測試、建置 Windows x64 SDK，並解壓新 ZIP，
+用新的 Zig 快取及精簡 PATH 執行獨立使用端的離線重建、場景和 DX12 測試。
+不會移動 Visual Studio 或變更檔案權限，也不涵蓋完整跨平台矩陣或實機控制器測試。
+通過後再次檢查版本與來源，以一次原子推送更新 main 和版本標籤。
+上傳至 GitHub 草稿後會逐一核對檔案摘要，再將草稿公開。
+若上傳失敗，已推送的提交與標籤會保留。請在 GitHub Releases 檢查同名草稿，工具不會覆寫草稿。
+
+輸出在 `build/windows-sdk/packages/<時間戳記>/`，使用端紀錄在其 `evidence/`，
+建置與驗證日誌在 `build/windows-sdk/publish.log`。視窗預設等待 Q 鍵，腳本可傳 `--no-pause`。
+
 ## Windows 本機試建
 
 將 `BuildNexoraSDK.cmd` 放在完整 Nexora Git 專案根目錄或空資料夾，雙擊執行。

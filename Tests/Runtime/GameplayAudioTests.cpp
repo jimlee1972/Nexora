@@ -79,7 +79,7 @@ void PlaybackCheckpoint() {
   assert(clone && clone->ReplayFingerprint() == retained);
   assert(!api.set_bus_gain(api.context, NEXORA_AUDIO_BUS_MUSIC, .5F));
   assert(original.ReplayFingerprint() != retained);
-  assert(!api.set_bus_gain(api.context, NEXORA_AUDIO_BUS_MUSIC, 1));
+  assert(!api.set_bus_gain(api.context, NEXORA_AUDIO_BUS_MUSIC, .625F));
   assert(original.ReplayFingerprint() == retained);
   assert(original.SetVoiceSend(a, {.dry = .5F}));
   assert(original.ReplayFingerprint() != retained);

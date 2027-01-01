@@ -51,6 +51,12 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: python3 Tools/Build/DocumentationCI.py --event "$GITHUB_EVENT_PATH" --event-name "$EVENT_NAME" --github-output "$GITHUB_OUTPUT"
+      - name: 先檢查雲端來源、間接繪製範圍與 SDK，失敗時不啟動各平台建置
+        if: steps.route.outputs.full_build == 'true'
+        run: |
+          python3 Tools/Hardening/VerifyCloudIntegration.py
+          python3 Tests/Renderer/IndirectRangeSourceContract.py Engine/RHI/src/{ValidationDevice.cpp,VulkanDevice.cpp,D3D12Device.cpp,MetalDevice.mm}
+          python3 -B -m unittest discover -s Tools/SDK/tests
 
   desktop:
     needs: changes
@@ -149,7 +155,7 @@ jobs:
         shell: bash
         run: |
           ctest --preset ${{ matrix.preset }} -N -R '^editor\.windows_dpi_ime_contract$' | grep -q 'Total Tests: 1'
-      - run: ctest --preset ${{ matrix.preset }} -V --output-log build/${{ matrix.preset }}/development-tests.log
+      - run: ctest --preset ${{ matrix.preset }} --stop-on-failure -V --output-log build/${{ matrix.preset }}/development-tests.log
       - name: 驗證開發版展示套件
         run: cmake --build --preset ${{ matrix.preset }} --target NexoraShowcasePackageDevelopmentEvidence
       - name: Configure graphical Editor without test access
@@ -610,7 +616,7 @@ jobs:
           sudo apt-get install --yes libvulkan1 libvulkan-dev mesa-vulkan-drivers libx11-dev
       - run: cmake --preset ${{ matrix.preset }} -DNEXORA_ENABLE_MIMALLOC=ON -DNEXORA_ENABLE_VULKAN_BACKEND=${{ runner.os == 'Windows' && 'OFF' || 'ON' }}
       - run: cmake --build --preset ${{ matrix.preset }}
-      - run: ctest --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }} --stop-on-failure --output-on-failure
 
       - name: 保留資產處理程序失敗紀錄
         if: always()
@@ -700,7 +706,7 @@ jobs:
               raise SystemExit('Missing mandatory native sanitizer gates: ' + ', '.join(sorted(missing)))
           print('All four native Vulkan gates and the real leak-detection control are registered')
           PY
-      - run: ctest --preset linux-sanitizers
+      - run: ctest --preset linux-sanitizers --stop-on-failure --output-on-failure
         id: sanitizers
         env:
           VK_DRIVER_FILES: ${{ steps.vulkan_icds.outputs.driver_files }}
@@ -741,7 +747,7 @@ jobs:
       # TSan validates portable engine concurrency; native gates remain in Development/ASan.
       - run: cmake --preset linux-thread-sanitizer -DNEXORA_ENABLE_NATIVE_BACKENDS=OFF
       - run: cmake --build --preset linux-thread-sanitizer
-      - run: ctest --preset linux-thread-sanitizer
+      - run: ctest --preset linux-thread-sanitizer --stop-on-failure --output-on-failure
 
       - name: 保留資產處理程序檢測失敗紀錄
         if: always()

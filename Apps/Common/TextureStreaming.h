@@ -331,8 +331,6 @@ public:
           continue;
         }
       }
-      if (existing == resident.end() && item.pixels.size() > uploadLimit)
-        throw std::runtime_error("Atlas exceeds streaming upload limit");
       const bool half = !packed && level_ && item.width >= 4 && item.height >= 4 &&
                         item.width <= 4096 && item.height <= 4096 && !(item.width % 2) &&
                         !(item.height % 2) && item.rowPitch == item.width * 4 &&
@@ -343,6 +341,9 @@ public:
                                                     : item.pixels.size() / (quarter ? 16
                                                                             : half  ? 4
                                                                                     : 1);
+      // A missing compressed companion can fall back to a smaller generated mip.
+      if (existing == resident.end() && bytes > uploadLimit)
+        throw std::runtime_error("Atlas exceeds streaming upload limit");
       required += bytes;
       if (required > cacheLimit)
         throw std::runtime_error("Visible Atlases exceed streaming cache or packet capacity");

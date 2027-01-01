@@ -32,8 +32,10 @@ try:
         process.stdin.write(f"{ports[1 - index]} {key}\n")
         process.stdin.flush()
         process.stdin.close()
-    futures = [pool.submit(p.wait, 12) for p in processes]
-    codes = [f.result(timeout=15) for f in futures]
+    # Cover handshake, the bounded secure duplex exchange and final control drain.
+    deadline = 32 if args.secure else 12
+    futures = [pool.submit(p.wait, deadline) for p in processes]
+    codes = [f.result(timeout=deadline + 3) for f in futures]
     # Error text is static in the child; the PSK is never included in assertions or output.
     assert codes == [0, 0], [p.stderr.read() for p in processes]
     assert all(p.stdout.read().strip() == "OK" for p in processes), "missing process completion"

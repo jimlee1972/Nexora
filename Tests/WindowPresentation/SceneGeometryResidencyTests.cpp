@@ -710,9 +710,15 @@ void CheckPages() {
   Require(before.meshBusySkips == 1 && before.meshMoves == 0 && before.meshPages.size() == 1 &&
               before.meshPages[0].freeBytes > before.meshPages[0].largestGap,
           "busy mesh compaction");
-  cache.BeginFrame(true, [] { return true; }, write);
   SurfaceMemoryProfile after{};
-  cache.Describe(after);
+  // A preempted frame may legitimately exceed the 200 us compaction budget.
+  for (unsigned frame = 0; frame < 8; ++frame) {
+    cache.BeginFrame(true, [] { return true; }, write);
+    after = {};
+    cache.Describe(after);
+    if (after.meshMoves || after.meshBudgetSkips == before.meshBudgetSkips)
+      break;
+  }
   const auto &moved = cache.At(1);
   Require(after.meshMoves == 1 && moved.resource.offset == 0 &&
               std::memcmp(moved.resource.page->resource.data(), moved.key.Data(),

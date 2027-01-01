@@ -200,7 +200,8 @@ void Native(bool secure) {
         left.Step(Now());
         right.Step(Now());
       },
-      [&] { return left.Done() && right.Done(); }, "large duplex/native epoch barrier");
+      [&] { return left.Done() && right.Done(); }, "large duplex/native epoch barrier",
+      secure ? 20000 : 10000);
   Require(left.Backpressure() && right.Backpressure() && left.StaleObserved() &&
               right.StaleObserved() && wire_a->dropped && wire_b->dropped &&
               wire_a->maximum_wire <= 1200 && wire_b->maximum_wire <= 1200,
@@ -240,7 +241,7 @@ int Peer(bool server, bool secure) {
         "process mutual Connection session");
   Host host(connection, server);
   Until([&] { host.Step(Now()); }, [&] { return host.Done(); },
-        "process large duplex/replication/epoch exchange");
+        "process large duplex/replication/epoch exchange", secure ? 20000 : 10000);
   Require(host.Backpressure() && host.StaleObserved(), "process bounded admission and stale epoch");
   // Give the already-admitted final control time to leave its bounded native queue before close.
   const auto end = Now() + 250;

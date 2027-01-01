@@ -18,8 +18,7 @@ thread_local long fail_after = -1;
 #if defined(__GNUC__)
 __attribute__((visibility("default")))
 #endif
-void *
-operator new(std::size_t size) {
+void *operator new(std::size_t size) {
   if (fail_after == 0) {
     fail_after = -1;
     throw std::bad_alloc();
@@ -31,6 +30,7 @@ operator new(std::size_t size) {
   throw std::bad_alloc();
 }
 void *operator new[](std::size_t size) { return ::operator new(size); }
+#include "../NothrowAllocation.inc"
 void operator delete(void *p) noexcept { std::free(p); }
 void operator delete[](void *p) noexcept { std::free(p); }
 void operator delete(void *p, std::size_t) noexcept { std::free(p); }
@@ -292,9 +292,11 @@ void Limits() {
               f.nav.Mesh().World().Generation() == g && !f.nav.IsReady(35) &&
               !f.source->cancelled[33] && !f.source->cancelled[34],
           "other pending tiles reserve slots even when physical final set would fit");
+  // Cells 33-36 draw demand toward the high IDs. Cells 1-2 have retired;
+  // 3-4 remain physically resident but must be hidden from navigation.
   Require(f.nav.ApplyPreparedTiles(reserved) && f.nav.Mesh().ResidentCount() == 32 &&
-              f.nav.IsReady(33) && f.nav.IsReady(34) && !f.nav.IsReady(31) &&
-              !f.nav.Locate({30.5, 0, .5}),
+              f.nav.IsReady(33) && f.nav.IsReady(34) && f.nav.IsReady(31) &&
+              f.nav.Mesh().Resident(3) && !f.nav.IsReady(3) && !f.nav.Locate({2.5, 0, .5}),
           "already reserved publications fit; retiring geometry remains masked");
   Wait([&] { return f.source->cancelled[33] && f.source->cancelled[34]; });
   f.source->hold = false;

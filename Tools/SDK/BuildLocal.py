@@ -95,7 +95,7 @@ def run(command, env, log):
             raise subprocess.CalledProcessError(proc.returncode, command)
 
 
-def build(log):
+def build(log, *, version=None):
     if os.name != 'nt' or sys.version_info < (3, 10) or sys.maxsize <= 2**32:
         raise ValueError('Requires Windows x64 and 64-bit Python 3.10+')
     count, candidates = scan()
@@ -110,10 +110,11 @@ def build(log):
     if len(crt) != 1:
         raise ValueError('Expected one x64 MSVC CRT directory')
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    tags = subprocess.check_output(['git', 'ls-remote', '--tags', '--refs',
-                                    'https://github.com/jimlee1972/Nexora.git',
-                                    'refs/tags/sdk-2d-windows-x64-v*'], text=True, timeout=120)
-    version = next_version(line.split('refs/tags/')[-1] for line in tags.splitlines())
+    if version is None:
+        tags = subprocess.check_output(['git', 'ls-remote', '--tags', '--refs',
+                                        'https://github.com/jimlee1972/Nexora.git',
+                                        'refs/tags/sdk-2d-windows-x64-v*'], text=True, timeout=120)
+        version = next_version(line.split('refs/tags/')[-1] for line in tags.splitlines())
     print(f'Windows x64 DX12 SDK {version} (local preview) | {source} | Editor OFF', flush=True)
     obj = BUILD / 'out'
     tools = BUILD / 'tools'
@@ -145,6 +146,7 @@ def build(log):
                         ('GameHost', delivery / 'sdk/bin/NexoraGameHost.exe')]:
         print(title, '=', path)
         print(title, '=', path, file=log)
+    return delivery
 
 
 if __name__ == '__main__':
