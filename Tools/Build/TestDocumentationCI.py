@@ -4,10 +4,11 @@
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import tempfile
 import unittest
+
+import yaml
 
 import DocumentationCI as ci
 
@@ -202,17 +203,25 @@ class DocumentationCITests(unittest.TestCase):
             self.assertEqual(run.returncode == 0, passed, (result, full, build_result))
 
     def test_every_build_job_is_gated_and_aggregated(self):
-        workflow = (Path(ci.__file__).parents[2] / ".github/workflows/build.yml").read_text()
-        blocks = re.split(r"^  ([a-z][a-z0-9-]+):\n", workflow.split("\njobs:\n", 1)[1], flags=re.M)
-        jobs = dict(zip(blocks[1::2], blocks[2::2]))
-        for name, block in jobs.items():
-            if name not in {"changes", "ci-result"}:
-                self.assertIn("    needs: changes\n", block, name)
-                self.assertIn("    if: needs.changes.outputs.full_build == 'true'\n", block, name)
+        path = Path(ci.__file__).parents[2] / ".github/workflows/build.yml"
+        jobs = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)["jobs"]
+        # SDK jobs run downstream of the validation gate. Aggregating them would form a cycle.
+        downstream = {
+            "sdk-producer": {"changes", "ci-result"},
+            "sdk-consumer": {"sdk-producer"},
+            "sdk-publish": {"changes", "ci-result", "sdk-producer", "sdk-consumer"},
+        }
+        for name, expected in downstream.items():
+            needs = jobs[name]["needs"]
+            self.assertEqual({needs} if isinstance(needs, str) else set(needs), expected, name)
+
+        validation = set(jobs) - set(downstream) - {"ci-result", "changes"}
+        for name in validation:
+            self.assertEqual(jobs[name]["needs"], "changes", name)
+            self.assertEqual(jobs[name]["if"], "needs.changes.outputs.full_build == 'true'", name)
         aggregate = jobs["ci-result"]
-        self.assertIn("    if: always()\n", aggregate)
-        dependencies = set(re.findall(r"^      - ([a-z][a-z0-9-]+)$", aggregate, re.M))
-        self.assertEqual(dependencies, set(jobs) - {"ci-result"})
+        self.assertEqual(aggregate["if"], "always()")
+        self.assertEqual(set(aggregate["needs"]), validation | {"changes"})
 
 
 if __name__ == "__main__":
