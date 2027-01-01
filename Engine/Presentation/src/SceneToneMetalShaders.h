@@ -580,7 +580,8 @@ struct pixelInput_0
 
 #line 92
     (&kernelContext_4)->hdrScene_texture_0 = hdrScene_texture_1;
-
+)NEXORA_TONE"
+R"NEXORA_TONE(
 #line 92
     (&kernelContext_4)->hdrScene_sampler_0 = hdrScene_sampler_1;
 

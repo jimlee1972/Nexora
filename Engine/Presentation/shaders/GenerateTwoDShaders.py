@@ -6,6 +6,7 @@ import re
 import struct
 import subprocess
 import tempfile
+from ShaderLiteral import shader_literal
 
 
 def require_native_vertex_index(words) -> None:
@@ -20,24 +21,6 @@ def require_native_vertex_index(words) -> None:
         offset += size
     if 42 not in builtins or 4424 in builtins:  # VertexIndex, BaseVertex.
         raise SystemExit('Quad shader requires native VertexIndex without BaseVertex subtraction')
-
-
-def shader_literal(source: str) -> str:
-    # MSVC limits individual literals to 16,380 bytes. Adjacent literals
-    # concatenate without inserting bytes or changing shader line numbers.
-    chunks = []
-    current = ''
-    for line in source.splitlines(keepends=True):
-        if len((current + line).encode('utf-8')) > 12000:
-            chunks.append(current)
-            current = ''
-        # Even a single long generated line must fit (at most four bytes per character).
-        while len(line.encode('utf-8')) > 12000:
-            chunks.append(line[:3000])
-            line = line[3000:]
-        current += line
-    chunks.append(current)
-    return '\n'.join(f'R"NEXORA_TWOD({chunk})NEXORA_TWOD"' for chunk in chunks)
 
 
 def generate(compiler: str, check: bool) -> None:
@@ -77,7 +60,7 @@ def generate(compiler: str, check: bool) -> None:
                     # Source diagnostics are reproducible repository-relative compiler paths.
                     if ')NEXORA_TWOD"' in source:
                         raise SystemExit('Generated source contains the raw-string delimiter')
-                    literal = shader_literal('\n' + source)
+                    literal = shader_literal('\n' + source, 'NEXORA_TWOD')
                     text += f'inline constexpr char {name}[] = {literal};\n'
             text += '} // namespace Nexora::Presentation\n// clang-format on\n'
             path = root / f'Engine/Presentation/src/TwoDLinear{label}Shaders.h'

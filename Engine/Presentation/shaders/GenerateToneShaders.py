@@ -6,6 +6,7 @@ import re
 import struct
 import subprocess
 import tempfile
+from ShaderLiteral import shader_literal
 
 
 def generate(compiler: str, check: bool) -> None:
@@ -43,7 +44,8 @@ def generate(compiler: str, check: bool) -> None:
                     # Source diagnostics are reproducible repository-relative compiler paths.
                     if ')NEXORA_TONE"' in source:
                         raise SystemExit('Generated source contains the raw-string delimiter')
-                    text += f'inline constexpr char {name}[] = R"NEXORA_TONE(\n{source})NEXORA_TONE";\n'
+                    literal = shader_literal('\n' + source, 'NEXORA_TONE')
+                    text += f'inline constexpr char {name}[] = {literal};\n'
             text += '} // namespace Nexora::Presentation\n// clang-format on\n'
             path = root / f'Engine/Presentation/src/SceneTone{label}Shaders.h'
             if check:

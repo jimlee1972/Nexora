@@ -522,7 +522,7 @@ std::optional<SpriteFrame> ExtractSprites(std::span<const SpriteInstance> instan
   ids.reserve(instances.size());
   std::size_t remainingTriangles = NEXORA_MESH_FX_MAX_VERTICES / 3;
   for (const auto &instance : instances) {
-    storedGroups |= instance.sprite.render.sortingGroup != 0;
+    storedGroups = storedGroups || instance.sprite.render.sortingGroup != 0;
     if (!instance.id || !ValidateSprite(instance.sprite) || instance.lighting.receiveLight > 1 ||
         instance.lighting.receiveShadow > 1 || instance.lighting.reserved)
       return std::nullopt;

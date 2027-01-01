@@ -424,7 +424,7 @@ bool CopySparseAtlas(Frame &frame, detail::SparseAtlas &atlas, UiTexture &textur
                                 box.width, box.height, atlas.source.blockBytes != 0);
                           }) &&
       BeginTextureCopy(frame);
-  frame.sparseCopy |= copy;
+  frame.sparseCopy = frame.sparseCopy || copy;
   const auto commands = copy ? frame.copy : frame.commands;
   VkImageMemoryBarrier barrier{};
   barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;

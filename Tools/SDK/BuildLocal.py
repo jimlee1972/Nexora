@@ -1,6 +1,7 @@
 """Build a local Windows SDK only when explicitly launched by the user."""
 import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ import urllib.request
 import zipfile
 from datetime import datetime
 from NextVersion import next_version
+from CheckMSVC import scan
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / 'build/windows-sdk'
@@ -73,6 +75,7 @@ def ninja_tools(folder):
 
 
 def run(command, env, log):
+    diagnostics = {}
     with subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT) as proc:
         for line in proc.stdout:
@@ -82,13 +85,23 @@ def run(command, env, log):
                 text = line.decode('mbcs', errors='replace')
             print(text, end='', flush=True)
             log.write(text)
+            if re.search(r'\b(?:C|LNK|D)\d{4}\s*:', text):
+                diagnostics.setdefault(text.rstrip(), None)
         if proc.wait():
+            if diagnostics:
+                summary = '\n'.join(['MSVC diagnostics (unique):', *diagnostics])
+                print(summary, flush=True)
+                print(summary, file=log)
             raise subprocess.CalledProcessError(proc.returncode, command)
 
 
 def build(log):
     if os.name != 'nt' or sys.version_info < (3, 10) or sys.maxsize <= 2**32:
         raise ValueError('Requires Windows x64 and 64-bit Python 3.10+')
+    count, candidates = scan()
+    for line in [f'MSVC source scan: {count} files, {len(candidates)} candidates', *candidates]:
+        print(line, flush=True)
+        print(line, file=log)
     env = msvc_environment()
     cmake = shutil.which('cmake.exe', path=env.get('PATH'))
     if not cmake:
@@ -115,7 +128,7 @@ def build(log):
     run([cmake, '--preset', 'windows-development', '-B', obj,
          '-DCMAKE_MAKE_PROGRAM:FILEPATH=' + ninja.as_posix(), *SDK_FLAGS], env, log)
     run([cmake, '--build', obj, '--target', 'NexoraGameHost', 'NexoraTwoDAssetCompiler',
-         '--parallel', '3'], env, log)
+         '--parallel', '3', '--', '-k', '0'], env, log)
     delivery = BUILD / 'packages' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     run([sys.executable, '-B', '-X', 'utf8', 'Tools/SDK/SDK.py', 'package',
          '--build', obj, '--output', delivery, '--redist', crt[0], '--ninja', ninja,

@@ -58,10 +58,7 @@ def generate(compiler: str, check: bool) -> None:
                     # Source diagnostics are reproducible repository-relative compiler paths.
                     if ')NEXORA_PBR"' in source:
                         raise SystemExit('Generated source contains the raw-string delimiter')
-                    if target == 'hlsl':
-                        text += embed_hlsl_source(name, source)
-                    else:
-                        text += f'inline constexpr char {name}[] = R"NEXORA_PBR(\n{source})NEXORA_PBR";\n'
+                    text += embed_hlsl_source(name, source)
             text += '} // namespace Nexora::Presentation\n// clang-format on\n'
             path = root / f'Engine/Presentation/src/ScenePbr{label}Shaders.h'
             if check:

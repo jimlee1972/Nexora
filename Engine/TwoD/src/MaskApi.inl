@@ -40,8 +40,9 @@ NexoraTwoDMaskApiV1 MaskApi() {
       if (!value) {
         bool referenced{};
         if (s.pool)
-          s.pool->ForEach(
-              [&](const Instance &instance) { referenced |= instance.sprite.mask.root == id; });
+          s.pool->ForEach([&](const Instance &instance) {
+            referenced = referenced || instance.sprite.mask.root == id;
+          });
         if (referenced)
           return Lifecycle;
         return maskScene->RemoveMask(id) ? Ok : Invalid;

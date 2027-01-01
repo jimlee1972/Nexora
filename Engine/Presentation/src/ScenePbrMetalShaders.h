@@ -281,7 +281,8 @@ struct VertexOutput_0
 }
 
 )NEXORA_PBR";
-inline constexpr char scene_pbr_metal_frag[] = R"NEXORA_PBR(
+inline constexpr char scene_pbr_metal_frag[] =
+R"NEXORA_PBR(
 #include <metal_stdlib>
 #include <metal_math>
 #include <metal_texture>
@@ -352,7 +353,8 @@ struct KernelContext_0
 
 
 #line 195
-bool inReflectionRegion_0(float2 point_0, float4 region_0, KernelContext_0 thread* kernelContext_0)
+bool inReflectionRegion_0(float2 point_0, floa)NEXORA_PBR"
+R"NEXORA_PBR(t4 region_0, KernelContext_0 thread* kernelContext_0)
 {
 
 #line 196
@@ -457,7 +459,8 @@ bool reflectionMask_0(float3 renderedPosition_0, KernelContext_0 thread* kernelC
 #line 3 "Shaders/Nexora/Common/Math.slang"
 float3 NexoraSafeNormalize_0(float3 value_0)
 {
-    float lengthSquared_0 = dot(value_0, value_0);
+    float lengthSquared_0 = dot(value_0, value_0);)NEXORA_PBR"
+R"NEXORA_PBR(
 
 #line 5
     float3 _S5;
@@ -554,7 +557,8 @@ float4 sampleBaseMap_0(const VertexOutput_0 thread* input_0, KernelContext_0 thr
 #line 19 "Shaders/Nexora/Common/Vegetation.slang"
 float NexoraEvaluateVegetationAlpha_0(float alpha_0, float cutoff_0)
 {
-    return step(saturate(cutoff_0), saturate(alpha_0));
+    return step(saturate(cutoff_0), saturat)NEXORA_PBR"
+R"NEXORA_PBR(e(alpha_0));
 }
 
 
@@ -629,7 +633,8 @@ float4 outputSceneColor_0(float3 color_3, float3 worldPosition_1, KernelContext_
         return float4(clamp(_S13 * float3(kernelContext_3->material_0->transparency_0.x) , float3(int3(int(0)) ), float3(int3(int(65504)) )), min(65504.0f, length(worldPosition_1 - kernelContext_3->material_0->cameraPosition_0.xyz)));
     }
     float3 _S14 = NexoraAcesApproximate_0(_S13);
-    if((kernelContext_3->material_0->cameraPosition_0.w) > 0.5f)
+    if((kernelContext_3->m)NEXORA_PBR"
+R"NEXORA_PBR(aterial_0->cameraPosition_0.w) > 0.5f)
     {
 
 #line 191
@@ -760,7 +765,8 @@ float4 reflectionReceiver_0(float4 color_4, float3 renderedPosition_1, float2 pi
         return _S17;
     }
 
-    _S17.xyz = mix(_S17.xyz, _S20.xyz, float3((kernelContext_4->material_0->reflection_0.z + (1.0f - kernelContext_4->material_0->reflection_0.z) * pow(1.0f - abs(geometryDirection_0(kernelContext_4->material_0->cameraPosition_0.xyz - renderedPosition_1).y), 5.0f))) );
+    _S17.xyz = mix(_S17.xyz, _S20.xyz, float3((kernelContext_4->material_0->reflection_0.z + (1.0f - kernelContext_4->material_0->reflection_0.z) * pow(1.0f - abs(geometryDirection_0(kernelContext_4->material_0->cameraPosition_0.xyz)NEXORA_PBR"
+R"NEXORA_PBR( - renderedPosition_1).y), 5.0f))) );
     return _S17;
 }
 
@@ -829,7 +835,8 @@ float3 NexoraDecodeTangentNormal_0(float3 encodedNormal_0, float3 tangent_1, flo
 }
 
 
-#line 53 "Engine/Presentation/shaders/scene_pbr.slang"
+#line 5)NEXORA_PBR"
+R"NEXORA_PBR(3 "Engine/Presentation/shaders/scene_pbr.slang"
 float2 environmentUv_0(float3 direction_0, KernelContext_0 thread* kernelContext_6)
 {
     return float2((atan2(direction_0.z, direction_0.x) + kernelContext_6->material_0->environment_0.y) / 6.28318548202514648f + 0.5f, acos(clamp(direction_0.y, -1.0f, 1.0f)) / 3.14159274101257324f);
@@ -929,7 +936,8 @@ float shadowVisibility_0(float3 position_3, float3 normal_3, float3 light_0, Ker
     {
 
 #line 168
-        _S25 = (ndc_0.z) > 1.0f;
+        _S25 = (ndc_0.z) > 1)NEXORA_PBR"
+R"NEXORA_PBR(.0f;
 
 #line 168
     }
@@ -990,7 +998,8 @@ float NexoraGeometrySchlickGgx_0(float nDotV_0, float roughness_1)
     float _S31 = roughness_1 + 1.0f;
 
 #line 15
-    float k_0 = _S31 * _S31 * 0.125f;
+    f)NEXORA_PBR"
+R"NEXORA_PBR(loat k_0 = _S31 * _S31 * 0.125f;
     return nDotV_0 / max(nDotV_0 * (1.0f - k_0) + k_0, 9.99999997475242708e-07f);
 }
 
@@ -1055,7 +1064,8 @@ float3 NexoraComputePbrF0_0(float3 baseColor_2, float metallic_1)
 
 float3 NexoraFresnelSchlickRoughness_0(float nDotV_2, float3 f0_0, float roughness_3)
 {
-    float _S33 = 1.0f - roughness_3;
+ )NEXORA_PBR"
+R"NEXORA_PBR(   float _S33 = 1.0f - roughness_3;
 
     return f0_0 + (max(float3(_S33, _S33, _S33), f0_0) - f0_0) * float3(pow(saturate(1.0f - nDotV_2), 5.0f)) ;
 }
@@ -1113,7 +1123,8 @@ float3 NexoraApplyStylizedResponse_0(float3 lighting_0, float shadowFactor_0, fl
     float3 _S36 = float3(0.0f) ;
 
 #line 15
-    float luminance_0 = NexoraRec709Luminance_0(max(tinted_0, _S36));
+    float luminance_0 = Nexo)NEXORA_PBR"
+R"NEXORA_PBR(raRec709Luminance_0(max(tinted_0, _S36));
 
 #line 15
     float3 _S37 = float3(0.5f) ;
@@ -1181,7 +1192,8 @@ struct NexoraPbrMaterial_0
 
 
 #line 222 "Engine/Presentation/shaders/scene_pbr.slang"
-[[fragment]] pixelOutput_0 pbrFragmentMain(pixelInput_0 _S39 [[stage_in]], float4 position_4 [[position]], MaterialConstants_0 constant* material_1 [[buffer(1)]], texture2d<float, access::sample> baseMap_texture_1 [[texture(0)]], sampler baseMap_sampler_1 [[sampler(0)]], texture2d<float, access::sample> emissionMap_texture_1 [[texture(3)]], sampler emissionMap_sampler_1 [[sampler(3)]], texture2d<float, access::sample> opaqueBackground_texture_1 [[texture(8)]], sampler opaqueBackground_sampler_1 [[sampler(8)]], texture2d<float, access::sample> normalMap_texture_1 [[texture(1)]], sampler normalMap_sampler_1 [[sampler(1)]], texture2d<float, access::sample> ormMap_texture_1 [[texture(2)]], sampler ormMap_sampler_1 [[sampler(2)]], texture2d<float, access::sample> diffuseEnvironment_texture_1 [[texture(4)]], sampler diffuseEnvironment_sampler_1 [[sampler(4)]], texture2d<float, access::sample> specularEnvironment_texture_1 [[texture(5)]], sampler specularEnvironment_sampler_1 [[sampler(5)]], texture2d<float, access::sample> brdfIntegration_texture_1 [[texture(6)]], sampler brdfIntegration_sampler_1 [[sampler(6)]], SceneConstants_0 constant* scene_1 [[buffer(0)]], texture2d<float, access::sample> directionalShadow_texture_1 [[texture(7)]], sampler directionalShadow_sampler_1 [[sampler(7)]])
+[[fragment]] pixelOutput_0 pbrFragmentMain(pixelInput_0 _S39 [[stage_in]], float4 position_4 [[position]], MaterialConstants_0 constant* material_1 [[buffer(1))NEXORA_PBR"
+R"NEXORA_PBR(]], texture2d<float, access::sample> baseMap_texture_1 [[texture(0)]], sampler baseMap_sampler_1 [[sampler(0)]], texture2d<float, access::sample> emissionMap_texture_1 [[texture(3)]], sampler emissionMap_sampler_1 [[sampler(3)]], texture2d<float, access::sample> opaqueBackground_texture_1 [[texture(8)]], sampler opaqueBackground_sampler_1 [[sampler(8)]], texture2d<float, access::sample> normalMap_texture_1 [[texture(1)]], sampler normalMap_sampler_1 [[sampler(1)]], texture2d<float, access::sample> ormMap_texture_1 [[texture(2)]], sampler ormMap_sampler_1 [[sampler(2)]], texture2d<float, access::sample> diffuseEnvironment_texture_1 [[texture(4)]], sampler diffuseEnvironment_sampler_1 [[sampler(4)]], texture2d<float, access::sample> specularEnvironment_texture_1 [[texture(5)]], sampler specularEnvironment_sampler_1 [[sampler(5)]], texture2d<float, access::sample> brdfIntegration_texture_1 [[texture(6)]], sampler brdfIntegration_sampler_1 [[sampler(6)]], SceneConstants_0 constant* scene_1 [[buffer(0)]], texture2d<float, access::sample> directionalShadow_texture_1 [[texture(7)]], sampler directionalShadow_sampler_1 [[sampler(7)]])
 {
 
 #line 222
@@ -1218,7 +1230,8 @@ struct NexoraPbrMaterial_0
     (&kernelContext_8)->ormMap_texture_0 = ormMap_texture_1;
 
 #line 222
-    (&kernelContext_8)->ormMap_sampler_0 = ormMap_sampler_1;
+    (&kernelContext_8)->ormMap_sampler_0 = ormMap_s)NEXORA_PBR"
+R"NEXORA_PBR(ampler_1;
 
 #line 222
     (&kernelContext_8)->diffuseEnvironment_texture_0 = diffuseEnvironment_texture_1;
@@ -1314,7 +1327,8 @@ struct NexoraPbrMaterial_0
 
 
     float3 mapWeight_0 = worldMapWeights_0((&_S40)->normal_1);
-    float3 mapPosition_0 = (&_S40)->worldPosition_0 * float3((&kernelContext_8)->material_0->worldMapping_0.x) ;
+    float3 mapPosition_0 = (&_S40)->worldPosition_0 * float3((&kernelContext_8)->material_0->worldMapping_)NEXORA_PBR"
+R"NEXORA_PBR(0.x) ;
 
 #line 231
     thread VertexOutput_0 _S43 = _S40;
@@ -1431,7 +1445,8 @@ struct NexoraPbrMaterial_0
     if(_S41)
     {
 
-#line 245
+#line 2)NEXORA_PBR"
+R"NEXORA_PBR(45
         n_2 = - n_1;
 
 #line 245
@@ -1526,7 +1541,8 @@ struct NexoraPbrMaterial_0
     {
 
 #line 256
-        direct_0 = _S44.xyz * (&kernelContext_8)->material_0->baseColor_0.xyz * (&_S40)->color_0.xyz;
+        direct_0 = _S44.xyz * (&kernelContext_8)->mat)NEXORA_PBR"
+R"NEXORA_PBR(erial_0->baseColor_0.xyz * (&_S40)->color_0.xyz;
 
 #line 256
     }
@@ -1590,7 +1606,8 @@ struct NexoraPbrMaterial_0
 #line 273
         float2 _S63 = environmentUv_0(reflect(- viewDirection_3, n_3), &kernelContext_8);
 
-        (&environment_2)->prefilteredSpecular_0 = (((&kernelContext_8)->specularEnvironment_texture_0).sample(((&kernelContext_8)->specularEnvironment_sampler_0), (_S63), level((roughness_6 * (&kernelContext_8)->material_0->environment_0.z)))).xyz * float3((&kernelContext_8)->material_0->environment_0.x) ;
+        (&environment_2)->prefilteredSpecular_0 = (((&k)NEXORA_PBR"
+R"NEXORA_PBR(ernelContext_8)->specularEnvironment_texture_0).sample(((&kernelContext_8)->specularEnvironment_sampler_0), (_S63), level((roughness_6 * (&kernelContext_8)->material_0->environment_0.z)))).xyz * float3((&kernelContext_8)->material_0->environment_0.x) ;
 
 
         (&environment_2)->brdfLut_0 = (((&kernelContext_8)->brdfIntegration_texture_0).sample(((&kernelContext_8)->brdfIntegration_sampler_0), (float2(saturate(dot(n_3, viewDirection_3)), roughness_6)), level((0.0f)))).xy;
@@ -1645,7 +1662,8 @@ struct NexoraPbrMaterial_0
     }
 
 #line 294
-    float3 _S68 = NexoraEvaluateVegetationTransmission_0((&surface_0)->normal_9, light_1, (&kernelContext_8)->material_0->transmission_0.xyz * (&kernelContext_8)->scene_0->lightColor_0.xyz, (&kernelContext_8)->material_0->vegetation_0.w, 1.0f - _S64);
+    fl)NEXORA_PBR"
+R"NEXORA_PBR(oat3 _S68 = NexoraEvaluateVegetationTransmission_0((&surface_0)->normal_9, light_1, (&kernelContext_8)->material_0->transmission_0.xyz * (&kernelContext_8)->scene_0->lightColor_0.xyz, (&kernelContext_8)->material_0->vegetation_0.w, 1.0f - _S64);
 
     float3 _S69 = float3(int3(int(0)) );
 
@@ -1726,7 +1744,8 @@ struct NexoraPbrMaterial_0
         thread float3 incident_0 = _S71;
 
 #line 310
-        float3 faceNormal_0;
+        float3 faceNormal)NEXORA_PBR"
+R"NEXORA_PBR(_0;
         if((dot((&surface_0)->normal_9, _S71)) > 0.0f)
         {
 
@@ -1804,7 +1823,8 @@ struct NexoraPbrMaterial_0
         float2 limit_0 = (&kernelContext_8)->material_0->refraction_0.zw * float2(24.0f) ;
 
 
-        float4 _S74 = (((&kernelContext_8)->opaqueBackground_texture_0).sample(((&kernelContext_8)->opaqueBackground_sampler_0), (clamp(uv_3 + clamp(shift_0, - limit_0, limit_0), (&kernelContext_8)->material_0->refraction_0.zw * _S51, float2(1.0f)  - (&kernelContext_8)->material_0->refraction_0.zw * _S51)), level((0.0f))));
+        float4 _S74 = (((&kernelContext_8)->opaqueBackground_texture_0).sample(((&kernelContext_8)->opaqueBackground_sampler_0), (clamp(uv_3 + clamp(shift_0, - limit_0, limit_0), (&kernelContext_8)->material_0->refraction_0.zw * _S51, float2(1.0f)  - (&kernelContext_8)->mater)NEXORA_PBR"
+R"NEXORA_PBR(ial_0->refraction_0.zw * _S51)), level((0.0f))));
 
 #line 324
         float4 background_0;

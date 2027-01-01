@@ -941,7 +941,7 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
               ++focusGained;
             else
               ++focusLost;
-            interruptedBatch |= !focused;
+            interruptedBatch = interruptedBatch || !focused;
             (void)lifecycle.Focus(focused);
             Check(input.SetFocused(focused && !minimized && !suspended), "input focus");
             uiInput.focused = focused;
@@ -974,8 +974,10 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
                                event.value1 ? 1.F : 0.F),
                   "mouse input");
             if (event.value0 == 0) {
-              uiInput.pointer_pressed |= event.value1 && !uiInput.pointer_down;
-              uiInput.pointer_released |= !event.value1 && uiInput.pointer_down;
+              uiInput.pointer_pressed =
+                  uiInput.pointer_pressed || (event.value1 && !uiInput.pointer_down);
+              uiInput.pointer_released =
+                  uiInput.pointer_released || (!event.value1 && uiInput.pointer_down);
               uiInput.pointer_down = event.value1 != 0;
             }
           }
@@ -1014,7 +1016,8 @@ static int RunTwoDPlayerImpl(int argc, char **argv, NexoraGameModuleLoadV3Fn bui
           (void)nexora::player::UiInputGate::PollGamepads(
               input, focused && !minimized && !suspended, [&] { return gamepads.Poll(input); });
         const auto connected = gamepads.ConnectedMask();
-        interruptedBatch |= connected != previousGamepadMask; // Reconnect also needs fresh release.
+        interruptedBatch = interruptedBatch ||
+                           connected != previousGamepadMask; // Reconnect also needs fresh release.
         previousGamepadMask = connected;
         (void)lifecycle.Devices(connected, gamepads.RumbleMask());
         for (uint32_t id = 0; id < 4; ++id) {

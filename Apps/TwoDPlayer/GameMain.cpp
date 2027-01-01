@@ -48,7 +48,7 @@ int WINAPI GameWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
       for (int i = 0; i < count; ++i) {
         const auto utf8 = std::filesystem::path(wide[i]).u8string();
         arguments.emplace_back(utf8.begin(), utf8.end());
-        diagnostics |= nexora::player::IsDiagnosticArgument(arguments.back());
+        diagnostics = diagnostics || nexora::player::IsDiagnosticArgument(arguments.back());
       }
     } catch (...) {
       LocalFree(wide);

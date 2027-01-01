@@ -53,8 +53,9 @@ NexoraTwoDRenderApiV1 RenderApi() {
       if (!settings) {
         bool referenced{};
         if (s.pool)
-          s.pool->ForEach(
-              [&](const Instance &value) { referenced |= value.sprite.render.sortingGroup == id; });
+          s.pool->ForEach([&](const Instance &value) {
+            referenced = referenced || value.sprite.render.sortingGroup == id;
+          });
         if (referenced)
           return Lifecycle;
         return owner->RemoveSortingGroup(id) ? Ok : Invalid;

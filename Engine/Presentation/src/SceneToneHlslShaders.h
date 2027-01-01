@@ -628,7 +628,8 @@ float4 toneFragmentMain(ToneVertex_0 input_0) : SV_TARGET
                 }
 
 #line 104
-                float4 _S30 = hdrScene_texture_0.SampleLevel(hdrScene_sampler_0, input_0.uv_3 + _S29[i_1] * tone_0.focus_0.zw * coc_0, 0.0f);
+)NEXORA_TONE"
+R"NEXORA_TONE(                float4 _S30 = hdrScene_texture_0.SampleLevel(hdrScene_sampler_0, input_0.uv_3 + _S29[i_1] * tone_0.focus_0.zw * coc_0, 0.0f);
 
                 float weight_0 = saturate(1.0f - abs(_S30.w - _S28) / max(1.0f, _S28 * 0.25f));
                 float3 sum_0 = color_4 + _S30.xyz * weight_0;

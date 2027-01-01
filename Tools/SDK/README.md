@@ -124,3 +124,20 @@ Audio snapshot flags retain the loop, paused and downmix bits (1, 2, 4).
 Static checks covered all eight combinations and verified launcher label targets.
 The launcher preserves the Python exit code and uses inherited console input
 for Q. Windows compilation and interactive console behavior await native validation.
+
+### Collecting Windows build failures
+
+Run `python -B Tools/SDK/CheckMSVC.py` for a source-only check of C/C++ files
+under Engine, Apps and Tools. It flags oversized literal tokens and selected
+Boolean bitwise patterns, including the previous atlas and audio failures.
+It does not resolve types, expand macros or replace MSVC. A local preview logs
+the candidates before building. The SDK Python tests also check the source tree.
+
+Both local and Actions SDK producers pass `-k 0` to Ninja so independent units
+can finish after an error. Failed prerequisites still block dependent steps.
+The local log ends with distinct MSVC diagnostic lines on failure. The original
+error status prevents packaging. See `build/windows-sdk/build.log`.
+
+Static verification covered 819 source files, 24 reconstructed shader strings,
+the SDK Python tests (including simulated repeated compiler errors), embedded
+HLSL tests and workflow separation checks. Native Windows acceptance is pending.

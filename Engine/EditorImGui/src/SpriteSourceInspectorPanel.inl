@@ -54,9 +54,9 @@ void DrawSpriteSourceInspector(StateT &state, SceneDocument &scene, ProjectConte
       firstPresent = found;
       first = source;
     } else {
-      mixed |= found != firstPresent || source != first;
+      mixed = mixed || found != firstPresent || source != first;
     }
-    present |= found;
+    present = present || found;
     missing |= source && !InspectorSpriteSourceAvailable(assets, *source);
   }
   const auto found = first ? assets.find(*first) : assets.end();

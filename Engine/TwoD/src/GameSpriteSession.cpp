@@ -716,8 +716,8 @@ void GameSpriteSession::ForgetEntity(runtime::Id id) {
   bool grouped{}, masked{};
   for (auto &[scene, entry] : state_->scenes) {
     static_cast<void>(scene);
-    grouped |= entry.metadata.groups_.contains(id);
-    masked |= entry.metadata.masks_.contains(id);
+    grouped = grouped || entry.metadata.groups_.contains(id);
+    masked = masked || entry.metadata.masks_.contains(id);
     entry.metadata.ForgetEntity(id);
     if (entry.tileAnchor == id) {
       entry.tiles.reset();

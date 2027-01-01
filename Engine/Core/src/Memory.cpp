@@ -107,7 +107,7 @@ class ScratchPool final : public std::pmr::memory_resource {
   void *do_allocate(std::size_t bytes, std::size_t alignment) override {
     auto *ptr = pool_.allocate(bytes, alignment);
     stats_.live_bytes += bytes;
-    trim_ |= stats_.live_bytes > 4 * 1024 * 1024;
+    trim_ = trim_ || stats_.live_bytes > 4 * 1024 * 1024;
     stats_.peak_bytes = std::max(stats_.peak_bytes, stats_.live_bytes);
     ++stats_.allocation_count;
     return ptr;

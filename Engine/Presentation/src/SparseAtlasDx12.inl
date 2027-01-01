@@ -428,7 +428,7 @@ bool CopySparseAtlas(detail::SparseAtlas &atlas, const UiTexture &texture) {
   // The graphics path remains usable when an optional copy or preparation
   // list cannot be allocated. Finish all setup before submitting mappings.
   const bool useCopy = BeginTextureCopy() && (atlas.live.empty() || BeginSparsePrepare());
-  sparseCopy_ |= useCopy;
+  sparseCopy_ = sparseCopy_ || useCopy;
   auto *prepare = useCopy && !atlas.live.empty() ? sparsePrepare_.Get() : commands_.Get();
   auto *transfer = useCopy ? copyCommands_.Get() : commands_.Get();
   if (atlas.live.empty() && atlas.pageOffset) {

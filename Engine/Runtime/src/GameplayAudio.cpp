@@ -805,9 +805,9 @@ bool GameplayAudio::RestoreCheckpoint(std::span<const std::byte> bytes) try {
         !in.Get(v.render.left) || !in.Get(v.render.right) || !in.Get(v.render.rate) ||
         !in.Get(v.send.dry))
       return false;
-    v.loop = flags & 1;
-    v.paused = flags & 2;
-    v.render.downmix = flags & 4;
+    v.loop = (flags & 1u) != 0;
+    v.paused = (flags & 2u) != 0;
+    v.render.downmix = (flags & 4u) != 0;
     v.sample = generations[index];
     for (auto &gain : v.send.gains)
       if (!in.Get(gain))

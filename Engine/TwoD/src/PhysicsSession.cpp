@@ -245,8 +245,8 @@ bool PhysicsSession::Synchronize(const runtime::World &world,
           !desired.emplace(id, Desired{&body, matrix, ShapeLinear(matrix)}).second)
         return reject("Physics2D body scope is duplicated or exceeds 4096 bodies.");
       const auto old = s.entities.find(id);
-      changed |= old == s.entities.end() || old->second.local != body ||
-                 !Same(old->second.published, matrix);
+      changed = changed || old == s.entities.end() || old->second.local != body ||
+                !Same(old->second.published, matrix);
     }
   }
   for (const auto &view : views) {
@@ -288,12 +288,13 @@ bool PhysicsSession::Synchronize(const runtime::World &world,
     }
     const auto old = s.tiles.find(view.scene->SceneId());
     const auto &map = *view.tiles;
-    changed |= old == s.tiles.end() || old->second.anchor != view.tileAnchor ||
+    changed = changed ||
+              (old == s.tiles.end() || old->second.anchor != view.tileAnchor ||
                old->second.driver != driver || old->second.revision != map.Revision() ||
                old->second.cellSize.x != map.cellSize.x ||
                old->second.cellSize.y != map.cellSize.y || old->second.origin.x != map.origin.x ||
                old->second.origin.y != map.origin.y || old->second.group != map.group ||
-               old->second.mask != map.mask || (colliding && !Same(old->second.published, matrix));
+               old->second.mask != map.mask || (colliding && !Same(old->second.published, matrix)));
     if (!tilemaps
              .emplace(view.scene->SceneId(),
                       DesiredTiles{view.tiles, view.tileAnchor, matrix, driver})
@@ -302,7 +303,7 @@ bool PhysicsSession::Synchronize(const runtime::World &world,
   }
   for (const auto &[id, binding] : s.tiles) {
     static_cast<void>(binding);
-    changed |= !tilemaps.contains(id);
+    changed = changed || !tilemaps.contains(id);
   }
   for (const auto &[key, binding] : s.instances) {
     const auto *instance = s.pool ? s.pool->Find(Handle(key)) : nullptr;
@@ -315,11 +316,11 @@ bool PhysicsSession::Synchronize(const runtime::World &world,
                             (!Near(instance->transform.qx, 0) || !Near(instance->transform.qy, 0))))
       return reject("Moving pooled Body2D requires a planar local rotation.");
     pooled.emplace(key, Desired{&binding.local, matrix, ShapeLinear(matrix)});
-    changed |= !binding.body || !Same(binding.published, matrix);
+    changed = changed || !binding.body || !Same(binding.published, matrix);
   }
   for (const auto &[id, binding] : s.entities) {
     static_cast<void>(binding);
-    changed |= !desired.contains(id);
+    changed = changed || !desired.contains(id);
   }
   if (!changed)
     return true;

@@ -140,8 +140,8 @@ private:
         console_.Push({0, runtime::RuntimeLogSeverity::Warning, Context::kStatusCategory,
                        Timestamp(), Source(), std::move(message)}));
     pending_suppressed_ = 0;
-    reported_diagnostics_ |= pending_diagnostics_;
-    reported_output_ |= pending_output_;
+    reported_diagnostics_ = reported_diagnostics_ || pending_diagnostics_;
+    reported_output_ = reported_output_ || pending_output_;
     pending_diagnostics_ = pending_output_ = false;
   }
   runtime::RuntimeConsole &console_;

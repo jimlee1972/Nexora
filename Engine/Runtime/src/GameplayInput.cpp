@@ -170,8 +170,8 @@ void GameplayInput::Evaluate(User &user) {
     (void)id;
     const float value = ActionValue(user, action);
     const bool was = action.value != 0, now = value != 0;
-    action.pressed |= !was && now;
-    action.released |= was && !now;
+    action.pressed = action.pressed || (!was && now);
+    action.released = action.released || (was && !now);
     action.value = value;
   }
 }

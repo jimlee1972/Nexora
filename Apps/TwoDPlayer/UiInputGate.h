@@ -22,7 +22,7 @@ public:
     return true;
   }
   void Apply(twod::GameplayUiInput &input, bool interrupted, bool neutral) noexcept {
-    needs_neutral_ |= interrupted || !input.focused;
+    needs_neutral_ = needs_neutral_ || interrupted || !input.focused;
     const bool suppress = needs_neutral_;
     if (input.focused && neutral)
       needs_neutral_ = false;
