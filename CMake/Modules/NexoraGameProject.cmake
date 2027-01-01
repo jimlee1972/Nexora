@@ -33,7 +33,7 @@ endfunction()
 
 # Shared by command-line projects and future Editor build actions.
 function(nexora_add_game_module target)
-  cmake_parse_arguments(GAME "" "PROJECT;OUTPUT;ZIG" "" ${ARGN})
+  cmake_parse_arguments(GAME "" "PROJECT;OUTPUT;ZIG;WINDOWS_SCRIPT_TEST_STACK_BYTES" "" ${ARGN})
   if(NOT GAME_PROJECT OR NOT GAME_OUTPUT OR NOT GAME_ZIG)
     message(FATAL_ERROR "nexora_add_game_module requires PROJECT, OUTPUT and ZIG")
   endif()
@@ -68,6 +68,19 @@ function(nexora_add_game_module target)
     get_filename_component(component "${component}" DIRECTORY)
   endwhile()
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${GAME_PROJECT}")
+  # Optional stack reserve applies only to the authored Windows test executable.
+  set(script_test_args)
+  if("WINDOWS_SCRIPT_TEST_STACK_BYTES" IN_LIST GAME_KEYWORDS_MISSING_VALUES)
+    message(FATAL_ERROR "WINDOWS_SCRIPT_TEST_STACK_BYTES requires a byte count")
+  endif()
+  if(DEFINED GAME_WINDOWS_SCRIPT_TEST_STACK_BYTES)
+    if(NOT GAME_WINDOWS_SCRIPT_TEST_STACK_BYTES MATCHES "^[1-9][0-9]*$")
+      message(FATAL_ERROR "WINDOWS_SCRIPT_TEST_STACK_BYTES must be a positive integer")
+    endif()
+    if(WIN32)
+      list(APPEND script_test_args --stack "${GAME_WINDOWS_SCRIPT_TEST_STACK_BYTES}")
+    endif()
+  endif()
   set(target_args)
   if(WIN32)
     list(APPEND target_args -target x86_64-windows-msvc)
@@ -143,7 +156,7 @@ endif()
   _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}" test
     "-femit-bin=${test_directory}/entry${CMAKE_EXECUTABLE_SUFFIX}" ${module_args_Debug})
   _nexora_game_append_command("${command_script}" ${environment} "${GAME_ZIG}" test
-    "-femit-bin=${test_directory}/script${CMAKE_EXECUTABLE_SUFFIX}"
+    ${script_test_args} "-femit-bin=${test_directory}/script${CMAKE_EXECUTABLE_SUFFIX}"
     --dep nexora -ODebug ${target_args} "-Mroot=${script_path}"
     -ODebug ${target_args} "-Mnexora=${sdk_root}/Bindings/Zig/nexora.zig")
   _nexora_game_append_command("${command_script}" "${CMAKE_COMMAND}" -E echo

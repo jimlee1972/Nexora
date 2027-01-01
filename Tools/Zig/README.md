@@ -142,6 +142,12 @@ nexora_add_game_module(game_module
   ZIG "${ZIG_EXECUTABLE}")
 ```
 
+For large Debug fixtures, pass the optional argument
+`WINDOWS_SCRIPT_TEST_STACK_BYTES 134217728` to `nexora_add_game_module` to reserve
+128 MiB of virtual stack space for Windows `script.exe`. This sets Zig's `--stack`
+only for that test root. Omitting the argument preserves the compiler default.
+The DLL, entry test, host and non-Windows targets are unaffected.
+
 The caller owns engine/compiler version pinning, runtime target and export/package policy.
 The shared function validates the manifest and project-relative script, builds a ReleaseSafe
 dynamic module, then runs entry-contract and authored-script tests independently. Windows uses
