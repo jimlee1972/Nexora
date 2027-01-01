@@ -190,7 +190,8 @@ public:
             (before && (page.cold || page.id > before->page->id)))
           continue;
         Gaps(page, [&](Size begin, Size end) {
-          const Size padding = (-begin) & (alignment - 1);
+          const Size mask = alignment - 1;
+          const Size padding = (alignment - (begin & mask)) & mask;
           if (padding > end - begin || (std::max)(bytes, minimumGap) > end - begin - padding)
             return;
           const Size offset = begin + padding;
