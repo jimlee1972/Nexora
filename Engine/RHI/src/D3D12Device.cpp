@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "EnvironmentValue.h"
 #include "GpuMemory.h"
 #include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
@@ -288,8 +289,8 @@ ComPtr<ID3DBlob> CompileShader(const char *source, const char *entry, const char
 
 ComPtr<ID3DBlob> LoadShaderArtifact(const char *environment_name, ShaderStage stage,
                                     bool mip = false) {
-  const auto *path = std::getenv(environment_name);
-  if (!path || *path == '\0')
+  const auto path = detail::EnvironmentValue(environment_name);
+  if (path.empty())
     return {};
   ComPtr<ID3DBlob> bytecode;
   auto file = std::filesystem::path(path);
@@ -1654,8 +1655,8 @@ public:
   WorkGraphHandle CreateWorkGraph(const WorkGraphDescriptor &descriptor) override {
     const auto requirements = EffectiveWorkGraphRequirements(descriptor);
     RequireGraphicsCapabilities(Capabilities(), requirements);
-    const auto *path = std::getenv("NEXORA_D3D12_WORK_GRAPH_DXIL_PATH");
-    if (!path || !*path)
+    const auto path = detail::EnvironmentValue("NEXORA_D3D12_WORK_GRAPH_DXIL_PATH");
+    if (path.empty())
       throw std::runtime_error("required Work Graph DXIL library is unset");
     const auto size = std::filesystem::file_size(std::filesystem::path(path));
     if (size == 0 || size > 16ULL * 1024 * 1024)
@@ -1835,8 +1836,8 @@ public:
         descriptor.mode >= RayTracingMode::ReorderedPipeline ? "NEXORA_SER_RAY_LIBRARY_DXIL_PATH"
         : descriptor.mode == RayTracingMode::Pipeline        ? "NEXORA_SLANG_RAY_LIBRARY_DXIL_PATH"
                                                              : "NEXORA_SLANG_RAY_QUERY_DXIL_PATH";
-    const auto *path = std::getenv(environment);
-    if (!path || !*path)
+    const auto path = detail::EnvironmentValue(environment);
+    if (path.empty())
       throw std::runtime_error("required ray artifact is unset");
     const auto size = std::filesystem::file_size(std::filesystem::path(path));
     if (!size || size > 16ULL * 1024 * 1024)
@@ -1897,8 +1898,8 @@ public:
   CreateSamplerFeedbackProgram(const SamplerFeedbackProgramDescriptor &descriptor) override {
     RequireGraphicsCapabilities(Capabilities(), EffectiveSamplerFeedbackRequirements(descriptor));
     const auto load = [&](const char *environment, FeatureVersion minimum) {
-      const auto *path = std::getenv(environment);
-      if (!path || !*path)
+      const auto path = detail::EnvironmentValue(environment);
+      if (path.empty())
         throw std::runtime_error("required sampler feedback artifact is unset");
       const auto size = std::filesystem::file_size(std::filesystem::path(path));
       if (!size || size > 16ULL * 1024 * 1024)

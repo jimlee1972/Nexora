@@ -1,4 +1,5 @@
 #include "ComputeReferenceArtifact.h"
+#include "EnvironmentValue.h"
 #include "GpuMemory.h"
 #include "Nexora/RHI/PoseAdditiveABI.inc"
 #include "Nexora/RHI/PoseBlendABI.h"
@@ -855,8 +856,8 @@ VulkanDevice::VulkanDevice(const DeviceCreationOptions &options)
   capabilities_.recording_resource_reuse_enabled = options.enable_recording_resource_reuse;
   capabilities_.owned_deferred_submission_enabled = options.enable_owned_deferred_submission;
   capabilities_.gpu_ordered_owned_dependencies = options.enable_owned_deferred_submission;
-  const auto *shader_path = std::getenv("NEXORA_SLANG_SPIRV_PATH");
-  if (!shader_path || *shader_path == '\0')
+  const auto shader_path = detail::EnvironmentValue("NEXORA_SLANG_SPIRV_PATH");
+  if (shader_path.empty())
     throw std::runtime_error("NEXORA_SLANG_SPIRV_PATH is required for the Vulkan backend");
   std::ifstream shader_file(shader_path, std::ios::binary | std::ios::ate);
   if (!shader_file)
@@ -1452,8 +1453,8 @@ void VulkanDevice::CreateUniformResources() {
 
 void VulkanDevice::LoadShaderModule() {
   const auto load = [this](const char *environment, VkShaderModule &module) {
-    const auto *path = std::getenv(environment);
-    if (!path || *path == '\0')
+    const auto path = detail::EnvironmentValue(environment);
+    if (path.empty())
       throw std::runtime_error(std::string(environment) + " is required for the Vulkan backend");
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file)
@@ -1690,8 +1691,9 @@ TextureHandle VulkanDevice::AllocateTexture(const TextureDescriptor &descriptor,
         if (valid && color && offset && offset < memory.size) {
           record.base = chain->base;
           if (chain->reserve && !map->levels.empty()) {
-            const auto spare = static_cast<unsigned>((std::min)(
-                VkDeviceSize(chain->reserve->capacity), (memory.size - offset) / memory.alignment));
+            const auto spare =
+                static_cast<unsigned>((std::min)(VkDeviceSize(chain->reserve->capacity),
+                                                 (memory.size - offset) / memory.alignment));
             map->capacity = spare;
             map->spareOffset = offset;
             map->pageBytes = memory.alignment;
@@ -2653,8 +2655,8 @@ struct ShaderModuleOwner final {
 };
 std::vector<std::uint32_t> ReadGeometrySpirv(const char *environment, bool patch,
                                              bool compute = false) {
-  const auto *path = std::getenv(environment);
-  if (!path || !*path)
+  const auto path = detail::EnvironmentValue(environment);
+  if (path.empty())
     throw std::runtime_error(std::string("required geometry SPIR-V artifact is unset: ") +
                              environment);
   auto file_path = std::filesystem::path(path);

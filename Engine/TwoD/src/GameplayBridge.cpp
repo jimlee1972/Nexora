@@ -1123,7 +1123,8 @@ std::optional<Bytes> GameplayBridge::Checkpoint() const {
     if (!s.ready[i])
       continue;
     const auto &shapes = s.indices[i].shapes_;
-    w.U32(shapes.size());
+    if (!w.Size32(shapes.size()))
+      return {};
     for (const auto &v : shapes) {
       w.U64(v.id);
       w.U32(static_cast<unsigned>(v.kind));
@@ -1136,20 +1137,23 @@ std::optional<Bytes> GameplayBridge::Checkpoint() const {
       w.U32(v.mask);
     }
   }
-  w.U32(s.animations.size());
+  if (!w.Size32(s.animations.size()))
+    return {};
   for (const auto &[id, v] : s.animations) {
     const auto &a = v.animator;
     if (!a.ready_ || !s.Live(id))
       return {};
     w.U64(id);
     w.Id(a.clip_.id);
-    w.U32(a.frame_);
+    if (!w.Size32(a.frame_))
+      return {};
     w.Double(a.elapsed_);
     w.Double(a.speed_);
     w.U32(a.paused_);
     w.U32(a.finished_);
   }
-  w.U32(s.machines.size());
+  if (!w.Size32(s.machines.size()))
+    return {};
   for (const auto &[key, b] : s.machines) {
     if (!s.AnimatorSprite(key) || !b.events)
       return {};

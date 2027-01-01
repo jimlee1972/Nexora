@@ -18,6 +18,28 @@ class MsvcTests(unittest.TestCase):
             self.assertTrue(list(CHECK['findings'](sample)))
         self.assertFalse(list(CHECK['findings']('bool hit = false; a.heat[i] |= unsigned(hit);')))
 
+    def test_checkpoint_and_environment(self):
+        sample = """w.U32(shapes.size());
+w.U32(s.animations.size());
+w.U32(a.frame_);
+w.U32(s.machines.size());
+w.U32(state_->scenes.size());
+auto root = std::getenv("ROOT");"""
+        issues = [(line, msg[:5]) for line, msg in CHECK['findings'](sample)]
+        self.assertEqual(issues, [(n, 'C4267') for n in range(1, 6)] + [(6, 'C4996')])
+        safe = """if (!w.Size32(s.animations.size())) return {};
+#if defined(_MSC_VER)
+_dupenv_s(&value, nullptr, "ROOT");
+#else
+#ifdef FEATURE
+auto root = std::getenv("ROOT");
+#endif
+#endif
+// w.U32(a.frame_);
+"""
+        self.assertFalse(list(CHECK['findings'](safe)))
+        self.assertTrue(list(CHECK['findings']('#ifdef _WIN32\ngetenv("ROOT");\n#endif')))
+
     def test_multibyte_long_lines(self):
         for source in ('a'*12000, '中'*16000, 'abc\n'*10000):
             chunks = re.findall(r'R"TEST\((.*?)\)TEST"', LITERAL(source, 'TEST'), re.S)

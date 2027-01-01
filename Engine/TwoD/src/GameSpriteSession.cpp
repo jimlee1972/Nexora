@@ -116,7 +116,8 @@ std::optional<Bytes> GameSpriteSession::Checkpoint() const try {
   detail::Writer w;
   w.U32(kCompactCheckpoint);
   w.U64(state_->primary);
-  w.U32(state_->scenes.size());
+  if (!w.Size32(state_->scenes.size()))
+    return {};
   for (const auto &[id, entry] : state_->scenes) {
     auto metadata = entry.metadata.EncodeSnapshot(false);
     if (!metadata)

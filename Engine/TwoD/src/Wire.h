@@ -20,6 +20,12 @@ public:
     for (unsigned i = 0; i < 4; ++i)
       bytes.push_back(std::byte((value >> (8 * i)) & 255));
   }
+  [[nodiscard]] bool Size32(std::size_t value) {
+    if (value > (std::numeric_limits<std::uint32_t>::max)())
+      return false;
+    U32(static_cast<std::uint32_t>(value));
+    return true;
+  }
   void Float(float value) { U32(std::bit_cast<std::uint32_t>(value)); }
   void Double(double value) { U64(std::bit_cast<std::uint64_t>(value)); }
   void Id(AssetId id) {

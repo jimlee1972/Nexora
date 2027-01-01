@@ -9,6 +9,7 @@
 #include <fstream>
 #include <future>
 #include <map>
+#include <memory>
 #include <set>
 #include <stdexcept>
 #include <thread>
@@ -162,8 +163,17 @@ class TextureStreaming final {
 
 public:
   TextureStreaming() {
+#if defined(_MSC_VER)
+    wchar_t *path = nullptr;
+    if (_wdupenv_s(&path, nullptr, L"NEXORA_PLAYER_TEXTURE_DIR") == 0) {
+      const std::unique_ptr<wchar_t, decltype(&std::free)> root(path, &std::free);
+      if (root && *root)
+        textureDirectory_ = root.get();
+    }
+#else
     if (auto root = std::getenv("NEXORA_PLAYER_TEXTURE_DIR"); root && *root)
       textureDirectory_ = root;
+#endif
   }
   static TextureStreaming ForProject(const std::filesystem::path &directory) {
     TextureStreaming result;

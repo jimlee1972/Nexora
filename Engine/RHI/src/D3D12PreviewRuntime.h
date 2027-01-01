@@ -1,4 +1,5 @@
 #pragma once
+#include "EnvironmentValue.h"
 
 // Included after the Windows SDK and WRL headers. Default builds never reference preview APIs.
 namespace nexora::rhi::detail {
@@ -12,13 +13,13 @@ public:
         throw std::runtime_error(std::string(operation) + " failed (HRESULT " +
                                  std::to_string(static_cast<unsigned long>(result)) + ")");
     };
-    const auto *path = std::getenv("NEXORA_D3D12_PREVIEW_SDK_PATH");
-    if (!path || !*path)
+    const auto path = detail::EnvironmentValue("NEXORA_D3D12_PREVIEW_SDK_PATH");
+    if (path.empty())
       throw std::invalid_argument("preview runtime requires NEXORA_D3D12_PREVIEW_SDK_PATH");
     Microsoft::WRL::ComPtr<ID3D12SDKConfiguration1> configuration;
     check(D3D12GetInterface(CLSID_D3D12SDKConfiguration, IID_PPV_ARGS(&configuration)),
           "D3D12GetInterface(SDKConfiguration1)");
-    check(configuration->CreateDeviceFactory(721, path, IID_PPV_ARGS(&factory_)),
+    check(configuration->CreateDeviceFactory(721, path.c_str(), IID_PPV_ARGS(&factory_)),
           "CreateDeviceFactory(preview 721)");
     check(factory_->SetFlags(D3D12_DEVICE_FACTORY_FLAG_DISALLOW_STORING_NEW_DEVICE_AS_SINGLETON),
           "SetFlags(private preview factory)");
